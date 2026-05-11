@@ -1,0 +1,187 @@
+/* card.css - БЭМ card component */
+
+/* .card - Card container */
+.card {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all var(--transition-base);
+    box-shadow: var(--shadow-sm);
+}
+
+.card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-gray-300);
+}
+
+/* .card__header - Card header section */
+.card__header {
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+}
+
+/* .card__title - Card title */
+.card__title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    margin: 0;
+}
+
+/* .card__status - Status badge */
+.card__status {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+
+.card__status--active {
+    background-color: #ECFDF5;
+    color: var(--color-status-active);
+}
+
+.card__status--ending {
+    background-color: #FFFBEB;
+    color: var(--color-status-ending);
+}
+
+.card__status--inactive {
+    background-color: #F3F4F6;
+    color: var(--color-status-inactive);
+}
+
+/* .card__body - Main content area */
+.card__body {
+    padding: var(--spacing-lg);
+}
+
+.card__body--compact {
+    padding: var(--spacing-md);
+}
+
+/* .card__field - Field in card body */
+.card__field {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.card__field:last-child {
+    margin-bottom: 0;
+}
+
+/* .card__label - Field label */
+.card__label {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-medium);
+}
+
+/* .card__value - Field value */
+.card__value {
+    font-size: var(--font-size-base);
+    color: var(--color-text);
+    font-weight: var(--font-weight-medium);
+}
+
+.card__value--large {
+    font-size: var(--font-size-lg);
+}
+
+/* .card__progress - Progress bar */
+.card__progress {
+    height: 8px;
+    background-color: var(--color-gray-200);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    margin-bottom: var(--spacing-md);
+}
+
+.card__progress-bar {
+    height: 100%;
+    background-color: var(--color-primary);
+    transition: width var(--transition-base);
+    border-radius: var(--radius-full);
+}
+
+/* .card__footer - Card actions footer */
+.card__footer {
+    padding: var(--spacing-lg);
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: flex-end;
+}
+
+.card__footer--stretch {
+    gap: var(--spacing-sm);
+}
+
+.card__footer--stretch .button {
+    flex: 1;
+}
+
+/* Card modifiers */
+
+/* .card--client - Client card */
+.card--client {
+    overflow: visible;
+}
+
+.card--client:hover {
+    transform: translateY(-2px);
+}
+
+/* .card--training - Training card */
+.card--training {
+    border-left: 4px solid var(--color-primary);
+}
+
+.card--training.card--completed {
+    border-left-color: var(--color-success);
+    opacity: 0.7;
+}
+
+/* .card--compact - Compact card */
+.card--compact {
+    border: none;
+    background-color: var(--color-gray-50);
+    border-radius: var(--radius-md);
+}
+
+.card--compact:hover {
+    background-color: var(--color-gray-100);
+    box-shadow: none;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .card__header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .card__footer {
+        flex-direction: column;
+    }
+
+    .card__footer .button {
+        width: 100%;
+    }
+
+    .card__field {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

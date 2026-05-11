@@ -1,0 +1,224 @@
+/* modal.css - БЭМ modal component */
+
+/* .modal-overlay - Backdrop/overlay */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: var(--z-modal-overlay);
+    animation: fadeIn var(--transition-base);
+}
+
+.modal-overlay--active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* .modal - Modal dialog */
+.modal {
+    background-color: var(--color-white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    z-index: var(--z-modal);
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    animation: slideIn var(--transition-base);
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* .modal__header - Modal header */
+.modal__header {
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+/* .modal__title - Modal title */
+.modal__title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    margin: 0;
+}
+
+/* .modal__close - Close button in header */
+.modal__close {
+    background: none;
+    border: none;
+    font-size: var(--font-size-lg);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    padding: 0;
+    transition: color var(--transition-fast);
+}
+
+.modal__close:hover {
+    color: var(--color-text);
+}
+
+/* .modal__body - Main content area */
+.modal__body {
+    padding: var(--spacing-lg);
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* .modal__body--scrollable - For longer content */
+.modal__body--scrollable {
+    max-height: calc(90vh - 140px);
+}
+
+/* .modal__footer - Modal footer with actions */
+.modal__footer {
+    padding: var(--spacing-lg);
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: flex-end;
+}
+
+.modal__footer--stretch {
+    gap: var(--spacing-md);
+}
+
+.modal__footer--stretch .button {
+    flex: 1;
+}
+
+/* .modal__divider - Visual divider */
+.modal__divider {
+    height: 1px;
+    background-color: var(--color-border);
+    margin: var(--spacing-md) 0;
+}
+
+/* Modal size variants */
+
+/* .modal--sm - Small modal */
+.modal--sm {
+    max-width: 350px;
+}
+
+/* .modal--lg - Large modal */
+.modal--lg {
+    max-width: 650px;
+}
+
+/* .modal--xl - Extra large modal */
+.modal--xl {
+    max-width: 900px;
+}
+
+/* .modal--full - Full screen modal */
+.modal--full {
+    width: 95vw;
+    max-width: 95vw;
+    height: 95vh;
+    max-height: 95vh;
+}
+
+/* .modal--centered - Centered content variant */
+.modal--centered .modal__body {
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Modal content sections */
+
+.modal__section {
+    margin-bottom: var(--spacing-lg);
+}
+
+.modal__section:last-child {
+    margin-bottom: 0;
+}
+
+.modal__section-title {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    margin-bottom: var(--spacing-md);
+}
+
+/* Alert modal styles */
+
+.modal--alert .modal__body {
+    padding: var(--spacing-2xl) var(--spacing-lg);
+    text-align: center;
+}
+
+.modal__alert-icon {
+    font-size: 3rem;
+    margin-bottom: var(--spacing-lg);
+}
+
+.modal__alert-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    margin-bottom: var(--spacing-md);
+    color: var(--color-text);
+}
+
+.modal__alert-message {
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-lg);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .modal {
+        width: 95%;
+        max-height: 95vh;
+    }
+
+    .modal--lg,
+    .modal--xl,
+    .modal--full {
+        width: 95%;
+        max-width: 95%;
+    }
+
+    .modal__header {
+        padding: var(--spacing-md);
+    }
+
+    .modal__body {
+        padding: var(--spacing-md);
+    }
+
+    .modal__footer {
+        padding: var(--spacing-md);
+        flex-direction: column-reverse;
+    }
+
+    .modal__footer .button {
+        width: 100%;
+    }
+
+    .modal__title {
+        font-size: var(--font-size-lg);
+    }
+}

@@ -1,0 +1,205 @@
+/* form.css - БЭМ form components */
+
+/* .form - Form wrapper */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* .form__section - Form section for grouping fields */
+.form__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.form__section--columns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+}
+
+/* .form__group - Form field group */
+.form__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+/* .form__label - Field label */
+.form__label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text);
+}
+
+.form__label--required::after {
+    content: " *";
+    color: var(--color-danger);
+}
+
+/* .input-field - Text, email, password, number inputs */
+.input-field {
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-size: var(--font-size-base);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-white);
+    color: var(--color-text);
+    transition: all var(--transition-fast);
+}
+
+.input-field:hover {
+    border-color: var(--color-gray-300);
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.input-field::placeholder {
+    color: var(--color-text-secondary);
+}
+
+.input-field:disabled {
+    background-color: var(--color-gray-100);
+    color: var(--color-text-secondary);
+    cursor: not-allowed;
+}
+
+.input-field--error {
+    border-color: var(--color-danger);
+}
+
+.input-field--error:focus {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+/* .input-field--size variants */
+.input-field--sm {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+}
+
+.input-field--lg {
+    padding: var(--spacing-md) var(--spacing-lg);
+    font-size: var(--font-size-lg);
+}
+
+/* Textarea */
+textarea.input-field {
+    resize: vertical;
+    min-height: 100px;
+}
+
+/* Select dropdown */
+select.input-field {
+    cursor: pointer;
+    padding-right: var(--spacing-lg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%234B5563'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--spacing-sm) center;
+    background-size: 20px;
+    padding-right: calc(var(--spacing-lg) + 20px);
+}
+
+/* Checkbox */
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    cursor: pointer;
+}
+
+.checkbox__input {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--color-primary);
+}
+
+.checkbox__label {
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Radio */
+.radio {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    cursor: pointer;
+}
+
+.radio__input {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--color-primary);
+}
+
+.radio__label {
+    cursor: pointer;
+    user-select: none;
+}
+
+/* Radio group */
+.radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.radio-group--inline {
+    flex-direction: row;
+    gap: var(--spacing-lg);
+}
+
+/* Form error message */
+.form__error {
+    font-size: var(--font-size-sm);
+    color: var(--color-danger);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+/* Form helper text */
+.form__helper {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+/* Form actions (buttons at bottom) */
+.form__actions {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+    justify-content: flex-end;
+}
+
+.form__actions--stretch {
+    gap: var(--spacing-md);
+}
+
+.form__actions--stretch .button {
+    flex: 1;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .form__section--columns {
+        grid-template-columns: 1fr;
+    }
+
+    .form__actions {
+        flex-direction: column-reverse;
+    }
+
+    .form__actions .button {
+        width: 100%;
+    }
+}

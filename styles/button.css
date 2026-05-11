@@ -1,0 +1,137 @@
+/* button.css - БЭМ button component */
+
+/* .button - Base button styles */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    min-height: 40px;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* .button--primary - Main action button (blue) */
+.button--primary {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+}
+
+.button--primary:hover:not(:disabled) {
+    background-color: var(--color-primary-dark);
+    box-shadow: var(--shadow-md);
+}
+
+.button--primary:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+/* .button--secondary - Secondary action button (gray) */
+.button--secondary {
+    background-color: var(--color-gray-200);
+    color: var(--color-gray-800);
+}
+
+.button--secondary:hover:not(:disabled) {
+    background-color: var(--color-gray-300);
+}
+
+/* .button--danger - Destructive action button (red) */
+.button--danger {
+    background-color: var(--color-danger);
+    color: var(--color-white);
+}
+
+.button--danger:hover:not(:disabled) {
+    background-color: #B91C1C;
+    box-shadow: var(--shadow-md);
+}
+
+/* .button--success - Positive action button (green) */
+.button--success {
+    background-color: var(--color-success);
+    color: var(--color-white);
+}
+
+.button--success:hover:not(:disabled) {
+    background-color: #15803D;
+}
+
+/* .button--filter - Filter toggle button */
+.button--filter {
+    background-color: transparent;
+    color: var(--color-gray-700);
+    border: 1px solid var(--color-border);
+    padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.button--filter:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.button--filter--active {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border-color: var(--color-primary);
+}
+
+/* .button--text - Text-only button */
+.button--text {
+    background-color: transparent;
+    color: var(--color-primary);
+    padding: var(--spacing-sm) 0;
+}
+
+.button--text:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+/* .button--icon - Icon-only button */
+.button--icon {
+    padding: var(--spacing-sm);
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--color-text);
+}
+
+.button--icon:hover:not(:disabled) {
+    background-color: var(--color-gray-100);
+}
+
+/* Size modifiers */
+.button--sm {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+    min-height: 32px;
+}
+
+.button--lg {
+    padding: var(--spacing-md) var(--spacing-xl);
+    font-size: var(--font-size-lg);
+    min-height: 48px;
+}
+
+/* Block button (full width) */
+.button--block {
+    width: 100%;
+}
+
+/* Loading state */
+.button--loading {
+    opacity: 0.7;
+    cursor: not-allowed;
+}

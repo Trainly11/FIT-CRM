@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trainer CRM</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar__header">
+                <h1 class="sidebar__title">Trainer CRM</h1>
+            </div>
+            
+            <nav class="sidebar__menu">
+                <a href="#" class="menu-item menu-item--active" data-page="dashboard">
+                    <span class="menu-item__icon">📊</span>
+                    <span class="menu-item__text">Dashboard</span>
+                </a>
+                <a href="#" class="menu-item" data-page="clients">
+                    <span class="menu-item__icon">👥</span>
+                    <span class="menu-item__text">Clients</span>
+                </a>
+                <a href="#" class="menu-item" data-page="trainings">
+                    <span class="menu-item__icon">🏋️</span>
+                    <span class="menu-item__text">Trainings</span>
+                </a>
+                <a href="#" class="menu-item" data-page="payments">
+                    <span class="menu-item__icon">💳</span>
+                    <span class="menu-item__text">Payments</span>
+                </a>
+            </nav>
+
+            <div class="sidebar__footer">
+                <p class="sidebar__version">v1.0 MVP</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Dashboard Page -->
+            <section class="page page--dashboard page--active" id="dashboard-page">
+                <div class="page__header">
+                    <h2 class="page__title">Dashboard</h2>
+                </div>
+                <div class="page__content">
+                    <div class="widgets-container" id="dashboard-widgets">
+                        <!-- Widgets будут вставлены здесь JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Clients Page -->
+            <section class="page page--clients" id="clients-page">
+                <div class="page__header">
+                    <h2 class="page__title">Clients</h2>
+                </div>
+                <div class="page__content">
+                    <!-- Search & Filter Bar -->
+                    <div class="clients-toolbar">
+                        <input 
+                            type="text" 
+                            class="input-field" 
+                            id="search-clients-input"
+                            placeholder="Search client by name..."
+                        >
+                        
+                        <div class="filter-group">
+                            <button class="button button--filter button--filter--active" data-filter="all">
+                                All
+                            </button>
+                            <button class="button button--filter" data-filter="active">
+                                Active
+                            </button>
+                            <button class="button button--filter" data-filter="ending">
+                                Ending soon
+                            </button>
+                        </div>
+
+                        <button class="button button--primary" id="add-client-btn">
+                            + Add Client
+                        </button>
+                    </div>
+
+                    <!-- Clients List -->
+                    <div class="clients-list" id="clients-list">
+                        <!-- Cards будут вставлены здесь JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Trainings Page -->
+            <section class="page page--trainings" id="trainings-page">
+                <div class="page__header">
+                    <h2 class="page__title">Trainings Today</h2>
+                </div>
+                <div class="page__content">
+                    <div class="trainings-toolbar">
+                        <button class="button button--primary" id="add-training-btn">
+                            + Add Training
+                        </button>
+                    </div>
+
+                    <!-- Trainings List -->
+                    <div class="trainings-list" id="trainings-list">
+                        <!-- Training rows будут вставлены здесь JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Payments Page (Placeholder) -->
+            <section class="page page--payments" id="payments-page">
+                <div class="page__header">
+                    <h2 class="page__title">Payments</h2>
+                </div>
+                <div class="page__content">
+                    <div class="empty-state">
+                        <p class="empty-state__text">Payments feature coming soon...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
