@@ -36,7 +36,7 @@ function main() {
         console.log('✓ App initialized successfully');
     } catch (error) {
         console.error('Error initializing app:', error);
-        alert('Error initializing app: ' + error.message);
+        alert('Ошибка при запуске приложения: ' + error.message);
     }
 }
 

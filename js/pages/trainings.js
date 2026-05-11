@@ -57,10 +57,10 @@ function updateTrainingsList() {
     trainingsList.innerHTML = '';
     
     if (trainings.length === 0) {
-        trainingsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">No trainings today</div>';
+        trainingsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">Сегодня тренировок нет</div>';
     } else {
         trainings.forEach(training => {
-            const clientName = clientsMap[training.clientId] || 'Unknown Client';
+            const clientName = clientsMap[training.clientId] || 'Неизвестный клиент';
             const rowHtml = trainingRow.createTrainingRow(training, clientName);
             trainingsList.innerHTML += rowHtml;
         });
@@ -84,7 +84,7 @@ function handleTrainingRowActions(e) {
             const event = new CustomEvent('data-changed');
             document.dispatchEvent(event);
         } else if (action === 'delete-training') {
-            if (confirm('Delete this training?')) {
+            if (confirm('Удалить эту тренировку?')) {
                 trainingStore.deleteTraining(trainingId);
                 updateTrainingsList();
                 const event = new CustomEvent('data-changed');
@@ -92,7 +92,7 @@ function handleTrainingRowActions(e) {
             }
         }
     } catch (error) {
-        alert('Error: ' + error.message);
+        alert('Ошибка: ' + error.message);
     }
 }
 

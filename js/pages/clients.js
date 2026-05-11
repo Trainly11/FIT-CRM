@@ -81,7 +81,7 @@ function updateClientsList() {
     // Отрендерить карточки
     clientsList.innerHTML = '';
     if (filteredClients.length === 0) {
-        clientsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">No clients found</div>';
+        clientsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">Клиенты не найдены</div>';
     } else {
         filteredClients.forEach(client => {
             const cardHtml = clientCard.createClientCard(client);
@@ -124,14 +124,14 @@ function handleClientCardActions(e) {
         });
         document.dispatchEvent(event);
     } else if (action === 'delete-client') {
-        if (confirm('Are you sure you want to delete this client?')) {
+        if (confirm('Удалить этого клиента?')) {
             try {
                 clientStore.deleteClient(clientId);
                 updateClientsList();
                 const event = new CustomEvent('data-changed');
                 document.dispatchEvent(event);
             } catch (error) {
-                alert('Error deleting client: ' + error.message);
+                alert('Ошибка при удалении клиента: ' + error.message);
             }
         }
     }

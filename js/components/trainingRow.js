@@ -8,9 +8,9 @@
  * - createTrainingRow(training, clientName)
  */
 
-export function createTrainingRow(training, clientName = 'Unknown Client') {
+export function createTrainingRow(training, clientName = 'Неизвестный клиент') {
     const completedClass = training.completed ? 'card--completed' : '';
-    const completedText = training.completed ? '✓ Completed' : 'In progress';
+    const completedText = training.completed ? '✓ Завершена' : 'Запланирована';
     const completedClass2 = training.completed ? 'list__meta-value--success' : 'list__meta-value--primary';
 
     return `
@@ -31,15 +31,15 @@ export function createTrainingRow(training, clientName = 'Unknown Client') {
             <div class="list__actions">
                 ${!training.completed ? `
                     <button class="button button--sm button--success" data-action="complete-training" data-training-id="${training.id}">
-                        Complete
+                        Завершить
                     </button>
                 ` : `
                     <button class="button button--sm button--secondary" data-action="uncomplete-training" data-training-id="${training.id}">
-                        Undo
+                        Вернуть
                     </button>
                 `}
                 <button class="button button--sm button--danger" data-action="delete-training" data-training-id="${training.id}">
-                    Delete
+                    Удалить
                 </button>
             </div>
         </div>
@@ -61,10 +61,10 @@ function escapeHtml(text) {
 // Вспомогательная функция: капитализировать тип тренировки
 function capitalizeType(type) {
     const types = {
-        'cardio': 'Cardio',
-        'strength': 'Strength',
-        'yoga': 'Yoga',
-        'other': 'Other'
+        'cardio': 'Кардио',
+        'strength': 'Силовая',
+        'yoga': 'Йога',
+        'other': 'Другое'
     };
     return types[type] || type;
 }

@@ -31,9 +31,9 @@ export function parseDate(dateString) {
 // Отформатировать название цели
 export function formatGoal(goal) {
     const goals = {
-        'weight loss': 'Weight Loss',
-        'muscle gain': 'Muscle Gain',
-        'general health': 'General Health'
+        'weight loss': 'Снижение веса',
+        'muscle gain': 'Набор мышц',
+        'general health': 'Здоровье'
     };
     return goals[goal] || goal;
 }
@@ -41,10 +41,10 @@ export function formatGoal(goal) {
 // Отформатировать тип тренировки
 export function formatTrainingType(type) {
     const types = {
-        'cardio': 'Cardio',
-        'strength': 'Strength Training',
-        'yoga': 'Yoga',
-        'other': 'Other'
+        'cardio': 'Кардио',
+        'strength': 'Силовая',
+        'yoga': 'Йога',
+        'other': 'Другое'
     };
     return types[type] || type;
 }
@@ -52,19 +52,19 @@ export function formatTrainingType(type) {
 // Получить варианты целей для select
 export function getGoalOptions() {
     return [
-        { value: 'weight loss', label: 'Weight Loss' },
-        { value: 'muscle gain', label: 'Muscle Gain' },
-        { value: 'general health', label: 'General Health' }
+        { value: 'weight loss', label: 'Снижение веса' },
+        { value: 'muscle gain', label: 'Набор мышц' },
+        { value: 'general health', label: 'Здоровье' }
     ];
 }
 
 // Получить варианты типов тренировок для select
 export function getTrainingTypeOptions() {
     return [
-        { value: 'cardio', label: 'Cardio' },
-        { value: 'strength', label: 'Strength Training' },
-        { value: 'yoga', label: 'Yoga' },
-        { value: 'other', label: 'Other' }
+        { value: 'cardio', label: 'Кардио' },
+        { value: 'strength', label: 'Силовая' },
+        { value: 'yoga', label: 'Йога' },
+        { value: 'other', label: 'Другое' }
     ];
 }
 
@@ -74,11 +74,11 @@ export function getStatusBadge(subscriptionEnd) {
     const daysLeft = getDaysUntilExpiry(subscriptionEnd);
 
     if (daysLeft < 0) {
-        return { class: 'card__status--inactive', text: 'Expired' };
+        return { class: 'card__status--inactive', text: 'Истек' };
     } else if (daysLeft <= 7) {
-        return { class: 'card__status--ending', text: `Ending in ${daysLeft}d` };
+        return { class: 'card__status--ending', text: daysLeft === 0 ? 'Заканчивается сегодня' : `Осталось ${daysLeft} дн.` };
     } else {
-        return { class: 'card__status--active', text: 'Active' };
+        return { class: 'card__status--active', text: 'Активен' };
     }
 }
 

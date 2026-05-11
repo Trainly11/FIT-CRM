@@ -51,8 +51,13 @@ export function navigateToPage(pageName) {
         case 'payments':
             payments.renderPayments();
             break;
+        case 'subscriptions':
+        case 'statistics':
+        case 'reminders':
+        case 'settings':
+            break;
         default:
-            console.warn(`Unknown page: ${pageName}`);
+            console.warn(`Неизвестная страница: ${pageName}`);
     }
 
     console.log(`Navigated to: ${pageName}`);
@@ -61,16 +66,47 @@ export function navigateToPage(pageName) {
 // Инициализировать навигацию (привязать обработчики к пунктам меню)
 export function initNavigation() {
     const menuItems = document.querySelectorAll('.menu-item');
+    const sidebar = document.querySelector('.sidebar');
+    const menuToggle = document.querySelector('.sidebar__toggle');
 
     menuItems.forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const pageName = item.getAttribute('data-page');
             navigateToPage(pageName);
+            closeMobileMenu();
         });
     });
 
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = sidebar.classList.toggle('sidebar--open');
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+            menuToggle.setAttribute('aria-label', isOpen ? 'Закрыть меню' : 'Открыть меню');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (sidebar.classList.contains('sidebar--open') && !sidebar.contains(e.target)) {
+                closeMobileMenu();
+            }
+        });
+    }
+
     console.log('Navigation initialized');
+}
+
+function closeMobileMenu() {
+    const sidebar = document.querySelector('.sidebar');
+    const menuToggle = document.querySelector('.sidebar__toggle');
+
+    if (!sidebar || !menuToggle) {
+        return;
+    }
+
+    sidebar.classList.remove('sidebar--open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Открыть меню');
 }
 
 // Получить текущую активную страницу

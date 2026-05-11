@@ -65,7 +65,7 @@ export function importAppData(jsonData) {
         const { data } = jsonData;
 
         if (!data || !data.clients || !data.trainings) {
-            throw new Error('Invalid data format');
+            throw new Error('Некорректный формат данных');
         }
 
         storage.saveClients(data.clients);

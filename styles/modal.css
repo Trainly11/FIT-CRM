@@ -21,8 +21,10 @@
 
 /* .modal - Modal dialog */
 .modal {
-    background-color: var(--color-white);
-    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-xl);
     z-index: var(--z-modal);
     max-width: 500px;
@@ -161,6 +163,16 @@
     font-weight: var(--font-weight-semibold);
     color: var(--color-text);
     margin-bottom: var(--spacing-md);
+}
+
+.modal .form__label,
+.modal .checkbox__label,
+.modal .radio__label {
+    color: var(--color-text);
+}
+
+.modal .form__helper {
+    color: var(--color-text-secondary);
 }
 
 /* Alert modal styles */

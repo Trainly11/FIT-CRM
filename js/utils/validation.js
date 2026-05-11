@@ -18,38 +18,39 @@ export function validateClientData(clientData) {
 
     // Проверить имя
     if (!clientData.name || !clientData.name.trim()) {
-        errors.push('Client name is required');
+        errors.push('Укажите имя клиента');
     } else if (clientData.name.trim().length < 2) {
-        errors.push('Client name must be at least 2 characters');
+        errors.push('Имя клиента должно быть не короче 2 символов');
     } else if (clientData.name.trim().length > 100) {
-        errors.push('Client name must not exceed 100 characters');
+        errors.push('Имя клиента не должно быть длиннее 100 символов');
     }
 
     // Проверить цель
     if (!clientData.goal) {
-        errors.push('Client goal is required');
+        errors.push('Выберите цель клиента');
     } else if (!['weight loss', 'muscle gain', 'general health'].includes(clientData.goal)) {
-        errors.push('Invalid goal selected');
+        errors.push('Выбрана некорректная цель');
     }
 
     // Проверить дату окончания абонемента
     if (!clientData.subscriptionEnd) {
-        errors.push('Subscription end date is required');
+        errors.push('Укажите дату окончания абонемента');
     } else if (!validateDate(clientData.subscriptionEnd)) {
-        errors.push('Invalid subscription end date');
+        errors.push('Некорректная дата окончания абонемента');
     }
 
     // Проверить количество тренировок
-    if (clientData.trainingsTotal == null || clientData.trainingsTotal < 0) {
-        errors.push('Total trainings must be a positive number');
-    } else if (parseInt(clientData.trainingsTotal) !== parseFloat(clientData.trainingsTotal)) {
-        errors.push('Total trainings must be an integer');
+    const trainingsTotal = Number(clientData.trainingsTotal);
+    const trainingsLeft = Number(clientData.trainingsLeft);
+
+    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
+        errors.push('Количество тренировок должно быть положительным числом');
     }
 
     // Проверить осталось тренировок
     if (clientData.trainingsLeft != null) {
-        if (parseInt(clientData.trainingsLeft) < 0 || parseInt(clientData.trainingsLeft) > clientData.trainingsTotal) {
-            errors.push('Trainings left must be between 0 and total trainings');
+        if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
+            errors.push('Оставшиеся тренировки должны быть от 0 до общего количества');
         }
     }
 
@@ -65,33 +66,33 @@ export function validateTrainingData(trainingData) {
 
     // Проверить ID клиента
     if (!trainingData.clientId) {
-        errors.push('Client is required');
+        errors.push('Выберите клиента');
     }
 
     // Проверить дату
     if (!trainingData.date) {
-        errors.push('Training date is required');
+        errors.push('Укажите дату тренировки');
     } else if (!validateDate(trainingData.date)) {
-        errors.push('Invalid training date');
+        errors.push('Некорректная дата тренировки');
     }
 
     // Проверить время
     if (!trainingData.time) {
-        errors.push('Training time is required');
+        errors.push('Укажите время тренировки');
     } else if (!validateTime(trainingData.time)) {
-        errors.push('Invalid training time (use HH:MM format)');
+        errors.push('Некорректное время тренировки, используйте формат ЧЧ:ММ');
     }
 
     // Проверить тип тренировки
     if (!trainingData.type) {
-        errors.push('Training type is required');
+        errors.push('Выберите тип тренировки');
     } else if (!['cardio', 'strength', 'yoga', 'other'].includes(trainingData.type)) {
-        errors.push('Invalid training type');
+        errors.push('Выбран некорректный тип тренировки');
     }
 
     // Проверить заметки (опционально, макс 500 символов)
     if (trainingData.notes && trainingData.notes.length > 500) {
-        errors.push('Training notes must not exceed 500 characters');
+        errors.push('Заметки к тренировке не должны быть длиннее 500 символов');
     }
 
     return {

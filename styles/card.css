@@ -2,9 +2,10 @@
 
 /* .card - Card container */
 .card {
-    background-color: var(--color-white);
+    background: linear-gradient(135deg, rgba(20, 32, 36, 0.96), rgba(8, 13, 14, 0.96));
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
+    color: var(--color-text);
     overflow: hidden;
     transition: all var(--transition-base);
     box-shadow: var(--shadow-sm);
@@ -12,7 +13,7 @@
 
 .card:hover {
     box-shadow: var(--shadow-md);
-    border-color: var(--color-gray-300);
+    border-color: rgba(183, 255, 42, 0.55);
 }
 
 /* .card__header - Card header section */
@@ -46,17 +47,17 @@
 
 .card__status--active {
     background-color: #ECFDF5;
-    color: var(--color-status-active);
+    color: #047857;
 }
 
 .card__status--ending {
     background-color: #FFFBEB;
-    color: var(--color-status-ending);
+    color: #92400E;
 }
 
 .card__status--inactive {
     background-color: #F3F4F6;
-    color: var(--color-status-inactive);
+    color: var(--color-gray-600);
 }
 
 /* .card__body - Main content area */
@@ -85,7 +86,7 @@
 .card__label {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
 }
 
 /* .card__value - Field value */
@@ -102,7 +103,7 @@
 /* .card__progress - Progress bar */
 .card__progress {
     height: 8px;
-    background-color: var(--color-gray-200);
+    background-color: rgba(255, 255, 255, 0.12);
     border-radius: var(--radius-full);
     overflow: hidden;
     margin-bottom: var(--spacing-md);
@@ -110,7 +111,7 @@
 
 .card__progress-bar {
     height: 100%;
-    background-color: var(--color-primary);
+    background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
     transition: width var(--transition-base);
     border-radius: var(--radius-full);
 }
@@ -156,12 +157,12 @@
 /* .card--compact - Compact card */
 .card--compact {
     border: none;
-    background-color: var(--color-gray-50);
+    background-color: var(--color-surface-soft);
     border-radius: var(--radius-md);
 }
 
 .card--compact:hover {
-    background-color: var(--color-gray-100);
+    background-color: rgba(255, 255, 255, 0.08);
     box-shadow: none;
 }
 
@@ -170,10 +171,17 @@
     .card__header {
         flex-direction: column;
         align-items: flex-start;
+        padding: var(--spacing-md);
+    }
+
+    .card__body {
+        padding: var(--spacing-md);
     }
 
     .card__footer {
         flex-direction: column;
+        padding: var(--spacing-md);
+        gap: var(--spacing-sm);
     }
 
     .card__footer .button {
@@ -183,5 +191,7 @@
     .card__field {
         flex-direction: column;
         align-items: flex-start;
+        gap: var(--spacing-xs);
+        margin-bottom: var(--spacing-sm);
     }
 }

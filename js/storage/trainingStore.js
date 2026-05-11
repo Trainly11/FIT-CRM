@@ -51,16 +51,16 @@ export function getTrainingsForClient(clientId, date = null) {
 export function addTraining(trainingData) {
     // Валидация обязательных полей
     if (!trainingData.clientId) {
-        throw new Error('Client ID is required');
+        throw new Error('Выберите клиента');
     }
     if (!trainingData.date) {
-        throw new Error('Training date is required');
+        throw new Error('Укажите дату тренировки');
     }
     if (!trainingData.time) {
-        throw new Error('Training time is required');
+        throw new Error('Укажите время тренировки');
     }
     if (!trainingData.type) {
-        throw new Error('Training type is required');
+        throw new Error('Выберите тип тренировки');
     }
 
     // Создать новый объект тренировки
@@ -89,7 +89,7 @@ export function updateTraining(trainingId, updatedData) {
     const trainingIndex = trainings.findIndex(t => t.id === trainingId);
 
     if (trainingIndex === -1) {
-        throw new Error(`Training with ID ${trainingId} not found`);
+        throw new Error(`Тренировка с ID ${trainingId} не найдена`);
     }
 
     // Обновить только переданные поля
@@ -110,7 +110,7 @@ export function deleteTraining(trainingId) {
     const filteredTrainings = trainings.filter(t => t.id !== trainingId);
 
     if (filteredTrainings.length === trainings.length) {
-        throw new Error(`Training with ID ${trainingId} not found`);
+        throw new Error(`Тренировка с ID ${trainingId} не найдена`);
     }
 
     storage.saveTrainings(filteredTrainings);

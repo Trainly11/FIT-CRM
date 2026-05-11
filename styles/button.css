@@ -9,8 +9,8 @@
     padding: var(--spacing-sm) var(--spacing-lg);
     min-height: 40px;
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-medium);
-    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-semibold);
+    border-radius: var(--radius-full);
     transition: all var(--transition-fast);
     white-space: nowrap;
     cursor: pointer;
@@ -22,10 +22,11 @@
     cursor: not-allowed;
 }
 
-/* .button--primary - Main action button (blue) */
+/* .button--primary - Main action button */
 .button--primary {
     background-color: var(--color-primary);
-    color: var(--color-white);
+    color: var(--color-gray-900);
+    box-shadow: 0 12px 28px -18px rgba(183, 255, 42, 0.75);
 }
 
 .button--primary:hover:not(:disabled) {
@@ -39,12 +40,13 @@
 
 /* .button--secondary - Secondary action button (gray) */
 .button--secondary {
-    background-color: var(--color-gray-200);
-    color: var(--color-gray-800);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--color-text);
+    border-color: var(--color-border);
 }
 
 .button--secondary:hover:not(:disabled) {
-    background-color: var(--color-gray-300);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 /* .button--danger - Destructive action button (red) */
@@ -70,21 +72,24 @@
 
 /* .button--filter - Filter toggle button */
 .button--filter {
-    background-color: transparent;
-    color: var(--color-gray-700);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: var(--color-text);
     border: 1px solid var(--color-border);
     padding: var(--spacing-sm) var(--spacing-md);
+    box-shadow: none;
 }
 
 .button--filter:hover:not(:disabled) {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-primary-light);
+    background-color: rgba(183, 255, 42, 0.1);
 }
 
 .button--filter--active {
     background-color: var(--color-primary);
-    color: var(--color-white);
+    color: var(--color-gray-900);
     border-color: var(--color-primary);
+    box-shadow: 0 10px 26px -18px rgba(183, 255, 42, 0.95);
 }
 
 /* .button--text - Text-only button */
@@ -103,13 +108,13 @@
     padding: var(--spacing-sm);
     min-width: 40px;
     min-height: 40px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     background-color: transparent;
     color: var(--color-text);
 }
 
 .button--icon:hover:not(:disabled) {
-    background-color: var(--color-gray-100);
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Size modifiers */

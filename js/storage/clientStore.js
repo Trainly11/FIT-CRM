@@ -32,16 +32,23 @@ export function getClientById(clientId) {
 export function addClient(clientData) {
     // Валидация обязательных полей
     if (!clientData.name || !clientData.name.trim()) {
-        throw new Error('Client name is required');
+        throw new Error('Укажите имя клиента');
     }
     if (!clientData.goal) {
-        throw new Error('Client goal is required');
+        throw new Error('Выберите цель клиента');
     }
     if (!clientData.subscriptionEnd) {
-        throw new Error('Subscription end date is required');
+        throw new Error('Укажите дату окончания абонемента');
     }
-    if (clientData.trainingsTotal == null || clientData.trainingsTotal < 0) {
-        throw new Error('Total trainings must be a positive number');
+
+    const trainingsTotal = parseInt(clientData.trainingsTotal);
+    const trainingsLeft = parseInt(clientData.trainingsLeft ?? clientData.trainingsTotal);
+
+    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
+        throw new Error('Количество тренировок должно быть положительным числом');
+    }
+    if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
+        throw new Error('Оставшиеся тренировки должны быть от 0 до общего количества');
     }
 
     // Создать новый объект клиента
@@ -50,15 +57,17 @@ export function addClient(clientData) {
         name: clientData.name.trim(),
         goal: clientData.goal,
         subscriptionEnd: clientData.subscriptionEnd,
-        trainingsTotal: parseInt(clientData.trainingsTotal),
-        trainingsLeft: parseInt(clientData.trainingsLeft || clientData.trainingsTotal),
+        trainingsTotal,
+        trainingsLeft,
         createdAt: new Date().toISOString()
     };
 
     // Получить существующих клиентов и добавить нового
     const clients = getAllClients();
     clients.push(newClient);
-    storage.saveClients(clients);
+    if (!storage.saveClients(clients)) {
+        throw new Error('Не удалось сохранить клиента');
+    }
 
     return newClient;
 }
@@ -69,18 +78,44 @@ export function updateClient(clientId, updatedData) {
     const clientIndex = clients.findIndex(c => c.id === clientId);
 
     if (clientIndex === -1) {
-        throw new Error(`Client with ID ${clientId} not found`);
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const normalizedData = {
+        ...updatedData
+    };
+
+    if (normalizedData.name) {
+        normalizedData.name = normalizedData.name.trim();
+    }
+    if (normalizedData.trainingsTotal != null) {
+        normalizedData.trainingsTotal = parseInt(normalizedData.trainingsTotal);
+    }
+    if (normalizedData.trainingsLeft != null) {
+        normalizedData.trainingsLeft = parseInt(normalizedData.trainingsLeft);
+    }
+
+    const nextTrainingsTotal = normalizedData.trainingsTotal ?? clients[clientIndex].trainingsTotal;
+    const nextTrainingsLeft = normalizedData.trainingsLeft ?? clients[clientIndex].trainingsLeft;
+
+    if (!Number.isInteger(nextTrainingsTotal) || nextTrainingsTotal <= 0) {
+        throw new Error('Количество тренировок должно быть положительным числом');
+    }
+    if (!Number.isInteger(nextTrainingsLeft) || nextTrainingsLeft < 0 || nextTrainingsLeft > nextTrainingsTotal) {
+        throw new Error('Оставшиеся тренировки должны быть от 0 до общего количества');
     }
 
     // Обновить только переданные поля (сохранить остальные)
     clients[clientIndex] = {
         ...clients[clientIndex],
-        ...updatedData,
+        ...normalizedData,
         id: clients[clientIndex].id,  // Защитить ID от изменения
         createdAt: clients[clientIndex].createdAt  // Защитить дату создания
     };
 
-    storage.saveClients(clients);
+    if (!storage.saveClients(clients)) {
+        throw new Error('Не удалось сохранить изменения клиента');
+    }
     return clients[clientIndex];
 }
 
@@ -90,10 +125,12 @@ export function deleteClient(clientId) {
     const filteredClients = clients.filter(client => client.id !== clientId);
 
     if (filteredClients.length === clients.length) {
-        throw new Error(`Client with ID ${clientId} not found`);
+        throw new Error(`Клиент с ID ${clientId} не найден`);
     }
 
-    storage.saveClients(filteredClients);
+    if (!storage.saveClients(filteredClients)) {
+        throw new Error('Не удалось удалить клиента');
+    }
     return true;
 }
 

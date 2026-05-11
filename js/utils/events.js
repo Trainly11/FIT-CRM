@@ -49,7 +49,7 @@ function handleModalOpen(type, clientId = null) {
     } else if (type === 'add-training') {
         openTrainingModal();
     } else {
-        console.warn(`Unknown modal type: ${type}`);
+        console.warn(`Неизвестный тип модального окна: ${type}`);
     }
 }
 
@@ -64,7 +64,7 @@ function openClientModal(clientId = null) {
     const client = isEditing ? clientStore.getClientById(clientId) : null;
 
     if (isEditing && !client) {
-        alert('Client not found');
+        alert('Клиент не найден');
         return;
     }
 
@@ -72,41 +72,41 @@ function openClientModal(clientId = null) {
         <div class="modal-overlay modal-overlay--active" data-modal-overlay>
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
                 <div class="modal__header">
-                    <h3 class="modal__title" id="client-modal-title">${isEditing ? 'Edit Client' : 'Add Client'}</h3>
-                    <button class="modal__close" type="button" data-modal-close aria-label="Close">×</button>
+                    <h3 class="modal__title" id="client-modal-title">${isEditing ? 'Изменить клиента' : 'Добавить клиента'}</h3>
+                    <button class="modal__close" type="button" data-modal-close aria-label="Закрыть">×</button>
                 </div>
 
                 <form class="form" id="client-form">
                     <div class="modal__body">
                         <div class="form__section">
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-name">Name</label>
+                                <label class="form__label form__label--required" for="client-name">Имя</label>
                                 <input class="input-field" id="client-name" name="name" type="text" value="${escapeHtml(client?.name || '')}" required>
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-goal">Goal</label>
+                                <label class="form__label form__label--required" for="client-goal">Цель</label>
                                 <select class="input-field" id="client-goal" name="goal" required>
-                                    ${createOption('weight loss', 'Weight Loss', client?.goal)}
-                                    ${createOption('muscle gain', 'Muscle Gain', client?.goal)}
-                                    ${createOption('general health', 'General Health', client?.goal)}
+                                    ${createOption('weight loss', 'Снижение веса', client?.goal)}
+                                    ${createOption('muscle gain', 'Набор мышц', client?.goal)}
+                                    ${createOption('general health', 'Здоровье', client?.goal)}
                                 </select>
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-subscription-end">Subscription ends</label>
+                                <label class="form__label form__label--required" for="client-subscription-end">Абонемент до</label>
                                 <input class="input-field" id="client-subscription-end" name="subscriptionEnd" type="date" value="${escapeHtml(client?.subscriptionEnd || '')}" required>
                             </div>
                         </div>
 
                         <div class="form__section form__section--columns">
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-trainings-total">Trainings total</label>
+                                <label class="form__label form__label--required" for="client-trainings-total">Всего тренировок</label>
                                 <input class="input-field" id="client-trainings-total" name="trainingsTotal" type="number" min="1" step="1" value="${client?.trainingsTotal ?? 10}" required>
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label" for="client-trainings-left">Trainings left</label>
+                                <label class="form__label" for="client-trainings-left">Осталось тренировок</label>
                                 <input class="input-field" id="client-trainings-left" name="trainingsLeft" type="number" min="0" step="1" value="${client?.trainingsLeft ?? 10}">
                             </div>
                         </div>
@@ -115,8 +115,8 @@ function openClientModal(clientId = null) {
                     </div>
 
                     <div class="modal__footer">
-                        <button class="button button--secondary" type="button" data-modal-close>Cancel</button>
-                        <button class="button button--primary" type="submit">${isEditing ? 'Save Changes' : 'Add Client'}</button>
+                        <button class="button button--secondary" type="button" data-modal-close>Отмена</button>
+                        <button class="button button--primary" type="submit">${isEditing ? 'Сохранить' : 'Добавить клиента'}</button>
                     </div>
                 </form>
             </div>
@@ -133,7 +133,7 @@ function openTrainingModal() {
     const clientsList = clientStore.getAllClients();
 
     if (clientsList.length === 0) {
-        alert('Add a client before creating a training');
+        alert('Сначала добавьте клиента, затем создайте тренировку');
         return;
     }
 
@@ -143,15 +143,15 @@ function openTrainingModal() {
         <div class="modal-overlay modal-overlay--active" data-modal-overlay>
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="training-modal-title">
                 <div class="modal__header">
-                    <h3 class="modal__title" id="training-modal-title">Add Training</h3>
-                    <button class="modal__close" type="button" data-modal-close aria-label="Close">×</button>
+                    <h3 class="modal__title" id="training-modal-title">Добавить тренировку</h3>
+                    <button class="modal__close" type="button" data-modal-close aria-label="Закрыть">×</button>
                 </div>
 
                 <form class="form" id="training-form">
                     <div class="modal__body">
                         <div class="form__section">
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="training-client">Client</label>
+                                <label class="form__label form__label--required" for="training-client">Клиент</label>
                                 <select class="input-field" id="training-client" name="clientId" required>
                                     ${clientsList.map(client => `
                                         <option value="${client.id}">${escapeHtml(client.name)}</option>
@@ -161,28 +161,28 @@ function openTrainingModal() {
 
                             <div class="form__section form__section--columns">
                                 <div class="form__group">
-                                    <label class="form__label form__label--required" for="training-date">Date</label>
+                                    <label class="form__label form__label--required" for="training-date">Дата</label>
                                     <input class="input-field" id="training-date" name="date" type="date" value="${today}" required>
                                 </div>
 
                                 <div class="form__group">
-                                    <label class="form__label form__label--required" for="training-time">Time</label>
+                                    <label class="form__label form__label--required" for="training-time">Время</label>
                                     <input class="input-field" id="training-time" name="time" type="time" value="18:00" required>
                                 </div>
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="training-type">Type</label>
+                                <label class="form__label form__label--required" for="training-type">Тип</label>
                                 <select class="input-field" id="training-type" name="type" required>
-                                    ${createOption('cardio', 'Cardio')}
-                                    ${createOption('strength', 'Strength')}
-                                    ${createOption('yoga', 'Yoga')}
-                                    ${createOption('other', 'Other')}
+                                    ${createOption('cardio', 'Кардио')}
+                                    ${createOption('strength', 'Силовая')}
+                                    ${createOption('yoga', 'Йога')}
+                                    ${createOption('other', 'Другое')}
                                 </select>
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label" for="training-notes">Notes</label>
+                                <label class="form__label" for="training-notes">Заметки</label>
                                 <textarea class="input-field" id="training-notes" name="notes" maxlength="500"></textarea>
                             </div>
                         </div>
@@ -191,8 +191,8 @@ function openTrainingModal() {
                     </div>
 
                     <div class="modal__footer">
-                        <button class="button button--secondary" type="button" data-modal-close>Cancel</button>
-                        <button class="button button--primary" type="submit">Add Training</button>
+                        <button class="button button--secondary" type="button" data-modal-close>Отмена</button>
+                        <button class="button button--primary" type="submit">Добавить тренировку</button>
                     </div>
                 </form>
             </div>

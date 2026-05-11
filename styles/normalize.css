@@ -66,6 +66,6 @@ img {
 
 /* Focus styles for accessibility */
 :focus-visible {
-    outline: 2px solid #4F46E5;
+    outline: 2px solid #B7FF2A;
     outline-offset: 2px;
 }

@@ -8,7 +8,7 @@
 export const mockClients = [
     {
         id: 1,
-        name: 'Ivan Petrov',
+        name: 'Иван Петров',
         goal: 'weight loss',
         subscriptionEnd: '2026-06-15',
         trainingsTotal: 12,
@@ -17,7 +17,7 @@ export const mockClients = [
     },
     {
         id: 2,
-        name: 'Anna Smirnova',
+        name: 'Анна Смирнова',
         goal: 'muscle gain',
         subscriptionEnd: '2026-06-01',
         trainingsTotal: 20,
@@ -26,7 +26,7 @@ export const mockClients = [
     },
     {
         id: 3,
-        name: 'Dmitry Volkov',
+        name: 'Дмитрий Волков',
         goal: 'general health',
         subscriptionEnd: '2026-07-30',
         trainingsTotal: 16,
@@ -35,7 +35,7 @@ export const mockClients = [
     },
     {
         id: 4,
-        name: 'Elena Kuznetsova',
+        name: 'Елена Кузнецова',
         goal: 'weight loss',
         subscriptionEnd: '2026-05-25',
         trainingsTotal: 10,
@@ -52,7 +52,7 @@ export const mockTrainings = [
         time: '18:00',
         type: 'cardio',
         completed: false,
-        notes: '30 min on treadmill',
+        notes: '30 минут на беговой дорожке',
         createdAt: '2026-05-10T15:30:00Z'
     },
     {
@@ -62,7 +62,7 @@ export const mockTrainings = [
         time: '19:00',
         type: 'strength',
         completed: false,
-        notes: 'Upper body focus',
+        notes: 'Акцент на верх тела',
         createdAt: '2026-05-10T16:00:00Z'
     },
     {
@@ -82,7 +82,7 @@ export const mockTrainings = [
         time: '16:00',
         type: 'cardio',
         completed: false,
-        notes: '20 min bike',
+        notes: '20 минут на велотренажере',
         createdAt: '2026-05-10T13:20:00Z'
     }
 ];

@@ -20,14 +20,14 @@ export function createClientCard(client) {
     );
     
     let statusClass = 'card__status--inactive';
-    let statusText = 'Inactive';
+    let statusText = 'Неактивен';
     
     if (daysLeft > 7) {
         statusClass = 'card__status--active';
-        statusText = 'Active';
+        statusText = 'Активен';
     } else if (daysLeft >= 0) {
         statusClass = 'card__status--ending';
-        statusText = `Ending in ${daysLeft} days`;
+        statusText = daysLeft === 0 ? 'Заканчивается сегодня' : `Осталось ${formatDays(daysLeft)}`;
     }
 
     return `
@@ -39,13 +39,13 @@ export function createClientCard(client) {
             
             <div class="card__body">
                 <div class="card__field">
-                    <span class="card__label">Goal:</span>
+                    <span class="card__label">Цель:</span>
                     <span class="card__value">${capitalizeGoal(client.goal)}</span>
                 </div>
                 
                 <div class="card__field">
-                    <span class="card__label">Trainings left:</span>
-                    <span class="card__value">${client.trainingsLeft} of ${client.trainingsTotal}</span>
+                    <span class="card__label">Тренировок осталось:</span>
+                    <span class="card__value">${client.trainingsLeft} из ${client.trainingsTotal}</span>
                 </div>
                 
                 <div class="card__progress">
@@ -53,17 +53,17 @@ export function createClientCard(client) {
                 </div>
                 
                 <div class="card__field">
-                    <span class="card__label">Subscription ends:</span>
+                    <span class="card__label">Абонемент до:</span>
                     <span class="card__value">${formatDate(client.subscriptionEnd)}</span>
                 </div>
             </div>
             
             <div class="card__footer">
                 <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
-                    Edit
+                    Изменить
                 </button>
                 <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
-                    Delete
+                    Удалить
                 </button>
             </div>
         </div>
@@ -85,9 +85,9 @@ function escapeHtml(text) {
 // Вспомогательная функция: капитализировать название цели
 function capitalizeGoal(goal) {
     const goals = {
-        'weight loss': 'Weight Loss',
-        'muscle gain': 'Muscle Gain',
-        'general health': 'General Health'
+        'weight loss': 'Снижение веса',
+        'muscle gain': 'Набор мышц',
+        'general health': 'Здоровье'
     };
     return goals[goal] || goal;
 }
@@ -96,4 +96,20 @@ function capitalizeGoal(goal) {
 function formatDate(dateStr) {
     const [year, month, day] = dateStr.split('-');
     return `${day}.${month}.${year}`;
+}
+
+function formatDays(days) {
+    const lastDigit = days % 10;
+    const lastTwoDigits = days % 100;
+
+    if (lastTwoDigits >= 11 && lastTwoDigits <= 14) {
+        return `${days} дней`;
+    }
+    if (lastDigit === 1) {
+        return `${days} день`;
+    }
+    if (lastDigit >= 2 && lastDigit <= 4) {
+        return `${days} дня`;
+    }
+    return `${days} дней`;
 }

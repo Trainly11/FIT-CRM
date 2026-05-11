@@ -2,17 +2,18 @@
 
 /* .widget - Dashboard widget container */
 .widget {
-    background-color: var(--color-white);
+    background: linear-gradient(135deg, rgba(20, 32, 36, 0.96), rgba(8, 13, 14, 0.96));
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     padding: var(--spacing-lg);
+    color: var(--color-text);
     transition: all var(--transition-base);
     box-shadow: var(--shadow-sm);
 }
 
 .widget:hover {
     box-shadow: var(--shadow-md);
-    border-color: var(--color-gray-300);
+    border-color: rgba(183, 255, 42, 0.5);
 }
 
 /* .widget__header - Widget header with title */
@@ -50,8 +51,9 @@
     justify-content: space-between;
     align-items: center;
     padding: var(--spacing-md);
-    background-color: var(--color-gray-50);
+    background-color: rgba(255, 255, 255, 0.07);
     border-radius: var(--radius-md);
+    color: var(--color-text);
 }
 
 .widget__stat-label {
@@ -70,6 +72,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
+    color: var(--color-text);
 }
 
 .widget__list-item {
@@ -79,6 +82,7 @@
     padding: var(--spacing-sm) 0;
     border-bottom: 1px solid var(--color-border);
     font-size: var(--font-size-sm);
+    color: var(--color-text);
 }
 
 .widget__list-item:last-child {
@@ -108,7 +112,8 @@
 
 /* .widget--dashboard - Dashboard widget variant */
 .widget--dashboard {
-    background: linear-gradient(135deg, var(--color-gray-50) 0%, var(--color-white) 100%);
+    background-color: var(--color-surface);
+    background-image: linear-gradient(135deg, rgba(20, 32, 36, 0.98), rgba(8, 13, 14, 0.98));
 }
 
 /* .widget--highlighted - Highlighted widget */
@@ -169,6 +174,7 @@
     .widget__stat {
         flex-direction: column;
         align-items: flex-start;
-        gap: var(--spacing-sm);
+        gap: var(--spacing-xs);
+        padding: var(--spacing-sm) var(--spacing-md);
     }
 }
