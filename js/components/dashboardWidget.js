@@ -39,7 +39,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
                 </div>
                 
                 <div class="widget__list">
-                    ${itemsHtml || '<div style="text-align: center; color: var(--color-gray-600); padding: var(--spacing-md);">Сегодня тренировок нет</div>'}
+                    ${itemsHtml || '<div class="widget__empty">Сегодня тренировок нет</div>'}
                 </div>
             </div>
             
@@ -70,12 +70,12 @@ export function createClientsWidget(stats) {
                 
                 <div class="widget__stat">
                     <span class="widget__stat-label">Активные</span>
-                    <span class="widget__stat-value" style="color: var(--color-success);">${stats.active}</span>
+                    <span class="widget__stat-value widget__stat-value--success">${stats.active}</span>
                 </div>
                 
                 <div class="widget__stat">
                     <span class="widget__stat-label">Скоро заканчиваются</span>
-                    <span class="widget__stat-value" style="color: var(--color-warning);">${stats.endingSoon}</span>
+                    <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
                 </div>
             </div>
             
@@ -102,7 +102,7 @@ export function createPaymentsWidget() {
                     <span class="widget__stat-value">0</span>
                 </div>
                 
-                <div style="text-align: center; padding: var(--spacing-lg); color: var(--color-gray-600);">
+                <div class="widget__empty widget__empty--large">
                     <p>Скоро появится</p>
                 </div>
             </div>

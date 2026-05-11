@@ -67,6 +67,14 @@
     color: var(--color-primary);
 }
 
+.widget__stat-value--success {
+    color: var(--color-success);
+}
+
+.widget__stat-value--warning {
+    color: var(--color-warning);
+}
+
 /* .widget__list - List in widget */
 .widget__list {
     display: flex;
@@ -98,6 +106,16 @@
 .widget__list-item-name {
     flex: 1;
     color: var(--color-text);
+}
+
+.widget__empty {
+    padding: var(--spacing-md);
+    color: var(--color-text-secondary);
+    text-align: center;
+}
+
+.widget__empty--large {
+    padding: var(--spacing-lg);
 }
 
 /* .widget__footer - Widget footer with action */

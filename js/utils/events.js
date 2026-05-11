@@ -11,9 +11,12 @@
 import * as dashboard from '../pages/dashboard.js';
 import * as clients from '../pages/clients.js';
 import * as trainings from '../pages/trainings.js';
+import * as subscriptions from '../pages/subscriptions.js';
 import * as clientStore from '../storage/clientStore.js';
 import * as trainingStore from '../storage/trainingStore.js';
 import * as validation from './validation.js';
+
+let lockedScrollY = 0;
 
 // Инициализировать все обработчики событий
 export function initEventListeners() {
@@ -29,6 +32,7 @@ export function initEventListeners() {
         dashboard.updateDashboard();
         clients.updateClients();
         trainings.updateTrainings();
+        subscriptions.updateSubscriptions();
     });
 
     // Пользовательское событие: открыть модальное окно
@@ -36,8 +40,6 @@ export function initEventListeners() {
         const { type, clientId } = e.detail;
         handleModalOpen(type, clientId);
     });
-
-    console.log('Event listeners initialized');
 }
 
 // Обработчик открытия модальных окон
@@ -85,17 +87,31 @@ function openClientModal(clientId = null) {
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-goal">Цель</label>
-                                <select class="input-field" id="client-goal" name="goal" required>
-                                    ${createOption('weight loss', 'Снижение веса', client?.goal)}
-                                    ${createOption('muscle gain', 'Набор мышц', client?.goal)}
-                                    ${createOption('general health', 'Здоровье', client?.goal)}
-                                </select>
+                                <span class="form__label form__label--required" id="client-goal-label">Цель</span>
+                                <div class="choice-chips" role="radiogroup" aria-labelledby="client-goal-label">
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="goal" value="weight loss" ${isGoalChecked('weight loss', client?.goal, true)} required>
+                                        <span class="choice-chip__label">Снижение веса</span>
+                                    </label>
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="goal" value="muscle gain" ${isGoalChecked('muscle gain', client?.goal)}>
+                                        <span class="choice-chip__label">Набор мышц</span>
+                                    </label>
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="goal" value="general health" ${isGoalChecked('general health', client?.goal)}>
+                                        <span class="choice-chip__label">Здоровье</span>
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="form__group">
                                 <label class="form__label form__label--required" for="client-subscription-end">Абонемент до</label>
                                 <input class="input-field" id="client-subscription-end" name="subscriptionEnd" type="date" value="${escapeHtml(client?.subscriptionEnd || '')}" required>
+                            </div>
+
+                            <div class="form__group">
+                                <label class="form__label" for="client-phone">Телефон</label>
+                                <input class="input-field" id="client-phone" name="phone" type="tel" value="${escapeHtml(client?.phone || '')}">
                             </div>
                         </div>
 
@@ -109,6 +125,11 @@ function openClientModal(clientId = null) {
                                 <label class="form__label" for="client-trainings-left">Осталось тренировок</label>
                                 <input class="input-field" id="client-trainings-left" name="trainingsLeft" type="number" min="0" step="1" value="${client?.trainingsLeft ?? 10}">
                             </div>
+                        </div>
+
+                        <div class="form__group">
+                            <label class="form__label" for="client-notes">Заметки</label>
+                            <textarea class="input-field" id="client-notes" name="notes" maxlength="500">${escapeHtml(client?.notes || '')}</textarea>
                         </div>
 
                         <div class="form__error" id="client-form-error" hidden></div>
@@ -172,13 +193,25 @@ function openTrainingModal() {
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="training-type">Тип</label>
-                                <select class="input-field" id="training-type" name="type" required>
-                                    ${createOption('cardio', 'Кардио')}
-                                    ${createOption('strength', 'Силовая')}
-                                    ${createOption('yoga', 'Йога')}
-                                    ${createOption('other', 'Другое')}
-                                </select>
+                                <span class="form__label form__label--required" id="training-type-label">Тип</span>
+                                <div class="choice-chips" role="radiogroup" aria-labelledby="training-type-label">
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="type" value="cardio" checked required>
+                                        <span class="choice-chip__label">Кардио</span>
+                                    </label>
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="type" value="strength">
+                                        <span class="choice-chip__label">Силовая</span>
+                                    </label>
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="type" value="yoga">
+                                        <span class="choice-chip__label">Йога</span>
+                                    </label>
+                                    <label class="choice-chip">
+                                        <input class="choice-chip__input" type="radio" name="type" value="other">
+                                        <span class="choice-chip__label">Другое</span>
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="form__group">
@@ -210,6 +243,8 @@ function saveClientForm(form, clientId = null) {
     const clientData = {
         name: formData.get('name'),
         goal: formData.get('goal'),
+        phone: formData.get('phone').trim(),
+        notes: formData.get('notes').trim(),
         subscriptionEnd: formData.get('subscriptionEnd'),
         trainingsTotal: Number(formData.get('trainingsTotal')),
         trainingsLeft: Number(formData.get('trainingsLeft') || formData.get('trainingsTotal'))
@@ -263,6 +298,7 @@ function saveTrainingForm(form) {
 function renderModal(html) {
     const modalContainer = document.getElementById('modal-container');
     modalContainer.innerHTML = html;
+    lockPageScroll();
 
     modalContainer.addEventListener('click', handleModalClick);
     document.addEventListener('keydown', handleModalKeydown);
@@ -285,6 +321,28 @@ function closeModal() {
     modalContainer.removeEventListener('click', handleModalClick);
     document.removeEventListener('keydown', handleModalKeydown);
     modalContainer.innerHTML = '';
+    unlockPageScroll();
+}
+
+function lockPageScroll() {
+    if (document.body.classList.contains('modal-open')) {
+        return;
+    }
+
+    lockedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.classList.add('modal-open');
+}
+
+function unlockPageScroll() {
+    if (!document.body.classList.contains('modal-open')) {
+        return;
+    }
+
+    document.body.classList.remove('modal-open');
+    document.body.style.top = '';
+    window.scrollTo(0, lockedScrollY);
+    lockedScrollY = 0;
 }
 
 function showFormError(elementId, message) {
@@ -293,9 +351,12 @@ function showFormError(elementId, message) {
     errorElement.hidden = false;
 }
 
-function createOption(value, label, selectedValue = '') {
-    const selected = value === selectedValue ? ' selected' : '';
-    return `<option value="${value}"${selected}>${label}</option>`;
+function isGoalChecked(value, selectedValue = '', isDefault = false) {
+    if (selectedValue) {
+        return value === selectedValue ? 'checked' : '';
+    }
+
+    return isDefault ? 'checked' : '';
 }
 
 function escapeHtml(text) {

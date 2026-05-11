@@ -11,5 +11,4 @@
 // Отрендерить страницу Payments (заглушка)
 export function renderPayments() {
     // Пока не требуется логика - информация статична в HTML
-    console.log('Payments page loaded (placeholder)');
 }

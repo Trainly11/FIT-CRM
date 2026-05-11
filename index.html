@@ -36,19 +36,19 @@
                     <span class="menu-item__icon">💳</span>
                     <span class="menu-item__text">Оплаты</span>
                 </a>
-                <a href="#" class="menu-item menu-item--mobile-only" data-page="subscriptions">
+                <a href="#" class="menu-item" data-page="subscriptions">
                     <span class="menu-item__icon">🎫</span>
                     <span class="menu-item__text">Абонементы</span>
                 </a>
-                <a href="#" class="menu-item menu-item--mobile-only" data-page="statistics">
+                <a href="#" class="menu-item" data-page="statistics">
                     <span class="menu-item__icon">📈</span>
                     <span class="menu-item__text">Статистика</span>
                 </a>
-                <a href="#" class="menu-item menu-item--mobile-only" data-page="reminders">
+                <a href="#" class="menu-item" data-page="reminders">
                     <span class="menu-item__icon">🔔</span>
                     <span class="menu-item__text">Напоминания</span>
                 </a>
-                <a href="#" class="menu-item menu-item--mobile-only" data-page="settings">
+                <a href="#" class="menu-item" data-page="settings">
                     <span class="menu-item__icon">⚙️</span>
                     <span class="menu-item__text">Настройки</span>
                 </a>
@@ -78,7 +78,7 @@
                 <div class="page__header">
                     <h2 class="page__title">Клиенты</h2>
                 </div>
-                <div class="page__content">
+                <div class="page__content page__content--plain">
                     <!-- Search & Filter Bar -->
                     <div class="clients-toolbar">
                         <input 
@@ -113,6 +113,13 @@
                 </div>
             </section>
 
+            <!-- Client Profile Page -->
+            <section class="page page--client-profile" id="client-profile-page">
+                <div class="page__content page__content--plain" id="client-profile-root">
+                    <!-- Карточка клиента будет вставлена здесь JS -->
+                </div>
+            </section>
+
             <!-- Trainings Page -->
             <section class="page page--trainings" id="trainings-page">
                 <div class="page__header">
@@ -144,14 +151,31 @@
                 </div>
             </section>
 
-            <!-- Mobile Placeholder Pages -->
+            <!-- Subscriptions Page -->
             <section class="page page--subscriptions" id="subscriptions-page">
                 <div class="page__header">
                     <h2 class="page__title">Абонементы</h2>
                 </div>
-                <div class="page__content">
-                    <div class="empty-state">
-                        <p class="empty-state__text">Раздел абонементов появится позже.</p>
+                <div class="page__content page__content--plain">
+                    <div class="subscriptions-toolbar">
+                        <div class="filter-group" aria-label="Фильтр абонементов">
+                            <button class="button button--filter button--filter--active" data-subscription-filter="all">
+                                Все
+                            </button>
+                            <button class="button button--filter" data-subscription-filter="ending">
+                                Скоро заканчиваются
+                            </button>
+                            <button class="button button--filter" data-subscription-filter="ended">
+                                Закончились
+                            </button>
+                            <button class="button button--filter" data-subscription-filter="active">
+                                Активные
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="subscriptions-list" id="subscriptions-list">
+                        <!-- Абонементы будут вставлены здесь JS -->
                     </div>
                 </div>
             </section>

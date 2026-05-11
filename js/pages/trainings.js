@@ -57,7 +57,11 @@ function updateTrainingsList() {
     trainingsList.innerHTML = '';
     
     if (trainings.length === 0) {
-        trainingsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">Сегодня тренировок нет</div>';
+        trainingsList.innerHTML = `
+            <div class="empty-state empty-state--inline">
+                <p class="empty-state__text">Сегодня тренировок нет</p>
+            </div>
+        `;
     } else {
         trainings.forEach(training => {
             const clientName = clientsMap[training.clientId] || 'Неизвестный клиент';

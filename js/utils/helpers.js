@@ -125,5 +125,3 @@ export function escapeHtml(text) {
     };
     return text.toString().replace(/[&<>"']/g, m => map[m]);
 }
-
-// Пример использования: console.log(formatDate('2026-05-11')); // 11.05.2026

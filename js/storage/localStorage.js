@@ -82,10 +82,10 @@ export function saveTrainings(trainings) {
 export function getSettings() {
     try {
         const data = localStorage.getItem(STORAGE_KEY_SETTINGS);
-        return data ? JSON.parse(data) : { theme: 'light', language: 'en' };
+        return data ? JSON.parse(data) : { theme: 'dark', language: 'ru' };
     } catch (error) {
         console.error('Error getting settings from storage:', error);
-        return { theme: 'light', language: 'en' };
+        return { theme: 'dark', language: 'ru' };
     }
 }
 

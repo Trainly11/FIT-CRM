@@ -56,6 +56,8 @@ export function addClient(clientData) {
         id: Date.now(),
         name: clientData.name.trim(),
         goal: clientData.goal,
+        phone: clientData.phone?.trim() || '',
+        notes: clientData.notes?.trim() || '',
         subscriptionEnd: clientData.subscriptionEnd,
         trainingsTotal,
         trainingsLeft,
@@ -87,6 +89,12 @@ export function updateClient(clientId, updatedData) {
 
     if (normalizedData.name) {
         normalizedData.name = normalizedData.name.trim();
+    }
+    if (normalizedData.phone != null) {
+        normalizedData.phone = normalizedData.phone.trim();
+    }
+    if (normalizedData.notes != null) {
+        normalizedData.notes = normalizedData.notes.trim();
     }
     if (normalizedData.trainingsTotal != null) {
         normalizedData.trainingsTotal = parseInt(normalizedData.trainingsTotal);
@@ -146,25 +154,74 @@ export function searchClients(query) {
     );
 }
 
-// Получить активных клиентов (абонемент ещё действует)
+// Получить клиентов с активным остатком тренировок
 export function getActiveClients() {
-    const today = new Date().toISOString().split('T')[0];
     return getAllClients().filter(client =>
-        client.subscriptionEnd >= today
+        getClientSubscriptionStatus(client).status === 'active'
     );
 }
 
-// Получить клиентов с заканчивающимся абонементом (7 дней)
+// Получить клиентов с остатком от 1 до 3 тренировок
 export function getEndingSoonClients() {
-    const today = new Date();
-    const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .split('T')[0];
-    const todayStr = today.toISOString().split('T')[0];
-
     return getAllClients().filter(client =>
-        client.subscriptionEnd <= in7Days && client.subscriptionEnd >= todayStr
+        getClientSubscriptionStatus(client).status === 'ending'
     );
+}
+
+export function getEndedClients() {
+    return getAllClients().filter(client =>
+        getClientSubscriptionStatus(client).status === 'ended'
+    );
+}
+
+export function getClientSubscriptionStatus(client) {
+    const trainingsLeft = Math.max(0, Number(client.trainingsLeft) || 0);
+
+    if (trainingsLeft > 3) {
+        return {
+            status: 'active',
+            className: 'card__status--active',
+            label: 'Активен'
+        };
+    }
+
+    if (trainingsLeft > 0) {
+        return {
+            status: 'ending',
+            className: 'card__status--ending',
+            label: 'Скоро заканчивается'
+        };
+    }
+
+    return {
+        status: 'ended',
+        className: 'card__status--inactive',
+        label: 'Закончился'
+    };
+}
+
+export function decrementClientTraining(clientId) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    return updateClient(clientId, {
+        trainingsLeft: Math.max(0, Number(client.trainingsLeft) - 1)
+    });
+}
+
+export function incrementClientTraining(clientId) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    return updateClient(clientId, {
+        trainingsLeft: Math.min(Number(client.trainingsTotal), Number(client.trainingsLeft) + 1)
+    });
 }
 
 // Получить статистику по клиентам
@@ -172,11 +229,13 @@ export function getClientStats() {
     const all = getAllClients();
     const active = getActiveClients();
     const endingSoon = getEndingSoonClients();
+    const ended = getEndedClients();
 
     return {
         total: all.length,
         active: active.length,
         endingSoon: endingSoon.length,
-        inactive: all.length - active.length
+        ended: ended.length,
+        inactive: ended.length
     };
 }

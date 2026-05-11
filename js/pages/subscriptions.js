@@ -1,0 +1,220 @@
+/**
+ * pages/subscriptions.js
+ * ================================
+ * Рабочий реестр абонементов на основе существующих данных клиентов.
+ */
+
+import * as clientStore from '../storage/clientStore.js';
+
+const ENDING_SOON_DAYS = 7;
+
+let currentFilter = 'all';
+let isSubscriptionsPageInitialized = false;
+
+export function renderSubscriptions() {
+    const page = document.getElementById('subscriptions-page');
+    const filterButtons = page.querySelectorAll('[data-subscription-filter]');
+    const list = document.getElementById('subscriptions-list');
+
+    updateSubscriptionsList();
+
+    if (isSubscriptionsPageInitialized) {
+        return;
+    }
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            currentFilter = button.dataset.subscriptionFilter;
+
+            filterButtons.forEach(item => item.classList.remove('button--filter--active'));
+            button.classList.add('button--filter--active');
+            updateSubscriptionsList();
+        });
+    });
+
+    list.addEventListener('click', handleSubscriptionActions);
+    isSubscriptionsPageInitialized = true;
+}
+
+export function updateSubscriptions() {
+    updateSubscriptionsList();
+}
+
+function updateSubscriptionsList() {
+    const list = document.getElementById('subscriptions-list');
+
+    if (!list) {
+        return;
+    }
+
+    const clients = getFilteredClients();
+
+    if (clients.length === 0) {
+        list.innerHTML = `
+            <div class="empty-state subscriptions-empty">
+                <p class="empty-state__text">Абонементы не найдены</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = `
+        <div class="subscriptions-register" role="table" aria-label="Реестр абонементов">
+            <div class="subscriptions-register__header" role="row">
+                <span role="columnheader">Клиент</span>
+                <span role="columnheader">Осталось</span>
+                <span role="columnheader">Всего</span>
+                <span role="columnheader">Дата окончания</span>
+                <span role="columnheader">Статус</span>
+                <span role="columnheader">Действие</span>
+            </div>
+            ${clients.map(createSubscriptionRow).join('')}
+        </div>
+    `;
+}
+
+function getFilteredClients() {
+    return clientStore
+        .getAllClients()
+        .map(getSubscriptionViewModel)
+        .filter(item => currentFilter === 'all' || item.priority === currentFilter)
+        .sort(sortSubscriptions);
+}
+
+function createSubscriptionRow(item) {
+    const actionText = item.priority === 'active' ? 'Редактировать' : 'Продлить';
+
+    return `
+        <div class="subscriptions-register__row subscriptions-register__row--${item.priority}" role="row">
+            <div class="subscriptions-register__cell subscriptions-register__client" role="cell" data-label="Клиент">
+                <span class="subscriptions-register__name">${escapeHtml(item.client.name)}</span>
+                ${item.endsSoon ? '<span class="subscriptions-register__hint">Скоро дата окончания</span>' : ''}
+            </div>
+            <div class="subscriptions-register__cell subscriptions-register__metric" role="cell" data-label="Осталось">
+                <strong>${item.trainingsLeft}</strong>
+            </div>
+            <div class="subscriptions-register__cell subscriptions-register__metric" role="cell" data-label="Всего">
+                ${item.trainingsTotal}
+            </div>
+            <div class="subscriptions-register__cell" role="cell" data-label="Дата окончания">
+                <span class="${item.endsSoon ? 'subscriptions-register__date subscriptions-register__date--warning' : 'subscriptions-register__date'}">
+                    ${formatDate(item.client.subscriptionEnd)}
+                </span>
+            </div>
+            <div class="subscriptions-register__cell" role="cell" data-label="Статус">
+                <span class="card__status ${item.status.className}">${item.status.label}</span>
+            </div>
+            <div class="subscriptions-register__cell subscriptions-register__actions" role="cell" data-label="Действие">
+                <button class="button button--secondary button--sm" type="button" data-action="edit-subscription" data-client-id="${item.client.id}">
+                    ${actionText}
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function getSubscriptionViewModel(client) {
+    const status = clientStore.getClientSubscriptionStatus(client);
+    const trainingsLeft = Math.max(0, Number(client.trainingsLeft) || 0);
+    const trainingsTotal = Math.max(0, Number(client.trainingsTotal) || 0);
+    const endsSoon = isDateEndingSoon(client.subscriptionEnd);
+
+    return {
+        client,
+        status,
+        trainingsLeft,
+        trainingsTotal,
+        endsSoon,
+        priority: getPriority(status.status, endsSoon),
+        endTime: getDateTime(client.subscriptionEnd)
+    };
+}
+
+function getPriority(status, endsSoon) {
+    if (status === 'ended') {
+        return 'ended';
+    }
+
+    if (status === 'ending' || endsSoon) {
+        return 'ending';
+    }
+
+    return 'active';
+}
+
+function sortSubscriptions(first, second) {
+    const priorityOrder = {
+        ended: 0,
+        ending: 1,
+        active: 2
+    };
+
+    return priorityOrder[first.priority] - priorityOrder[second.priority]
+        || first.endTime - second.endTime
+        || first.trainingsLeft - second.trainingsLeft
+        || first.client.name.localeCompare(second.client.name, 'ru');
+}
+
+function handleSubscriptionActions(event) {
+    const button = event.target.closest('[data-action="edit-subscription"]');
+
+    if (!button) {
+        return;
+    }
+
+    const clientId = Number(button.dataset.clientId);
+    const modalEvent = new CustomEvent('open-modal', {
+        detail: {
+            type: 'edit-client',
+            clientId
+        }
+    });
+
+    document.dispatchEvent(modalEvent);
+}
+
+function isDateEndingSoon(dateStr) {
+    const endTime = getDateTime(dateStr);
+
+    if (!Number.isFinite(endTime)) {
+        return false;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const diffDays = Math.ceil((endTime - today.getTime()) / 86400000);
+    return diffDays >= 0 && diffDays <= ENDING_SOON_DAYS;
+}
+
+function getDateTime(dateStr) {
+    const [year, month, day] = String(dateStr).split('-').map(Number);
+
+    if (!year || !month || !day) {
+        return Number.POSITIVE_INFINITY;
+    }
+
+    return new Date(year, month - 1, day).getTime();
+}
+
+function formatDate(dateStr) {
+    const [year, month, day] = String(dateStr).split('-');
+
+    if (!year || !month || !day) {
+        return 'Не указана';
+    }
+
+    return `${day}.${month}.${year}`;
+}
+
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+}

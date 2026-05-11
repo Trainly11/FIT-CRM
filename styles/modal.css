@@ -19,6 +19,15 @@
     justify-content: center;
 }
 
+body.modal-open {
+    position: fixed;
+    right: 0;
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 /* .modal - Modal dialog */
 .modal {
     background-color: var(--color-surface);

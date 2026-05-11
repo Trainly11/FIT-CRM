@@ -16,6 +16,7 @@
  */
 
 import * as storage from './localStorage.js';
+import * as clientStore from './clientStore.js';
 
 // Получить все тренировки
 export function getAllTrainings() {
@@ -106,11 +107,16 @@ export function updateTraining(trainingId, updatedData) {
 
 // Удалить тренировку по ID
 export function deleteTraining(trainingId) {
+    const training = getTrainingById(trainingId);
     const trainings = getAllTrainings();
     const filteredTrainings = trainings.filter(t => t.id !== trainingId);
 
     if (filteredTrainings.length === trainings.length) {
         throw new Error(`Тренировка с ID ${trainingId} не найдена`);
+    }
+
+    if (training?.completed) {
+        clientStore.incrementClientTraining(training.clientId);
     }
 
     storage.saveTrainings(filteredTrainings);
@@ -119,11 +125,31 @@ export function deleteTraining(trainingId) {
 
 // Отметить тренировку как завершённую
 export function markTrainingAsCompleted(trainingId) {
+    const training = getTrainingById(trainingId);
+
+    if (!training) {
+        throw new Error(`Тренировка с ID ${trainingId} не найдена`);
+    }
+
+    if (!training.completed) {
+        clientStore.decrementClientTraining(training.clientId);
+    }
+
     return updateTraining(trainingId, { completed: true });
 }
 
 // Отметить тренировку как незавершённую
 export function markTrainingAsIncomplete(trainingId) {
+    const training = getTrainingById(trainingId);
+
+    if (!training) {
+        throw new Error(`Тренировка с ID ${trainingId} не найдена`);
+    }
+
+    if (training.completed) {
+        clientStore.incrementClientTraining(training.clientId);
+    }
+
     return updateTraining(trainingId, { completed: false });
 }
 

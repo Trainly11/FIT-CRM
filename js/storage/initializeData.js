@@ -18,13 +18,11 @@ export function initializeAppData() {
 
         // Если данных нет, загрузить тестовые данные
         if (!storageState.hasData || storageState.clients.length === 0) {
-            console.log('Initializing app with mock data...');
             storage.saveClients(mockClients);
             storage.saveTrainings(mockTrainings);
             return true;
         }
 
-        console.log('App data already exists in storage');
         return false;
     } catch (error) {
         console.error('Error initializing app data:', error);
@@ -38,7 +36,6 @@ export function resetAppData() {
         storage.clearStorage();
         storage.saveClients(mockClients);
         storage.saveTrainings(mockTrainings);
-        console.log('App data has been reset to mock data');
         return true;
     } catch (error) {
         console.error('Error resetting app data:', error);
@@ -75,7 +72,6 @@ export function importAppData(jsonData) {
             storage.saveSettings(data.settings);
         }
 
-        console.log('App data has been imported successfully');
         return true;
     } catch (error) {
         console.error('Error importing app data:', error);

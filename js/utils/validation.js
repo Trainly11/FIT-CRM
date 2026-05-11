@@ -32,6 +32,14 @@ export function validateClientData(clientData) {
         errors.push('Выбрана некорректная цель');
     }
 
+    if (clientData.phone && clientData.phone.length > 30) {
+        errors.push('Телефон не должен быть длиннее 30 символов');
+    }
+
+    if (clientData.notes && clientData.notes.length > 500) {
+        errors.push('Заметки не должны быть длиннее 500 символов');
+    }
+
     // Проверить дату окончания абонемента
     if (!clientData.subscriptionEnd) {
         errors.push('Укажите дату окончания абонемента');

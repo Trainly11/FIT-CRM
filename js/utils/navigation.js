@@ -1,49 +1,77 @@
 /**
  * utils/navigation.js
  * ================================
- * Управление навигацией между страницами/вкладками.
- * Отвечает за переключение видимости секций и обновление активного пункта меню.
- * 
- * Экспортируемые функции:
- * - navigateToPage(pageName)
- * - initNavigation()
+ * Управление навигацией между разделами приложения.
  */
 
 import * as dashboard from '../pages/dashboard.js';
 import * as clients from '../pages/clients.js';
 import * as trainings from '../pages/trainings.js';
 import * as payments from '../pages/payments.js';
+import * as subscriptions from '../pages/subscriptions.js';
+import * as clientProfile from '../pages/clientProfile.js';
 
-// Переключиться на указанную страницу
-export function navigateToPage(pageName) {
-    // Получить все страницы и пункты меню
+const DEFAULT_PAGE = 'dashboard';
+let currentClientProfileId = null;
+
+const HASH_TO_PAGE = {
+    dashboard: 'dashboard',
+    clients: 'clients',
+    'client-profile': 'client-profile',
+    trainings: 'trainings',
+    payments: 'payments',
+    subscriptions: 'subscriptions',
+    stats: 'statistics',
+    statistics: 'statistics',
+    reminders: 'reminders',
+    settings: 'settings'
+};
+
+const PAGE_TO_HASH = {
+    dashboard: 'dashboard',
+    clients: 'clients',
+    'client-profile': 'clients',
+    trainings: 'trainings',
+    payments: 'payments',
+    subscriptions: 'subscriptions',
+    statistics: 'stats',
+    reminders: 'reminders',
+    settings: 'settings'
+};
+
+export function navigateToPage(pageName, options = {}) {
+    const { updateHash = true } = options;
+    const normalizedPage = normalizePageName(pageName);
     const pages = document.querySelectorAll('.page');
     const menuItems = document.querySelectorAll('.menu-item');
 
-    // Скрыть все страницы и убрать активный класс
     pages.forEach(page => page.classList.remove('page--active'));
     menuItems.forEach(item => item.classList.remove('menu-item--active'));
 
-    // Показать нужную страницу
-    const pageId = `${pageName}-page`;
-    const activePage = document.getElementById(pageId);
+    const activePage = document.getElementById(`${normalizedPage}-page`);
     if (activePage) {
         activePage.classList.add('page--active');
     }
 
-    // Установить активный пункт меню
-    const activeMenuItem = document.querySelector(`.menu-item[data-page="${pageName}"]`);
+    const activeMenuPage = normalizedPage === 'client-profile' ? 'clients' : normalizedPage;
+    const activeMenuItem = document.querySelector(`.menu-item[data-page="${activeMenuPage}"]`);
     if (activeMenuItem) {
         activeMenuItem.classList.add('menu-item--active');
     }
 
-    // Вызвать функцию отрисовки соответствующей страницы
-    switch (pageName) {
+    if (updateHash) {
+        updateLocationHash(normalizedPage);
+    }
+
+    switch (normalizedPage) {
         case 'dashboard':
             dashboard.renderDashboard();
             break;
         case 'clients':
             clients.renderClients();
+            break;
+        case 'client-profile':
+            clientProfile.renderClientProfile(currentClientProfileId);
             break;
         case 'trainings':
             trainings.renderTrainings();
@@ -52,18 +80,17 @@ export function navigateToPage(pageName) {
             payments.renderPayments();
             break;
         case 'subscriptions':
+            subscriptions.renderSubscriptions();
+            break;
         case 'statistics':
         case 'reminders':
         case 'settings':
             break;
         default:
-            console.warn(`Неизвестная страница: ${pageName}`);
+            console.warn(`Неизвестная страница: ${normalizedPage}`);
     }
-
-    console.log(`Navigated to: ${pageName}`);
 }
 
-// Инициализировать навигацию (привязать обработчики к пунктам меню)
 export function initNavigation() {
     const menuItems = document.querySelectorAll('.menu-item');
     const sidebar = document.querySelector('.sidebar');
@@ -72,8 +99,7 @@ export function initNavigation() {
     menuItems.forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
-            const pageName = item.getAttribute('data-page');
-            navigateToPage(pageName);
+            navigateToPage(item.getAttribute('data-page'));
             closeMobileMenu();
         });
     });
@@ -93,7 +119,17 @@ export function initNavigation() {
         });
     }
 
-    console.log('Navigation initialized');
+    window.addEventListener('hashchange', () => {
+        navigateToPage(getPageFromHash(), { updateHash: false });
+        closeMobileMenu();
+    });
+
+    navigateToPage(getPageFromHash(), { updateHash: !window.location.hash });
+}
+
+export function getCurrentPage() {
+    const activePage = document.querySelector('.page--active');
+    return activePage ? activePage.id.replace('-page', '') : null;
 }
 
 function closeMobileMenu() {
@@ -109,11 +145,27 @@ function closeMobileMenu() {
     menuToggle.setAttribute('aria-label', 'Открыть меню');
 }
 
-// Получить текущую активную страницу
-export function getCurrentPage() {
-    const activePage = document.querySelector('.page--active');
-    if (activePage) {
-        return activePage.id.replace('-page', '');
+function getPageFromHash() {
+    const hash = window.location.hash.replace('#', '').trim();
+    const clientMatch = hash.match(/^client-(\d+)$/);
+
+    if (clientMatch) {
+        currentClientProfileId = Number(clientMatch[1]);
+        return 'client-profile';
     }
-    return null;
+
+    currentClientProfileId = null;
+    return normalizePageName(hash);
+}
+
+function normalizePageName(pageName) {
+    return HASH_TO_PAGE[pageName] || DEFAULT_PAGE;
+}
+
+function updateLocationHash(pageName) {
+    const nextHash = `#${PAGE_TO_HASH[pageName] || pageName}`;
+
+    if (window.location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash);
+    }
 }

@@ -18,9 +18,10 @@ let isClientsPageInitialized = false;
 
 // Отрендерить страницу Clients
 export function renderClients() {
+    const page = document.getElementById('clients-page');
     const clientsList = document.getElementById('clients-list');
     const searchInput = document.getElementById('search-clients-input');
-    const filterButtons = document.querySelectorAll('.button--filter');
+    const filterButtons = page.querySelectorAll('[data-filter]');
     const addClientBtn = document.getElementById('add-client-btn');
 
     // Отчистить список
@@ -62,26 +63,21 @@ function updateClientsList() {
 
     // Применить фильтр
     if (currentFilter === 'active') {
-        filteredClients = filteredClients.filter(client => {
-            const today = new Date().toISOString().split('T')[0];
-            return client.subscriptionEnd >= today;
-        });
+        filteredClients = filteredClients.filter(client => Number(client.trainingsLeft) > 3);
     } else if (currentFilter === 'ending') {
-        const today = new Date();
-        const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
-            .toISOString()
-            .split('T')[0];
-        const todayStr = today.toISOString().split('T')[0];
-
         filteredClients = filteredClients.filter(client =>
-            client.subscriptionEnd <= in7Days && client.subscriptionEnd >= todayStr
+            Number(client.trainingsLeft) >= 1 && Number(client.trainingsLeft) <= 3
         );
     }
 
     // Отрендерить карточки
     clientsList.innerHTML = '';
     if (filteredClients.length === 0) {
-        clientsList.innerHTML = '<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">Клиенты не найдены</div>';
+        clientsList.innerHTML = `
+            <div class="empty-state empty-state--inline">
+                <p class="empty-state__text">Клиенты не найдены</p>
+            </div>
+        `;
     } else {
         filteredClients.forEach(client => {
             const cardHtml = clientCard.createClientCard(client);
@@ -117,6 +113,16 @@ function handleFilterChange(e, filterButtons) {
 function handleClientCardActions(e) {
     const action = e.target.getAttribute('data-action');
     const clientId = parseInt(e.target.getAttribute('data-client-id'));
+
+    if (!action) {
+        const card = e.target.closest('[data-client-id]');
+
+        if (card) {
+            window.location.hash = `#client-${card.dataset.clientId}`;
+        }
+
+        return;
+    }
 
     if (action === 'edit-client') {
         const event = new CustomEvent('open-modal', { 
