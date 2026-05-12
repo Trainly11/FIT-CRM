@@ -61,6 +61,8 @@ export function addClient(clientData) {
         subscriptionEnd: clientData.subscriptionEnd,
         trainingsTotal,
         trainingsLeft,
+        trainingProgram: [],
+        workoutLog: [],
         createdAt: new Date().toISOString()
     };
 
@@ -222,6 +224,242 @@ export function incrementClientTraining(clientId) {
     return updateClient(clientId, {
         trainingsLeft: Math.min(Number(client.trainingsTotal), Number(client.trainingsLeft) + 1)
     });
+}
+
+export function addTrainingDay(clientId, name = '') {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram);
+    const newDay = {
+        id: Date.now(),
+        name: name.trim() || getDefaultDayName(trainingProgram.length),
+        exercises: []
+    };
+
+    trainingProgram.push(newDay);
+    updateClient(clientId, { trainingProgram });
+    return newDay;
+}
+
+export function updateTrainingDay(clientId, dayId, dayData) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram);
+    const nextProgram = trainingProgram.map(day => {
+        if (day.id !== dayId) {
+            return day;
+        }
+
+        return {
+            ...day,
+            name: dayData.name?.trim() || day.name
+        };
+    });
+
+    updateClient(clientId, { trainingProgram: nextProgram });
+}
+
+export function deleteTrainingDay(clientId, dayId) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram)
+        .filter(day => day.id !== dayId);
+
+    updateClient(clientId, { trainingProgram });
+}
+
+export function addProgramExercise(clientId, dayId, exerciseData) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const exercise = normalizeExercise({
+        ...exerciseData,
+        id: Date.now()
+    });
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram).map(day => {
+        if (day.id !== dayId) {
+            return day;
+        }
+
+        return {
+            ...day,
+            exercises: [...day.exercises, exercise]
+        };
+    });
+
+    updateClient(clientId, { trainingProgram });
+    return exercise;
+}
+
+export function updateProgramExercise(clientId, dayId, exerciseId, exerciseData) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram).map(day => {
+        if (day.id !== dayId) {
+            return day;
+        }
+
+        return {
+            ...day,
+            exercises: day.exercises.map(exercise =>
+                exercise.id === exerciseId
+                    ? normalizeExercise({ ...exercise, ...exerciseData, id: exercise.id })
+                    : exercise
+            )
+        };
+    });
+
+    updateClient(clientId, { trainingProgram });
+}
+
+export function deleteProgramExercise(clientId, dayId, exerciseId) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const trainingProgram = normalizeTrainingProgram(client.trainingProgram).map(day => {
+        if (day.id !== dayId) {
+            return day;
+        }
+
+        return {
+            ...day,
+            exercises: day.exercises.filter(exercise => exercise.id !== exerciseId)
+        };
+    });
+
+    updateClient(clientId, { trainingProgram });
+}
+
+export function addWorkoutLogEntry(clientId, entryData) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const workoutLog = normalizeWorkoutLog(client.workoutLog);
+    const newEntry = normalizeWorkoutLogEntry({
+        ...entryData,
+        id: Date.now(),
+        createdAt: new Date().toISOString()
+    });
+
+    workoutLog.unshift(newEntry);
+    updateClient(clientId, { workoutLog });
+    return newEntry;
+}
+
+export function updateWorkoutLogEntry(clientId, entryId, entryData) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const workoutLog = normalizeWorkoutLog(client.workoutLog).map(entry =>
+        entry.id === entryId
+            ? normalizeWorkoutLogEntry({ ...entry, ...entryData, id: entry.id, createdAt: entry.createdAt })
+            : entry
+    );
+
+    updateClient(clientId, { workoutLog });
+}
+
+export function deleteWorkoutLogEntry(clientId, entryId) {
+    const client = getClientById(clientId);
+
+    if (!client) {
+        throw new Error(`Клиент с ID ${clientId} не найден`);
+    }
+
+    const workoutLog = normalizeWorkoutLog(client.workoutLog)
+        .filter(entry => entry.id !== entryId);
+
+    updateClient(clientId, { workoutLog });
+}
+
+function normalizeTrainingProgram(trainingProgram = []) {
+    if (!Array.isArray(trainingProgram)) {
+        return [];
+    }
+
+    return trainingProgram.map((day, index) => ({
+        id: Number(day.id) || Date.now() + index,
+        name: day.name?.trim() || getDefaultDayName(index),
+        exercises: Array.isArray(day.exercises)
+            ? day.exercises.map(normalizeExercise)
+            : []
+    }));
+}
+
+function normalizeExercise(exercise) {
+    return {
+        id: Number(exercise.id) || Date.now(),
+        name: exercise.name?.trim() || 'Упражнение',
+        sets: Math.max(0, Number(exercise.sets) || 0),
+        notes: exercise.notes?.trim() || ''
+    };
+}
+
+function normalizeWorkoutLog(workoutLog = []) {
+    if (!Array.isArray(workoutLog)) {
+        return [];
+    }
+
+    return workoutLog.map(normalizeWorkoutLogEntry);
+}
+
+function normalizeWorkoutLogEntry(entry) {
+    return {
+        id: Number(entry.id) || Date.now(),
+        date: entry.date || new Date().toISOString().split('T')[0],
+        dayId: Number(entry.dayId) || null,
+        dayName: entry.dayName?.trim() || 'Тренировка',
+        exercises: Array.isArray(entry.exercises)
+            ? entry.exercises.map(normalizeWorkoutLogExercise)
+            : [],
+        comment: entry.comment?.trim() || '',
+        createdAt: entry.createdAt || new Date().toISOString()
+    };
+}
+
+function normalizeWorkoutLogExercise(exercise) {
+    return {
+        programExerciseId: Number(exercise.programExerciseId) || null,
+        name: exercise.name?.trim() || 'Упражнение',
+        actualSets: exercise.actualSets?.toString().trim() || '',
+        actualWeight: exercise.actualWeight?.toString().trim() || '',
+        actualReps: exercise.actualReps?.toString().trim() || '',
+        comment: exercise.comment?.trim() || ''
+    };
+}
+
+function getDefaultDayName(index) {
+    const labels = ['День A', 'День B', 'День C'];
+    return labels[index] || `День ${index + 1}`;
 }
 
 // Получить статистику по клиентам

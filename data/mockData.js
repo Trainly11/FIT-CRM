@@ -15,6 +15,54 @@ export const mockClients = [
         subscriptionEnd: '2026-06-15',
         trainingsTotal: 12,
         trainingsLeft: 8,
+        trainingProgram: [
+            {
+                id: 1001,
+                name: 'День A',
+                exercises: [
+                    {
+                        id: 10001,
+                        name: 'Жим ногами',
+                        sets: 4,
+                        notes: 'Контролировать колени'
+                    },
+                    {
+                        id: 10002,
+                        name: 'Тяга верхнего блока',
+                        sets: 3,
+                        notes: ''
+                    }
+                ]
+            }
+        ],
+        workoutLog: [
+            {
+                id: 2001,
+                date: new Date().toISOString().split('T')[0],
+                dayId: 1001,
+                dayName: 'День A',
+                exercises: [
+                    {
+                        programExerciseId: 10001,
+                        name: 'Жим ногами',
+                        actualSets: '4',
+                        actualWeight: '80',
+                        actualReps: '12, 12, 10, 8',
+                        comment: 'Последний подход тяжело'
+                    },
+                    {
+                        programExerciseId: 10002,
+                        name: 'Тяга верхнего блока',
+                        actualSets: '3',
+                        actualWeight: '45',
+                        actualReps: '12, 12, 11',
+                        comment: ''
+                    }
+                ],
+                comment: 'Хорошая тренировка, темп держал уверенно.',
+                createdAt: '2026-05-11T12:00:00Z'
+            }
+        ],
         createdAt: '2026-05-01T10:00:00Z'
     },
     {
@@ -26,6 +74,8 @@ export const mockClients = [
         subscriptionEnd: '2026-06-01',
         trainingsTotal: 20,
         trainingsLeft: 3,
+        trainingProgram: [],
+        workoutLog: [],
         createdAt: '2026-04-15T14:30:00Z'
     },
     {
@@ -37,6 +87,8 @@ export const mockClients = [
         subscriptionEnd: '2026-07-30',
         trainingsTotal: 16,
         trainingsLeft: 12,
+        trainingProgram: [],
+        workoutLog: [],
         createdAt: '2026-05-05T09:15:00Z'
     },
     {
@@ -48,6 +100,8 @@ export const mockClients = [
         subscriptionEnd: '2026-05-25',
         trainingsTotal: 10,
         trainingsLeft: 2,
+        trainingProgram: [],
+        workoutLog: [],
         createdAt: '2026-04-20T11:45:00Z'
     }
 ];

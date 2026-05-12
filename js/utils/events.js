@@ -10,6 +10,7 @@
 
 import * as dashboard from '../pages/dashboard.js';
 import * as clients from '../pages/clients.js';
+import * as calendar from '../pages/calendar.js';
 import * as trainings from '../pages/trainings.js';
 import * as subscriptions from '../pages/subscriptions.js';
 import * as clientStore from '../storage/clientStore.js';
@@ -31,6 +32,7 @@ export function initEventListeners() {
     document.addEventListener('data-changed', () => {
         dashboard.updateDashboard();
         clients.updateClients();
+        calendar.updateCalendar();
         trainings.updateTrainings();
         subscriptions.updateSubscriptions();
     });

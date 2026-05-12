@@ -90,18 +90,18 @@ function createSubscriptionRow(item) {
                 <span class="subscriptions-register__name">${escapeHtml(item.client.name)}</span>
                 ${item.endsSoon ? '<span class="subscriptions-register__hint">Скоро дата окончания</span>' : ''}
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__metric" role="cell" data-label="Осталось">
+            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left" role="cell" data-label="Осталось" data-total="${item.trainingsTotal}">
                 <strong>${item.trainingsLeft}</strong>
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__metric" role="cell" data-label="Всего">
+            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--total" role="cell" data-label="Всего">
                 ${item.trainingsTotal}
             </div>
-            <div class="subscriptions-register__cell" role="cell" data-label="Дата окончания">
+            <div class="subscriptions-register__cell subscriptions-register__date-cell" role="cell" data-label="Дата окончания">
                 <span class="${item.endsSoon ? 'subscriptions-register__date subscriptions-register__date--warning' : 'subscriptions-register__date'}">
                     ${formatDate(item.client.subscriptionEnd)}
                 </span>
             </div>
-            <div class="subscriptions-register__cell" role="cell" data-label="Статус">
+            <div class="subscriptions-register__cell subscriptions-register__status-cell" role="cell" data-label="Статус">
                 <span class="card__status ${item.status.className}">${item.status.label}</span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__actions" role="cell" data-label="Действие">

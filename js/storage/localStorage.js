@@ -15,6 +15,7 @@
 
 const STORAGE_KEY_CLIENTS = 'crm_clients';
 const STORAGE_KEY_TRAININGS = 'crm_trainings';
+const STORAGE_KEY_SCHEDULED_WORKOUTS = 'crm_scheduled_workouts';
 const STORAGE_KEY_SETTINGS = 'crm_settings';
 
 // Инициализировать хранилище (проверить, есть ли данные, если нет - пусто)
@@ -78,6 +79,26 @@ export function saveTrainings(trainings) {
     }
 }
 
+export function getScheduledWorkouts() {
+    try {
+        const data = localStorage.getItem(STORAGE_KEY_SCHEDULED_WORKOUTS);
+        return data ? JSON.parse(data) : [];
+    } catch (error) {
+        console.error('Error getting scheduled workouts from storage:', error);
+        return [];
+    }
+}
+
+export function saveScheduledWorkouts(workouts) {
+    try {
+        localStorage.setItem(STORAGE_KEY_SCHEDULED_WORKOUTS, JSON.stringify(workouts));
+        return true;
+    } catch (error) {
+        console.error('Error saving scheduled workouts to storage:', error);
+        return false;
+    }
+}
+
 // Получить настройки приложения
 export function getSettings() {
     try {
@@ -105,6 +126,7 @@ export function clearStorage() {
     try {
         localStorage.removeItem(STORAGE_KEY_CLIENTS);
         localStorage.removeItem(STORAGE_KEY_TRAININGS);
+        localStorage.removeItem(STORAGE_KEY_SCHEDULED_WORKOUTS);
         localStorage.removeItem(STORAGE_KEY_SETTINGS);
         return true;
     } catch (error) {

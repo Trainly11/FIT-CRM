@@ -192,3 +192,65 @@
         flex: 1;
     }
 }
+
+.training-card__main {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-sm);
+}
+
+.training-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.training-card__client {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-lg);
+    line-height: 1.2;
+}
+
+.training-card__type,
+.training-card__notes,
+.training-card__time {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.training-card__type {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+}
+
+.training-card__time {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.training-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+}
+
+@media (max-width: 640px) {
+    .training-card__main,
+    .training-card__actions {
+        width: 100%;
+    }
+
+    .training-card__header {
+        align-items: flex-start;
+    }
+
+    .training-card__actions .button {
+        flex: 1;
+    }
+}

@@ -1,0 +1,391 @@
+/**
+ * pages/calendar.js
+ * ================================
+ * Рабочее расписание тренировок тренера.
+ */
+
+import { createScheduledWorkoutCard } from '../components/scheduledWorkoutCard.js';
+import * as clientStore from '../storage/clientStore.js';
+import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
+
+let isInitialized = false;
+let formState = null;
+
+export function renderCalendar() {
+    const formRoot = document.getElementById('calendar-form-root');
+    const listRoot = document.getElementById('calendar-schedule-list');
+    const addButton = document.getElementById('add-scheduled-workout-btn');
+
+    if (!formRoot || !listRoot || !addButton) {
+        return;
+    }
+
+    if (!isInitialized) {
+        addButton.addEventListener('click', () => {
+            formState = { mode: 'add' };
+            updateCalendar();
+        });
+
+        formRoot.addEventListener('submit', handleFormSubmit);
+        formRoot.addEventListener('click', handleFormClick);
+        formRoot.addEventListener('change', handleFormChange);
+        listRoot.addEventListener('click', handleScheduleClick);
+        isInitialized = true;
+    }
+
+    updateCalendar();
+}
+
+export function updateCalendar() {
+    const formRoot = document.getElementById('calendar-form-root');
+    const listRoot = document.getElementById('calendar-schedule-list');
+
+    if (!formRoot || !listRoot) {
+        return;
+    }
+
+    formRoot.innerHTML = formState ? createScheduleForm() : '';
+    listRoot.innerHTML = createScheduleList();
+}
+
+function handleFormSubmit(event) {
+    const form = event.target.closest('[data-calendar-form]');
+
+    if (!form) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const formData = new FormData(form);
+    const workoutData = {
+        clientId: Number(formData.get('clientId')),
+        trainingDayId: Number(formData.get('trainingDayId')) || null,
+        date: formData.get('date'),
+        time: formData.get('time'),
+        notes: formData.get('notes')
+    };
+
+    try {
+        if (formState?.mode === 'edit') {
+            scheduledWorkoutStore.updateScheduledWorkout(formState.workoutId, workoutData);
+        } else {
+            scheduledWorkoutStore.addScheduledWorkout(workoutData);
+        }
+
+        formState = null;
+        updateCalendar();
+        document.dispatchEvent(new CustomEvent('data-changed'));
+    } catch (error) {
+        showFormError(error.message);
+    }
+}
+
+function handleFormClick(event) {
+    const cancelButton = event.target.closest('[data-calendar-form-cancel]');
+    const addClientButton = event.target.closest('[data-calendar-add-client]');
+    const openClientButton = event.target.closest('[data-calendar-open-client]');
+
+    if (cancelButton) {
+        formState = null;
+        updateCalendar();
+    }
+
+    if (addClientButton) {
+        document.dispatchEvent(new CustomEvent('open-modal', {
+            detail: { type: 'add-client' }
+        }));
+    }
+
+    if (openClientButton) {
+        window.location.hash = `#client-${openClientButton.dataset.clientId}`;
+    }
+}
+
+function handleFormChange(event) {
+    const clientSelect = event.target.closest('[data-calendar-client-select]');
+
+    if (!clientSelect || !formState) {
+        return;
+    }
+
+    formState.clientId = Number(clientSelect.value);
+    updateCalendar();
+}
+
+function handleScheduleClick(event) {
+    const actionButton = event.target.closest('[data-calendar-action]');
+    const emptyAddButton = event.target.closest('[data-calendar-empty-add]');
+
+    if (emptyAddButton) {
+        formState = { mode: 'add' };
+        updateCalendar();
+        scrollToCalendarForm();
+        return;
+    }
+
+    if (!actionButton) {
+        return;
+    }
+
+    const workoutId = Number(actionButton.dataset.workoutId);
+    const action = actionButton.dataset.calendarAction;
+    const workout = scheduledWorkoutStore.getScheduledWorkoutById(workoutId);
+
+    if (!workout) {
+        alert('Тренировка не найдена');
+        return;
+    }
+
+    try {
+        if (action === 'start') {
+            scheduledWorkoutStore.setPendingScheduledWorkoutId(workoutId);
+            window.location.hash = `#client-${workout.clientId}`;
+            return;
+        }
+
+        if (action === 'edit') {
+            formState = { mode: 'edit', workoutId };
+            updateCalendar();
+            scrollToCalendarForm();
+            return;
+        }
+
+        if (action === 'cancel') {
+            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'cancelled');
+        }
+
+        if (action === 'missed') {
+            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'missed');
+        }
+
+        if (action === 'restore') {
+            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'scheduled');
+        }
+
+        if (action === 'delete') {
+            let returnCompletedTraining = false;
+
+            if (workout.status === 'completed') {
+                returnCompletedTraining = confirm('Тренировка уже завершена. Вернуть занятие в абонемент?');
+            } else if (!confirm('Удалить тренировку из расписания?')) {
+                return;
+            }
+
+            scheduledWorkoutStore.deleteScheduledWorkout(workoutId, { returnCompletedTraining });
+        }
+
+        updateCalendar();
+        document.dispatchEvent(new CustomEvent('data-changed'));
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function createScheduleForm() {
+    const clients = clientStore.getAllClients();
+
+    if (clients.length === 0) {
+        return `
+            <section class="calendar-form calendar-form--empty">
+                <div>
+                    <h3 class="calendar-form__title">Сначала добавьте клиента</h3>
+                    <p class="calendar-form__text">Расписание строится вокруг клиента и его программы тренировок.</p>
+                </div>
+                <div class="calendar-form__actions">
+                    <button class="button button--secondary" type="button" data-calendar-form-cancel>Отмена</button>
+                    <button class="button button--primary" type="button" data-calendar-add-client>Добавить клиента</button>
+                </div>
+            </section>
+        `;
+    }
+
+    const editingWorkout = formState?.mode === 'edit'
+        ? scheduledWorkoutStore.getScheduledWorkoutById(formState.workoutId)
+        : null;
+    const selectedClientId = Number(formState?.clientId || editingWorkout?.clientId || clients[0]?.id);
+    const selectedClient = clientStore.getClientById(selectedClientId) || clients[0];
+    const days = getClientTrainingDays(selectedClient);
+    const selectedDayId = Number(editingWorkout?.trainingDayId || days[0]?.id || '');
+    const date = editingWorkout?.date || getTodayDate();
+    const time = editingWorkout?.time || '10:00';
+
+    return `
+        <form class="calendar-form" data-calendar-form>
+            <header class="calendar-form__header">
+                <div>
+                    <h3 class="calendar-form__title">${editingWorkout ? 'Перенести тренировку' : 'Запланировать тренировку'}</h3>
+                    <p class="calendar-form__text">Выберите клиента, дату, время и день из программы.</p>
+                </div>
+                <button class="button button--text button--sm" type="button" data-calendar-form-cancel>Закрыть</button>
+            </header>
+
+            <div class="calendar-form__grid">
+                <label class="form__group">
+                    <span class="form__label">Клиент</span>
+                    <select class="input-field" name="clientId" data-calendar-client-select required>
+                        ${clients.map(client => `
+                            <option value="${client.id}" ${client.id === selectedClient.id ? 'selected' : ''}>${escapeHtml(client.name)}</option>
+                        `).join('')}
+                    </select>
+                </label>
+                <label class="form__group">
+                    <span class="form__label">Дата</span>
+                    <input class="input-field" name="date" type="date" value="${escapeAttribute(date)}" required>
+                </label>
+                <label class="form__group">
+                    <span class="form__label">Время</span>
+                    <input class="input-field" name="time" type="time" value="${escapeAttribute(time)}" required>
+                </label>
+                <label class="form__group">
+                    <span class="form__label">Тренировочный день</span>
+                    <select class="input-field" name="trainingDayId" ${days.length === 0 ? 'disabled' : ''}>
+                        ${days.length === 0
+                            ? '<option value="">Нет программы</option>'
+                            : days.map(day => `
+                                <option value="${day.id}" ${Number(day.id) === selectedDayId ? 'selected' : ''}>${escapeHtml(day.name)}</option>
+                            `).join('')}
+                    </select>
+                </label>
+            </div>
+
+            ${days.length === 0 ? createNoProgramState(selectedClient) : ''}
+
+            <label class="form__group">
+                <span class="form__label">Заметка</span>
+                <textarea class="input-field" name="notes" maxlength="500">${escapeHtml(editingWorkout?.notes || '')}</textarea>
+            </label>
+
+            <p class="form__error" id="calendar-form-error" hidden></p>
+
+            <div class="calendar-form__actions">
+                <button class="button button--secondary" type="button" data-calendar-form-cancel>Отмена</button>
+                <button class="button button--primary" type="submit" ${days.length === 0 ? 'disabled' : ''}>
+                    ${editingWorkout ? 'Сохранить' : 'Запланировать'}
+                </button>
+            </div>
+        </form>
+    `;
+}
+
+function createScheduleList() {
+    const workouts = scheduledWorkoutStore.getAllScheduledWorkouts()
+        .sort(sortWorkouts);
+
+    if (workouts.length === 0) {
+        return `
+            <div class="calendar-empty">
+                <strong>Расписание пока пустое</strong>
+                <p>Запланируйте первую тренировку, чтобы видеть день тренера по времени и статусам.</p>
+                <button class="button button--primary" type="button" data-calendar-empty-add>
+                    Запланировать тренировку
+                </button>
+            </div>
+        `;
+    }
+
+    const groups = createWorkoutGroups(workouts);
+
+    return groups.map(group => `
+        <section class="schedule-section">
+            <h3 class="schedule-section__title">${group.title}</h3>
+            <div class="schedule-section__list">
+                ${group.items.map(createScheduledWorkoutCard).join('')}
+            </div>
+        </section>
+    `).join('');
+}
+
+function createWorkoutGroups(workouts) {
+    const today = getTodayDate();
+    const tomorrow = addDays(today, 1);
+    const todayItems = workouts.filter(workout => workout.date === today);
+    const tomorrowItems = workouts.filter(workout => workout.date === tomorrow);
+    const upcomingItems = workouts.filter(workout => workout.date > tomorrow);
+    const pastItems = workouts.filter(workout => workout.date < today);
+    const groups = [];
+
+    if (todayItems.length > 0) {
+        groups.push({ title: 'Сегодня', items: todayItems });
+    }
+    if (tomorrowItems.length > 0) {
+        groups.push({ title: 'Завтра', items: tomorrowItems });
+    }
+    if (upcomingItems.length > 0) {
+        groups.push({ title: 'Ближайшие', items: upcomingItems });
+    }
+    if (pastItems.length > 0) {
+        groups.push({ title: 'История', items: pastItems });
+    }
+
+    return groups;
+}
+
+function createNoProgramState(client) {
+    return `
+        <div class="calendar-form__notice">
+            <strong>У клиента нет программы</strong>
+            <p>Сначала добавьте тренировочный день и упражнения в карточке клиента.</p>
+            <button class="button button--secondary button--sm" type="button" data-calendar-open-client data-client-id="${client.id}">
+                Открыть карточку
+            </button>
+        </div>
+    `;
+}
+
+function getClientTrainingDays(client) {
+    if (!Array.isArray(client?.trainingProgram)) {
+        return [];
+    }
+
+    return client.trainingProgram.filter(day => Array.isArray(day.exercises) && day.exercises.length > 0);
+}
+
+function showFormError(message) {
+    const error = document.getElementById('calendar-form-error');
+
+    if (!error) {
+        return;
+    }
+
+    error.textContent = message;
+    error.hidden = false;
+}
+
+function scrollToCalendarForm() {
+    requestAnimationFrame(() => {
+        document.getElementById('calendar-form-root')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+}
+
+function sortWorkouts(first, second) {
+    const firstKey = `${first.date} ${first.time}`;
+    const secondKey = `${second.date} ${second.time}`;
+    return firstKey.localeCompare(secondKey);
+}
+
+function getTodayDate() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function addDays(dateString, days) {
+    const date = new Date(`${dateString}T00:00:00`);
+    date.setDate(date.getDate() + days);
+    return date.toISOString().split('T')[0];
+}
+
+function escapeHtml(value) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+
+    return String(value).replace(/[&<>"']/g, m => map[m]);
+}
+
+function escapeAttribute(value) {
+    return escapeHtml(value).replace(/`/g, '&#096;');
+}

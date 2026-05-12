@@ -10,25 +10,22 @@
 
 export function createTrainingRow(training, clientName = 'Неизвестный клиент') {
     const completedClass = training.completed ? 'card--completed' : '';
-    const completedText = training.completed ? '✓ Завершена' : 'Запланирована';
-    const completedClass2 = training.completed ? 'list__meta-value--success' : 'list__meta-value--primary';
+    const completedText = training.completed ? 'Завершена' : 'Запланирована';
+    const statusClass = training.completed ? 'card__status--active' : 'card__status--ending';
 
     return `
         <div class="list__item card--training ${completedClass}" data-training-id="${training.id}">
-            <div class="list__content">
-                <div class="list__title">${escapeHtml(clientName)}</div>
-                <div class="list__subtitle">
-                    ${capitalizeType(training.type)} 
-                    ${training.notes ? '• ' + escapeHtml(training.notes) : ''}
+            <div class="training-card__main">
+                <div class="training-card__header">
+                    <h3 class="training-card__client">${escapeHtml(clientName)}</h3>
+                    <span class="card__status ${statusClass}">${completedText}</span>
                 </div>
+                <p class="training-card__type">${capitalizeType(training.type)}</p>
+                ${training.notes ? `<p class="training-card__notes">${escapeHtml(training.notes)}</p>` : ''}
+                <time class="training-card__time" datetime="${escapeHtml(training.time)}">${training.time}</time>
             </div>
-            
-            <div class="list__meta">
-                <span class="list__meta-value">${training.time}</span>
-                <span class="list__meta-value ${completedClass2}">${completedText}</span>
-            </div>
-            
-            <div class="list__actions">
+
+            <div class="training-card__actions">
                 ${!training.completed ? `
                     <button class="button button--sm button--success" data-action="complete-training" data-training-id="${training.id}">
                         Завершить
