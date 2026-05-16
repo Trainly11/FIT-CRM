@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   Int                   @id @default(autoincrement())
+  email                String                @unique
+  passwordHash         String
+  name                 String?
+  clients              Client[]
+  scheduledWorkouts    ScheduledWorkout[]
+  progressMeasurements ProgressMeasurement[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@map("users")
+}
+
+model Client {
+  id                   Int                   @id @default(autoincrement())
+  userId               Int
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                 String
+  phone                String?
+  goal                 String?
+  notes                String?
+  subscriptionTitle    String?
+  trainingsTotal       Int                   @default(0)
+  trainingsLeft        Int                   @default(0)
+  subscriptionEnd      DateTime?
+  scheduledWorkouts    ScheduledWorkout[]
+  progressMeasurements ProgressMeasurement[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@index([userId])
+  @@map("clients")
+}
+
+model ScheduledWorkout {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId        Int
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientName      String
+  trainingDayId   Int?
+  trainingDayName String?
+  date            DateTime
+  time            String
+  status          String   @default("scheduled")
+  notes           String?
+  completedAt     DateTime?
+  chargedSubscription Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([clientId])
+  @@map("scheduled_workouts")
+}
+
+model ProgressMeasurement {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  Int
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date      DateTime
+  weight    Float?
+  chest     Float?
+  waist     Float?
+  hips      Float?
+  arm       Float?
+  thigh     Float?
+  bodyFat   Float?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([clientId])
+  @@map("progress_measurements")
+}
