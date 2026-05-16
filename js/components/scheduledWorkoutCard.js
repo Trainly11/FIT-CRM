@@ -5,6 +5,7 @@
  */
 
 import { getStatusMeta } from '../storage/scheduledWorkoutStore.js';
+import { formatScheduledWorkoutDateTime } from '../utils/helpers.js';
 
 export function createScheduledWorkoutCard(workout) {
     const status = getStatusMeta(workout.status);
@@ -14,7 +15,7 @@ export function createScheduledWorkoutCard(workout) {
     return `
         <article class="scheduled-workout-card scheduled-workout-card--${escapeAttribute(workout.status)}" data-scheduled-workout-id="${workout.id}">
             <time class="scheduled-workout-card__time" datetime="${escapeAttribute(`${workout.date}T${workout.time}`)}">
-                ${escapeHtml(workout.time)}
+                ${escapeHtml(formatScheduledWorkoutDateTime(workout.date, workout.time))}
             </time>
             <div class="scheduled-workout-card__main">
                 <header class="scheduled-workout-card__header">

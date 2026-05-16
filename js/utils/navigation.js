@@ -10,23 +10,30 @@ import * as calendar from '../pages/calendar.js';
 import * as trainings from '../pages/trainings.js';
 import * as payments from '../pages/payments.js';
 import * as subscriptions from '../pages/subscriptions.js';
+import * as reminders from '../pages/reminders.js';
+import * as settings from '../pages/settings.js';
+import * as more from '../pages/more.js';
 import * as clientProfile from '../pages/clientProfile.js';
+import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 
 const DEFAULT_PAGE = 'dashboard';
 let currentClientProfileId = null;
+let currentClientProfileTab = 'overview';
 
 const HASH_TO_PAGE = {
     dashboard: 'dashboard',
     clients: 'clients',
     'client-profile': 'client-profile',
     calendar: 'calendar',
+    workouts: 'trainings',
     trainings: 'trainings',
     payments: 'payments',
     subscriptions: 'subscriptions',
     stats: 'statistics',
     statistics: 'statistics',
     reminders: 'reminders',
-    settings: 'settings'
+    settings: 'settings',
+    more: 'more'
 };
 
 const PAGE_TO_HASH = {
@@ -39,22 +46,23 @@ const PAGE_TO_HASH = {
     subscriptions: 'subscriptions',
     statistics: 'statistics',
     reminders: 'reminders',
-    settings: 'settings'
+    settings: 'settings',
+    more: 'more'
 };
 
-const MORE_NAV_PAGES = ['trainings', 'payments', 'statistics', 'reminders', 'settings'];
+const MORE_NAV_PAGES = ['more', 'trainings', 'payments', 'statistics', 'reminders', 'settings'];
 
 export function navigateToPage(pageName, options = {}) {
     const { updateHash = true } = options;
     const normalizedPage = normalizePageName(pageName);
     const pages = document.querySelectorAll('.page');
     const menuItems = document.querySelectorAll('.menu-item');
-    const mobileNavItems = document.querySelectorAll('.mobile-nav__item[data-page], .mobile-nav__more-item[data-page]');
+    const mobileNavItems = document.querySelectorAll('.mobile-nav__item[data-page]');
     const mobileMoreToggle = document.getElementById('mobile-more-toggle');
 
     pages.forEach(page => page.classList.remove('page--active'));
     menuItems.forEach(item => item.classList.remove('menu-item--active'));
-    mobileNavItems.forEach(item => item.classList.remove('mobile-nav__item--active', 'mobile-nav__more-item--active'));
+    mobileNavItems.forEach(item => item.classList.remove('mobile-nav__item--active'));
 
     const activePage = document.getElementById(`${normalizedPage}-page`);
     if (activePage) {
@@ -69,16 +77,14 @@ export function navigateToPage(pageName, options = {}) {
 
     const activeMobileItem = document.querySelector(`.mobile-nav [data-page="${activeMenuPage}"]`);
     if (activeMobileItem) {
-        activeMobileItem.classList.add(
-            activeMobileItem.classList.contains('mobile-nav__more-item')
-                ? 'mobile-nav__more-item--active'
-                : 'mobile-nav__item--active'
-        );
+        activeMobileItem.classList.add('mobile-nav__item--active');
     }
 
     if (mobileMoreToggle) {
         mobileMoreToggle.classList.toggle('mobile-nav__item--active', MORE_NAV_PAGES.includes(activeMenuPage));
     }
+
+    updateMobileNotificationsBadge();
 
     if (updateHash) {
         updateLocationHash(normalizedPage);
@@ -95,7 +101,7 @@ export function navigateToPage(pageName, options = {}) {
             calendar.renderCalendar();
             break;
         case 'client-profile':
-            clientProfile.renderClientProfile(currentClientProfileId);
+            clientProfile.renderClientProfile(currentClientProfileId, currentClientProfileTab);
             break;
         case 'trainings':
             trainings.renderTrainings();
@@ -106,9 +112,16 @@ export function navigateToPage(pageName, options = {}) {
         case 'subscriptions':
             subscriptions.renderSubscriptions();
             break;
-        case 'statistics':
         case 'reminders':
+            reminders.renderReminders();
+            break;
+        case 'statistics':
+            break;
         case 'settings':
+            settings.renderSettings();
+            break;
+        case 'more':
+            more.renderMore();
             break;
         default:
             console.warn(`Неизвестная страница: ${normalizedPage}`);
@@ -121,7 +134,6 @@ export function initNavigation() {
     const menuToggle = document.querySelector('.sidebar__toggle');
     const mobileNavLinks = document.querySelectorAll('.mobile-nav [data-page]:not(#mobile-more-toggle)');
     const mobileMoreToggle = document.getElementById('mobile-more-toggle');
-    const mobileMoreMenu = document.getElementById('mobile-more-menu');
 
     menuItems.forEach(item => {
         item.addEventListener('click', (e) => {
@@ -135,18 +147,15 @@ export function initNavigation() {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             navigateToPage(item.getAttribute('data-page'));
-            closeMobileMoreMenu();
             closeMobileMenu();
         });
     });
 
-    if (mobileMoreToggle && mobileMoreMenu) {
+    if (mobileMoreToggle) {
         mobileMoreToggle.addEventListener('click', (e) => {
             e.preventDefault();
-            e.stopPropagation();
-            const isOpen = mobileMoreMenu.hidden;
-            mobileMoreMenu.hidden = !isOpen;
-            mobileMoreToggle.setAttribute('aria-expanded', String(isOpen));
+            navigateToPage('more');
+            closeMobileMenu();
         });
     }
 
@@ -162,19 +171,12 @@ export function initNavigation() {
             if (sidebar.classList.contains('sidebar--open') && !sidebar.contains(e.target)) {
                 closeMobileMenu();
             }
-
-            if (mobileMoreMenu && mobileMoreToggle && !mobileMoreMenu.hidden
-                && !mobileMoreMenu.contains(e.target)
-                && !mobileMoreToggle.contains(e.target)) {
-                closeMobileMoreMenu();
-            }
         });
     }
 
     window.addEventListener('hashchange', () => {
         navigateToPage(getPageFromHash(), { updateHash: false });
         closeMobileMenu();
-        closeMobileMoreMenu();
     });
 
     navigateToPage(getPageFromHash(), { updateHash: !window.location.hash });
@@ -198,28 +200,18 @@ function closeMobileMenu() {
     menuToggle.setAttribute('aria-label', 'Открыть меню');
 }
 
-function closeMobileMoreMenu() {
-    const mobileMoreToggle = document.getElementById('mobile-more-toggle');
-    const mobileMoreMenu = document.getElementById('mobile-more-menu');
-
-    if (!mobileMoreToggle || !mobileMoreMenu) {
-        return;
-    }
-
-    mobileMoreMenu.hidden = true;
-    mobileMoreToggle.setAttribute('aria-expanded', 'false');
-}
-
 function getPageFromHash() {
     const hash = window.location.hash.replace('#', '').trim();
-    const clientMatch = hash.match(/^client-(\d+)$/);
+    const clientMatch = hash.match(/^client-(\d+)(?:\?tab=([a-z-]+))?$/);
 
     if (clientMatch) {
         currentClientProfileId = Number(clientMatch[1]);
+        currentClientProfileTab = clientMatch[2] || 'overview';
         return 'client-profile';
     }
 
     currentClientProfileId = null;
+    currentClientProfileTab = 'overview';
     return normalizePageName(hash);
 }
 

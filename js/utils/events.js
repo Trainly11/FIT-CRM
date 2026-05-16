@@ -13,9 +13,13 @@ import * as clients from '../pages/clients.js';
 import * as calendar from '../pages/calendar.js';
 import * as trainings from '../pages/trainings.js';
 import * as subscriptions from '../pages/subscriptions.js';
-import * as clientStore from '../storage/clientStore.js';
+import * as reminders from '../pages/reminders.js';
+import * as settings from '../pages/settings.js';
+import { crmApi } from '../api/index.js';
 import * as trainingStore from '../storage/trainingStore.js';
 import * as validation from './validation.js';
+import { updateMobileNotificationsBadge } from './mobileNotifications.js';
+import { getTodayDate } from './helpers.js';
 
 let lockedScrollY = 0;
 
@@ -35,6 +39,9 @@ export function initEventListeners() {
         calendar.updateCalendar();
         trainings.updateTrainings();
         subscriptions.updateSubscriptions();
+        reminders.updateReminders();
+        settings.updateSettings();
+        updateMobileNotificationsBadge();
     });
 
     // Пользовательское событие: открыть модальное окно
@@ -45,13 +52,15 @@ export function initEventListeners() {
 }
 
 // Обработчик открытия модальных окон
-function handleModalOpen(type, clientId = null) {
+async function handleModalOpen(type, clientId = null) {
     if (type === 'add-client') {
-        openClientModal();
+        await openClientModal();
     } else if (type === 'edit-client') {
-        openClientModal(clientId);
+        await openClientModal(clientId);
+    } else if (type === 'renew-subscription') {
+        await openRenewSubscriptionModal(clientId);
     } else if (type === 'add-training') {
-        openTrainingModal();
+        await openTrainingModal();
     } else {
         console.warn(`Неизвестный тип модального окна: ${type}`);
     }
@@ -63,9 +72,9 @@ export function dispatchEvent(eventName, detail = {}) {
     document.dispatchEvent(event);
 }
 
-function openClientModal(clientId = null) {
+async function openClientModal(clientId = null) {
     const isEditing = clientId !== null;
-    const client = isEditing ? clientStore.getClientById(clientId) : null;
+    const client = isEditing ? await crmApi.getClientById(clientId) : null;
 
     if (isEditing && !client) {
         alert('Клиент не найден');
@@ -152,15 +161,75 @@ function openClientModal(clientId = null) {
     });
 }
 
-function openTrainingModal() {
-    const clientsList = clientStore.getAllClients();
+async function openRenewSubscriptionModal(clientId) {
+    const client = await crmApi.getClientById(clientId);
+
+    if (!client) {
+        alert('Клиент не найден');
+        return;
+    }
+
+    renderModal(`
+        <div class="modal-overlay modal-overlay--active" data-modal-overlay>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="subscription-modal-title">
+                <div class="modal__header">
+                    <h3 class="modal__title" id="subscription-modal-title">Продлить абонемент</h3>
+                    <button class="modal__close" type="button" data-modal-close aria-label="Закрыть">×</button>
+                </div>
+
+                <form class="form" id="subscription-form">
+                    <div class="modal__body">
+                        <div class="form__section">
+                            <div class="form__group">
+                                <label class="form__label" for="subscription-title">Название абонемента</label>
+                                <input class="input-field" id="subscription-title" name="subscriptionTitle" type="text" value="Персональные тренировки" disabled>
+                            </div>
+
+                            <div class="form__section form__section--columns">
+                                <div class="form__group">
+                                    <label class="form__label form__label--required" for="subscription-total">Всего тренировок</label>
+                                    <input class="input-field" id="subscription-total" name="trainingsTotal" type="number" min="1" step="1" value="${client.trainingsTotal ?? 10}" required>
+                                </div>
+
+                                <div class="form__group">
+                                    <label class="form__label form__label--required" for="subscription-left">Осталось тренировок</label>
+                                    <input class="input-field" id="subscription-left" name="trainingsLeft" type="number" min="0" step="1" value="${client.trainingsLeft ?? client.trainingsTotal ?? 10}" required>
+                                </div>
+                            </div>
+
+                            <div class="form__group">
+                                <label class="form__label form__label--required" for="subscription-end">Дата окончания</label>
+                                <input class="input-field" id="subscription-end" name="subscriptionEnd" type="date" value="${escapeHtml(client.subscriptionEnd || getTodayDate())}" required>
+                            </div>
+                        </div>
+
+                        <div class="form__error" id="subscription-form-error" hidden></div>
+                    </div>
+
+                    <div class="modal__footer">
+                        <button class="button button--secondary" type="button" data-modal-close>Отмена</button>
+                        <button class="button button--primary" type="submit">Сохранить абонемент</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    `);
+
+    document.getElementById('subscription-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveSubscriptionForm(e.currentTarget, clientId);
+    });
+}
+
+async function openTrainingModal() {
+    const clientsList = await crmApi.getClients();
 
     if (clientsList.length === 0) {
         alert('Сначала добавьте клиента, затем создайте тренировку');
         return;
     }
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDate();
 
     renderModal(`
         <div class="modal-overlay modal-overlay--active" data-modal-overlay>
@@ -240,7 +309,42 @@ function openTrainingModal() {
     });
 }
 
-function saveClientForm(form, clientId = null) {
+async function saveSubscriptionForm(form, clientId) {
+    const formData = new FormData(form);
+    const trainingsTotal = Number(formData.get('trainingsTotal'));
+    const trainingsLeft = Number(formData.get('trainingsLeft'));
+    const subscriptionEnd = formData.get('subscriptionEnd');
+
+    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
+        showFormError('subscription-form-error', 'Количество тренировок должно быть положительным числом');
+        return;
+    }
+
+    if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
+        showFormError('subscription-form-error', 'Оставшиеся тренировки должны быть от 0 до общего количества');
+        return;
+    }
+
+    if (!subscriptionEnd) {
+        showFormError('subscription-form-error', 'Укажите дату окончания абонемента');
+        return;
+    }
+
+    try {
+        await crmApi.updateClient(clientId, {
+            trainingsTotal,
+            trainingsLeft,
+            subscriptionEnd
+        });
+
+        closeModal();
+        dispatchEvent('data-changed');
+    } catch (error) {
+        showFormError('subscription-form-error', error.message);
+    }
+}
+
+async function saveClientForm(form, clientId = null) {
     const formData = new FormData(form);
     const clientData = {
         name: formData.get('name'),
@@ -260,9 +364,9 @@ function saveClientForm(form, clientId = null) {
 
     try {
         if (clientId !== null) {
-            clientStore.updateClient(clientId, clientData);
+            await crmApi.updateClient(clientId, clientData);
         } else {
-            clientStore.addClient(clientData);
+            await crmApi.createClient(clientData);
         }
 
         closeModal();

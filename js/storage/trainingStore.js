@@ -17,6 +17,7 @@
 
 import * as storage from './localStorage.js';
 import * as clientStore from './clientStore.js';
+import { getTodayDate } from '../utils/helpers.js';
 
 // Получить все тренировки
 export function getAllTrainings() {
@@ -31,7 +32,7 @@ export function getTrainingById(trainingId) {
 
 // Получить тренировки на сегодня
 export function getTrainingsForToday() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDate();
     return getAllTrainings()
         .filter(training => training.date === today)
         .sort((a, b) => a.time.localeCompare(b.time));

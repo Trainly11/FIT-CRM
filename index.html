@@ -7,16 +7,62 @@
     <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
-    <div class="layout">
+    <section class="auth-screen" id="auth-screen" hidden>
+        <div class="auth-card">
+            <div class="auth-card__brand">
+                <span class="auth-card__logo">FIT-CRM</span>
+                <p>CRM для персонального фитнес-тренера</p>
+            </div>
+
+            <div class="auth-card__tabs" role="tablist" aria-label="Авторизация">
+                <button class="auth-card__tab auth-card__tab--active" type="button" data-auth-mode="login">Вход</button>
+                <button class="auth-card__tab" type="button" data-auth-mode="register">Регистрация</button>
+            </div>
+
+            <form class="auth-form" id="auth-form">
+                <label class="form__label" for="auth-name" data-auth-name-field hidden>
+                    Имя
+                    <input class="input-field" id="auth-name" name="name" type="text" autocomplete="name" placeholder="Иван">
+                </label>
+
+                <label class="form__label" for="auth-email">
+                    Email
+                    <input class="input-field" id="auth-email" name="email" type="email" autocomplete="email" placeholder="trainer@example.com" required>
+                </label>
+
+                <label class="form__label" for="auth-password">
+                    Пароль
+                    <input class="input-field" id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Минимум 8 символов" required>
+                </label>
+
+                <p class="auth-form__error" id="auth-error" role="alert"></p>
+
+                <button class="button button--primary button--block" type="submit" id="auth-submit">
+                    Войти
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <div class="layout" id="app-layout" hidden>
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="sidebar__header">
                 <h1 class="sidebar__title">FIT-CRM</h1>
-                <button class="sidebar__toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="main-menu">
-                    <span class="sidebar__toggle-line"></span>
-                    <span class="sidebar__toggle-line"></span>
-                    <span class="sidebar__toggle-line"></span>
-                </button>
+                <div class="mobile-header-actions">
+                    <a class="mobile-notifications-button" id="mobile-notifications-button" href="#reminders" aria-label="Открыть уведомления">
+                        <span class="mobile-notifications-icon" aria-hidden="true">&#128276;</span>
+                        <span class="mobile-notifications-badge" id="mobile-notifications-badge" hidden></span>
+                    </a>
+                    <a class="mobile-notifications-button" href="#settings" aria-label="Открыть настройки">
+                        <span class="mobile-notifications-icon" aria-hidden="true">⚙️</span>
+                    </a>
+                    <button class="sidebar__toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="main-menu">
+                        <span class="sidebar__toggle-line"></span>
+                        <span class="sidebar__toggle-line"></span>
+                        <span class="sidebar__toggle-line"></span>
+                    </button>
+                </div>
             </div>
             
             <nav class="sidebar__menu" id="main-menu">
@@ -50,7 +96,7 @@
                 </a>
                 <a href="#" class="menu-item" data-page="reminders">
                     <span class="menu-item__icon">🔔</span>
-                    <span class="menu-item__text">Напоминания</span>
+                    <span class="menu-item__text">Уведомления</span>
                 </a>
                 <a href="#" class="menu-item" data-page="settings">
                     <span class="menu-item__icon">⚙️</span>
@@ -59,6 +105,7 @@
             </nav>
 
             <div class="sidebar__footer">
+                <button class="button button--secondary button--sm" type="button" data-auth-logout>Выйти</button>
                 <p class="sidebar__version">Версия 1.0</p>
             </div>
         </aside>
@@ -101,7 +148,13 @@
                                 Активные
                             </button>
                             <button class="button button--filter" data-filter="ending">
-                                Скоро заканчиваются
+                                Заканчивается абонемент
+                            </button>
+                            <button class="button button--filter" data-filter="expired">
+                                Просроченные
+                            </button>
+                            <button class="button button--filter" data-filter="none">
+                                Без абонемента
                             </button>
                         </div>
 
@@ -155,6 +208,8 @@
                             + Добавить тренировку
                         </button>
                     </div>
+
+                    <div id="today-training-form-root"></div>
 
                     <!-- Trainings List -->
                     <div class="trainings-list" id="trainings-list">
@@ -217,12 +272,10 @@
 
             <section class="page page--reminders" id="reminders-page">
                 <div class="page__header">
-                    <h2 class="page__title">Напоминания</h2>
+                    <h2 class="page__title">Уведомления</h2>
                 </div>
-                <div class="page__content">
-                    <div class="empty-state">
-                        <p class="empty-state__text">Раздел напоминаний появится позже.</p>
-                    </div>
+                <div class="page__content page__content--plain">
+                    <div id="reminders-root"></div>
                 </div>
             </section>
 
@@ -231,22 +284,15 @@
                     <h2 class="page__title">Настройки</h2>
                 </div>
                 <div class="page__content">
-                    <div class="empty-state">
-                        <p class="empty-state__text">Раздел настроек появится позже.</p>
-                    </div>
+                    <div id="settings-root"></div>
                 </div>
             </section>
+
+            <section class="page page--more" id="more-page"></section>
         </main>
     </div>
 
-    <nav class="mobile-nav" aria-label="Mobile navigation">
-        <div class="mobile-nav__more" id="mobile-more-menu" hidden>
-            <a href="#trainings" class="mobile-nav__more-item" data-page="trainings">Тренировки</a>
-            <a href="#payments" class="mobile-nav__more-item" data-page="payments">&#1054;&#1087;&#1083;&#1072;&#1090;&#1099;</a>
-            <a href="#statistics" class="mobile-nav__more-item" data-page="statistics">&#1057;&#1090;&#1072;&#1090;&#1080;&#1089;&#1090;&#1080;&#1082;&#1072;</a>
-            <a href="#reminders" class="mobile-nav__more-item" data-page="reminders">&#1053;&#1072;&#1087;&#1086;&#1084;&#1080;&#1085;&#1072;&#1085;&#1080;&#1103;</a>
-            <a href="#settings" class="mobile-nav__more-item" data-page="settings">&#1053;&#1072;&#1089;&#1090;&#1088;&#1086;&#1081;&#1082;&#1080;</a>
-        </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
         <div class="mobile-nav__bar">
             <a href="#dashboard" class="mobile-nav__item mobile-nav__item--active" data-page="dashboard">
                 <span class="mobile-nav__icon" aria-hidden="true">&#8962;</span>
@@ -264,7 +310,7 @@
                 <span class="mobile-nav__icon" aria-hidden="true">&#9678;</span>
                 <span class="mobile-nav__text">&#1040;&#1073;&#1086;&#1085;&#1077;&#1084;&#1077;&#1085;&#1090;&#1099;</span>
             </a>
-            <a href="#more" class="mobile-nav__item" id="mobile-more-toggle" role="button" data-page="more" aria-expanded="false" aria-controls="mobile-more-menu">
+            <a href="#more" class="mobile-nav__item" id="mobile-more-toggle" data-page="more">
                 <span class="mobile-nav__icon" aria-hidden="true">&bull;&bull;&bull;</span>
                 <span class="mobile-nav__text">&#1045;&#1097;&#1105;</span>
             </a>

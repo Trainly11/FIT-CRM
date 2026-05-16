@@ -131,7 +131,7 @@ function getSubscriptionViewModel(client) {
 }
 
 function getPriority(status, endsSoon) {
-    if (status === 'ended') {
+    if (status === 'expired' || status === 'none') {
         return 'ended';
     }
 
@@ -165,7 +165,7 @@ function handleSubscriptionActions(event) {
     const clientId = Number(button.dataset.clientId);
     const modalEvent = new CustomEvent('open-modal', {
         detail: {
-            type: 'edit-client',
+            type: 'renew-subscription',
             clientId
         }
     });

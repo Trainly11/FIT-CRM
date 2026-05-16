@@ -5,8 +5,13 @@
  */
 
 import { createScheduledWorkoutCard } from '../components/scheduledWorkoutCard.js';
-import * as clientStore from '../storage/clientStore.js';
-import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
+import { crmApi } from '../api/index.js';
+import {
+    deleteScheduledWorkoutWithConfirm,
+    setScheduledWorkoutStatus,
+    startScheduledWorkout
+} from '../utils/scheduledWorkoutActions.js';
+import { addDaysToDateString, getTodayDate } from '../utils/helpers.js';
 
 let isInitialized = false;
 let formState = null;
@@ -36,7 +41,7 @@ export function renderCalendar() {
     updateCalendar();
 }
 
-export function updateCalendar() {
+export async function updateCalendar() {
     const formRoot = document.getElementById('calendar-form-root');
     const listRoot = document.getElementById('calendar-schedule-list');
 
@@ -44,11 +49,11 @@ export function updateCalendar() {
         return;
     }
 
-    formRoot.innerHTML = formState ? createScheduleForm() : '';
-    listRoot.innerHTML = createScheduleList();
+    formRoot.innerHTML = formState ? await createScheduleForm() : '';
+    listRoot.innerHTML = await createScheduleList();
 }
 
-function handleFormSubmit(event) {
+async function handleFormSubmit(event) {
     const form = event.target.closest('[data-calendar-form]');
 
     if (!form) {
@@ -56,6 +61,10 @@ function handleFormSubmit(event) {
     }
 
     event.preventDefault();
+
+    if (form.dataset.submitting === 'true' || formState?.isSubmitting) {
+        return;
+    }
 
     const formData = new FormData(form);
     const workoutData = {
@@ -66,17 +75,24 @@ function handleFormSubmit(event) {
         notes: formData.get('notes')
     };
 
+    form.dataset.submitting = 'true';
+    formState = { ...formState, isSubmitting: true };
+    setFormSubmitting(form, true);
+
     try {
         if (formState?.mode === 'edit') {
-            scheduledWorkoutStore.updateScheduledWorkout(formState.workoutId, workoutData);
+            await crmApi.updateScheduledWorkout(formState.workoutId, workoutData);
         } else {
-            scheduledWorkoutStore.addScheduledWorkout(workoutData);
+            await crmApi.createScheduledWorkout(workoutData);
         }
 
         formState = null;
         updateCalendar();
         document.dispatchEvent(new CustomEvent('data-changed'));
     } catch (error) {
+        formState = { ...formState, isSubmitting: false };
+        form.dataset.submitting = 'false';
+        setFormSubmitting(form, false);
         showFormError(error.message);
     }
 }
@@ -113,7 +129,7 @@ function handleFormChange(event) {
     updateCalendar();
 }
 
-function handleScheduleClick(event) {
+async function handleScheduleClick(event) {
     const actionButton = event.target.closest('[data-calendar-action]');
     const emptyAddButton = event.target.closest('[data-calendar-empty-add]');
 
@@ -130,7 +146,7 @@ function handleScheduleClick(event) {
 
     const workoutId = Number(actionButton.dataset.workoutId);
     const action = actionButton.dataset.calendarAction;
-    const workout = scheduledWorkoutStore.getScheduledWorkoutById(workoutId);
+    const workout = await crmApi.getScheduledWorkoutById(workoutId);
 
     if (!workout) {
         alert('Тренировка не найдена');
@@ -139,8 +155,7 @@ function handleScheduleClick(event) {
 
     try {
         if (action === 'start') {
-            scheduledWorkoutStore.setPendingScheduledWorkoutId(workoutId);
-            window.location.hash = `#client-${workout.clientId}`;
+            await startScheduledWorkout(workoutId);
             return;
         }
 
@@ -152,38 +167,31 @@ function handleScheduleClick(event) {
         }
 
         if (action === 'cancel') {
-            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'cancelled');
+            setScheduledWorkoutStatus(workoutId, 'cancelled');
         }
 
         if (action === 'missed') {
-            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'missed');
+            setScheduledWorkoutStatus(workoutId, 'missed');
         }
 
         if (action === 'restore') {
-            scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, 'scheduled');
+            setScheduledWorkoutStatus(workoutId, 'scheduled');
         }
 
         if (action === 'delete') {
-            let returnCompletedTraining = false;
-
-            if (workout.status === 'completed') {
-                returnCompletedTraining = confirm('Тренировка уже завершена. Вернуть занятие в абонемент?');
-            } else if (!confirm('Удалить тренировку из расписания?')) {
+            if (!await deleteScheduledWorkoutWithConfirm(workoutId)) {
                 return;
             }
-
-            scheduledWorkoutStore.deleteScheduledWorkout(workoutId, { returnCompletedTraining });
         }
 
         updateCalendar();
-        document.dispatchEvent(new CustomEvent('data-changed'));
     } catch (error) {
         alert(error.message);
     }
 }
 
-function createScheduleForm() {
-    const clients = clientStore.getAllClients();
+async function createScheduleForm() {
+    const clients = await crmApi.getClients();
 
     if (clients.length === 0) {
         return `
@@ -201,10 +209,10 @@ function createScheduleForm() {
     }
 
     const editingWorkout = formState?.mode === 'edit'
-        ? scheduledWorkoutStore.getScheduledWorkoutById(formState.workoutId)
+        ? await crmApi.getScheduledWorkoutById(formState.workoutId)
         : null;
     const selectedClientId = Number(formState?.clientId || editingWorkout?.clientId || clients[0]?.id);
-    const selectedClient = clientStore.getClientById(selectedClientId) || clients[0];
+    const selectedClient = clients.find(client => Number(client.id) === selectedClientId) || clients[0];
     const days = getClientTrainingDays(selectedClient);
     const selectedDayId = Number(editingWorkout?.trainingDayId || days[0]?.id || '');
     const date = editingWorkout?.date || getTodayDate();
@@ -260,7 +268,7 @@ function createScheduleForm() {
 
             <div class="calendar-form__actions">
                 <button class="button button--secondary" type="button" data-calendar-form-cancel>Отмена</button>
-                <button class="button button--primary" type="submit" ${days.length === 0 ? 'disabled' : ''}>
+                <button class="button button--primary" type="submit" ${days.length === 0 || formState?.isSubmitting ? 'disabled' : ''}>
                     ${editingWorkout ? 'Сохранить' : 'Запланировать'}
                 </button>
             </div>
@@ -268,8 +276,8 @@ function createScheduleForm() {
     `;
 }
 
-function createScheduleList() {
-    const workouts = scheduledWorkoutStore.getAllScheduledWorkouts()
+async function createScheduleList() {
+    const workouts = (await crmApi.getScheduledWorkouts())
         .sort(sortWorkouts);
 
     if (workouts.length === 0) {
@@ -298,7 +306,7 @@ function createScheduleList() {
 
 function createWorkoutGroups(workouts) {
     const today = getTodayDate();
-    const tomorrow = addDays(today, 1);
+    const tomorrow = addDaysToDateString(today, 1);
     const todayItems = workouts.filter(workout => workout.date === today);
     const tomorrowItems = workouts.filter(workout => workout.date === tomorrow);
     const upcomingItems = workouts.filter(workout => workout.date > tomorrow);
@@ -352,6 +360,23 @@ function showFormError(message) {
     error.hidden = false;
 }
 
+function setFormSubmitting(form, isSubmitting) {
+    form.querySelectorAll('button, input, select, textarea').forEach(element => {
+        if (element.type === 'submit') {
+            element.disabled = isSubmitting;
+            return;
+        }
+
+        if (isSubmitting) {
+            element.dataset.wasDisabled = String(element.disabled);
+            element.disabled = true;
+        } else if (element.dataset.wasDisabled) {
+            element.disabled = element.dataset.wasDisabled === 'true';
+            delete element.dataset.wasDisabled;
+        }
+    });
+}
+
 function scrollToCalendarForm() {
     requestAnimationFrame(() => {
         document.getElementById('calendar-form-root')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -362,16 +387,6 @@ function sortWorkouts(first, second) {
     const firstKey = `${first.date} ${first.time}`;
     const secondKey = `${second.date} ${second.time}`;
     return firstKey.localeCompare(secondKey);
-}
-
-function getTodayDate() {
-    return new Date().toISOString().split('T')[0];
-}
-
-function addDays(dateString, days) {
-    const date = new Date(`${dateString}T00:00:00`);
-    date.setDate(date.getDate() + days);
-    return date.toISOString().split('T')[0];
 }
 
 function escapeHtml(value) {

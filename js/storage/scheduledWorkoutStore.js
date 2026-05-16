@@ -6,6 +6,7 @@
 
 import * as storage from './localStorage.js';
 import * as clientStore from './clientStore.js';
+import { getTodayDate } from '../utils/helpers.js';
 
 const VALID_STATUSES = ['scheduled', 'completed', 'cancelled', 'missed'];
 const PENDING_SCHEDULED_WORKOUT_KEY = 'fitcrm_pending_scheduled_workout_id';
@@ -16,6 +17,12 @@ export function getAllScheduledWorkouts() {
 
 export function getScheduledWorkoutById(workoutId) {
     return getAllScheduledWorkouts().find(workout => workout.id === Number(workoutId)) || null;
+}
+
+export function getScheduledWorkoutsForDate(date) {
+    return getAllScheduledWorkouts()
+        .filter(workout => workout.date === date)
+        .sort((first, second) => first.time.localeCompare(second.time));
 }
 
 export function addScheduledWorkout(workoutData) {
@@ -186,7 +193,7 @@ function normalizeScheduledWorkout(workout) {
         clientName: String(workout.clientName || '').trim(),
         trainingDayId: Number(workout.trainingDayId) || null,
         trainingDayName: String(workout.trainingDayName || 'Тренировка').trim(),
-        date: workout.date || new Date().toISOString().split('T')[0],
+        date: workout.date || getTodayDate(),
         time: workout.time || '10:00',
         status,
         notes: String(workout.notes || '').trim(),

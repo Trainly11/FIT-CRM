@@ -17,6 +17,8 @@ const STORAGE_KEY_CLIENTS = 'crm_clients';
 const STORAGE_KEY_TRAININGS = 'crm_trainings';
 const STORAGE_KEY_SCHEDULED_WORKOUTS = 'crm_scheduled_workouts';
 const STORAGE_KEY_SETTINGS = 'crm_settings';
+const STORAGE_KEY_READ_REMINDERS = 'crm_read_reminders';
+const STORAGE_KEY_PROGRESS_MEASUREMENTS = 'crm_progress_measurements';
 
 // Инициализировать хранилище (проверить, есть ли данные, если нет - пусто)
 export function initStorage() {
@@ -39,7 +41,8 @@ export function initStorage() {
 export function getClients() {
     try {
         const data = localStorage.getItem(STORAGE_KEY_CLIENTS);
-        return data ? JSON.parse(data) : [];
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
         console.error('Error getting clients from storage:', error);
         return [];
@@ -61,7 +64,8 @@ export function saveClients(clients) {
 export function getTrainings() {
     try {
         const data = localStorage.getItem(STORAGE_KEY_TRAININGS);
-        return data ? JSON.parse(data) : [];
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
         console.error('Error getting trainings from storage:', error);
         return [];
@@ -82,7 +86,8 @@ export function saveTrainings(trainings) {
 export function getScheduledWorkouts() {
     try {
         const data = localStorage.getItem(STORAGE_KEY_SCHEDULED_WORKOUTS);
-        return data ? JSON.parse(data) : [];
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
         console.error('Error getting scheduled workouts from storage:', error);
         return [];
@@ -99,11 +104,62 @@ export function saveScheduledWorkouts(workouts) {
     }
 }
 
+export function getReadReminders() {
+    try {
+        const data = localStorage.getItem(STORAGE_KEY_READ_REMINDERS);
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed.filter(Boolean).map(String) : [];
+    } catch (error) {
+        console.error('Error getting read reminders from storage:', error);
+        return [];
+    }
+}
+
+export function saveReadReminders(readReminderIds) {
+    try {
+        const normalizedIds = Array.isArray(readReminderIds)
+            ? [...new Set(readReminderIds.filter(Boolean).map(String))]
+            : [];
+        localStorage.setItem(STORAGE_KEY_READ_REMINDERS, JSON.stringify(normalizedIds));
+        return true;
+    } catch (error) {
+        console.error('Error saving read reminders to storage:', error);
+        return false;
+    }
+}
+
+export function getProgressMeasurements() {
+    try {
+        const data = localStorage.getItem(STORAGE_KEY_PROGRESS_MEASUREMENTS);
+        const parsed = data ? JSON.parse(data) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+        console.error('Error getting progress measurements from storage:', error);
+        return [];
+    }
+}
+
+export function saveProgressMeasurements(measurements) {
+    try {
+        localStorage.setItem(
+            STORAGE_KEY_PROGRESS_MEASUREMENTS,
+            JSON.stringify(Array.isArray(measurements) ? measurements : [])
+        );
+        return true;
+    } catch (error) {
+        console.error('Error saving progress measurements to storage:', error);
+        return false;
+    }
+}
+
 // Получить настройки приложения
 export function getSettings() {
     try {
         const data = localStorage.getItem(STORAGE_KEY_SETTINGS);
-        return data ? JSON.parse(data) : { theme: 'dark', language: 'ru' };
+        const parsed = data ? JSON.parse(data) : { theme: 'dark', language: 'ru' };
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? parsed
+            : { theme: 'dark', language: 'ru' };
     } catch (error) {
         console.error('Error getting settings from storage:', error);
         return { theme: 'dark', language: 'ru' };
@@ -128,6 +184,8 @@ export function clearStorage() {
         localStorage.removeItem(STORAGE_KEY_TRAININGS);
         localStorage.removeItem(STORAGE_KEY_SCHEDULED_WORKOUTS);
         localStorage.removeItem(STORAGE_KEY_SETTINGS);
+        localStorage.removeItem(STORAGE_KEY_READ_REMINDERS);
+        localStorage.removeItem(STORAGE_KEY_PROGRESS_MEASUREMENTS);
         return true;
     } catch (error) {
         console.error('Error clearing storage:', error);

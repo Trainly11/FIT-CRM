@@ -9,7 +9,7 @@
     right: 0;
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: var(--z-modal-overlay);
+    z-index: calc(var(--z-popover) + 10);
     animation: fadeIn var(--transition-base);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -39,7 +39,7 @@ body.modal-open {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-xl);
-    z-index: var(--z-modal);
+    z-index: calc(var(--z-popover) + 20);
     max-width: 500px;
     width: 90%;
     max-height: 90vh;

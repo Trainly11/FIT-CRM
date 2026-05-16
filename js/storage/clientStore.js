@@ -16,6 +16,7 @@
  */
 
 import * as storage from './localStorage.js';
+import { getTodayDate } from '../utils/helpers.js';
 
 // Получить всех клиентов
 export function getAllClients() {
@@ -172,12 +173,32 @@ export function getEndingSoonClients() {
 
 export function getEndedClients() {
     return getAllClients().filter(client =>
-        getClientSubscriptionStatus(client).status === 'ended'
+        getClientSubscriptionStatus(client).status === 'expired'
     );
 }
 
 export function getClientSubscriptionStatus(client) {
     const trainingsLeft = Math.max(0, Number(client.trainingsLeft) || 0);
+    const trainingsTotal = Math.max(0, Number(client.trainingsTotal) || 0);
+    const endTime = getDateTime(client.subscriptionEnd);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (trainingsTotal <= 0 || !Number.isFinite(endTime)) {
+        return {
+            status: 'none',
+            className: 'card__status--none',
+            label: 'Нет абонемента'
+        };
+    }
+
+    if (trainingsLeft <= 0 || endTime < today.getTime()) {
+        return {
+            status: 'expired',
+            className: 'card__status--expired',
+            label: 'Просрочен'
+        };
+    }
 
     if (trainingsLeft > 3) {
         return {
@@ -196,10 +217,20 @@ export function getClientSubscriptionStatus(client) {
     }
 
     return {
-        status: 'ended',
-        className: 'card__status--inactive',
-        label: 'Закончился'
+        status: 'expired',
+        className: 'card__status--expired',
+        label: 'Просрочен'
     };
+}
+
+function getDateTime(dateStr) {
+    const [year, month, day] = String(dateStr || '').split('-').map(Number);
+
+    if (!year || !month || !day) {
+        return Number.NaN;
+    }
+
+    return new Date(year, month - 1, day).getTime();
 }
 
 export function decrementClientTraining(clientId) {
@@ -363,6 +394,7 @@ export function addWorkoutLogEntry(clientId, entryData) {
     const workoutLog = normalizeWorkoutLog(client.workoutLog);
     const newEntry = normalizeWorkoutLogEntry({
         ...entryData,
+        clientId,
         id: Date.now(),
         createdAt: new Date().toISOString()
     });
@@ -435,7 +467,8 @@ function normalizeWorkoutLog(workoutLog = []) {
 function normalizeWorkoutLogEntry(entry) {
     return {
         id: Number(entry.id) || Date.now(),
-        date: entry.date || new Date().toISOString().split('T')[0],
+        clientId: Number(entry.clientId) || null,
+        date: entry.date || getTodayDate(),
         dayId: Number(entry.dayId) || null,
         dayName: entry.dayName?.trim() || 'Тренировка',
         exercises: Array.isArray(entry.exercises)

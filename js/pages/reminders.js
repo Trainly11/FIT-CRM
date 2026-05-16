@@ -1,0 +1,236 @@
+import {
+    getReminders,
+    getUnreadRemindersCount,
+    markAllRemindersAsRead,
+    markReminderAsRead
+} from '../utils/reminders.js';
+
+const FILTERS = {
+    unread: 'Непрочитанные',
+    important: 'Важные',
+    read: 'Прочитанные',
+    all: 'Все'
+};
+
+let activeFilter = 'unread';
+let listenersAttached = false;
+
+export function renderReminders() {
+    const root = getRemindersRoot();
+
+    if (!root) {
+        return;
+    }
+
+    attachRemindersEvents(root);
+    updateReminders();
+}
+
+export function updateReminders() {
+    const root = getRemindersRoot();
+
+    if (!root) {
+        return;
+    }
+
+    const reminders = getReminders();
+    const unreadCount = getUnreadRemindersCount();
+    const filteredReminders = filterReminders(reminders);
+    const filterCounts = getFilterCounts(reminders);
+
+    root.innerHTML = `
+        <div class="reminders-page">
+            <div class="reminders-page__summary">
+                <span class="reminders-page__counter">Непрочитанных: ${unreadCount}</span>
+            </div>
+
+            <div class="reminders-toolbar">
+                <div class="reminders-filters" role="tablist" aria-label="Фильтры уведомлений">
+                    ${Object.entries(FILTERS).map(([filter, label]) => `
+                        <button class="filter-button ${activeFilter === filter ? 'filter-button--active' : ''}"
+                            type="button"
+                            data-reminders-filter="${filter}">
+                            <span>${label}</span>
+                            <small>${filterCounts[filter]}</small>
+                        </button>
+                    `).join('')}
+                </div>
+                <button class="button button--secondary" type="button" data-reminders-read-all>
+                    Отметить все прочитанными
+                </button>
+            </div>
+
+            ${filteredReminders.length
+                ? `<div class="reminders-list">${filteredReminders.map(createReminderCard).join('')}</div>`
+                : createEmptyState()}
+        </div>
+    `;
+}
+
+function attachRemindersEvents(root) {
+    if (listenersAttached) {
+        return;
+    }
+
+    root.addEventListener('click', (event) => {
+        const filterButton = event.target.closest('[data-reminders-filter]');
+        const markAllButton = event.target.closest('[data-reminders-read-all]');
+        const markReadButton = event.target.closest('[data-reminder-read]');
+        const actionButton = event.target.closest('[data-reminder-action]');
+
+        if (filterButton) {
+            activeFilter = filterButton.dataset.remindersFilter || 'all';
+            updateReminders();
+            return;
+        }
+
+        if (markAllButton) {
+            markAllRemindersAsRead();
+            dispatchRemindersChanged();
+            updateReminders();
+            return;
+        }
+
+        if (markReadButton) {
+            markReminderAsRead(markReadButton.dataset.reminderRead);
+            dispatchRemindersChanged();
+            updateReminders();
+            return;
+        }
+
+        if (actionButton) {
+            const hash = actionButton.dataset.reminderAction;
+            if (hash) {
+                window.location.hash = hash;
+            }
+        }
+    });
+
+    listenersAttached = true;
+}
+
+function filterReminders(reminders) {
+    if (activeFilter === 'important') {
+        return reminders.filter(reminder => reminder.priority === 'high' && !reminder.isRead);
+    }
+
+    if (activeFilter === 'unread') {
+        return reminders.filter(reminder => !reminder.isRead);
+    }
+
+    if (activeFilter === 'read') {
+        return reminders.filter(reminder => reminder.isRead);
+    }
+
+    return reminders;
+}
+
+function getFilterCounts(reminders) {
+    return {
+        all: reminders.length,
+        important: reminders.filter(reminder => reminder.priority === 'high' && !reminder.isRead).length,
+        unread: reminders.filter(reminder => !reminder.isRead).length,
+        read: reminders.filter(reminder => reminder.isRead).length
+    };
+}
+
+function createReminderCard(reminder) {
+    const priorityMeta = getPriorityMeta(reminder.priority);
+    const unreadClass = reminder.isRead ? '' : ' reminder-card--unread';
+    const priorityClass = ` reminder-card--priority-${reminder.priority}`;
+
+    return `
+        <article class="reminder-card${unreadClass}${priorityClass}">
+            <div class="reminder-card__header">
+                <div>
+                    <h4 class="reminder-card__title">${escapeHtml(reminder.title)}</h4>
+                    <p class="reminder-card__message">${escapeHtml(reminder.message)}</p>
+                </div>
+                <div class="reminder-card__badges">
+                    <span class="reminder-card__badge reminder-card__badge--${reminder.priority}">
+                        ${priorityMeta.label}
+                    </span>
+                    <span class="reminder-card__state">${reminder.isRead ? 'Прочитано' : 'Новое'}</span>
+                </div>
+            </div>
+            <div class="reminder-card__meta">
+                <span>${getTypeLabel(reminder.type)}</span>
+                ${reminder.date ? `<span>${formatDate(reminder.date)}</span>` : ''}
+            </div>
+            <div class="reminder-card__actions">
+                ${reminder.action ? `
+                    <button class="button button--primary" type="button" data-reminder-action="${escapeHtml(reminder.action.hash)}">
+                        ${escapeHtml(reminder.action.label)}
+                    </button>
+                ` : ''}
+                ${reminder.isRead ? '' : `
+                    <button class="button button--secondary" type="button" data-reminder-read="${escapeHtml(reminder.id)}">
+                        Отметить прочитанным
+                    </button>
+                `}
+            </div>
+        </article>
+    `;
+}
+
+function createEmptyState() {
+    const messages = {
+        unread: 'Новых уведомлений нет',
+        read: 'Прочитанных уведомлений пока нет',
+        important: 'Важных новых уведомлений нет',
+        all: 'Пока нет уведомлений'
+    };
+
+    return `
+        <div class="empty-state reminders-empty">
+            <p class="empty-state__text">${messages[activeFilter] || messages.all}</p>
+        </div>
+    `;
+}
+
+function getRemindersRoot() {
+    return document.getElementById('reminders-root');
+}
+
+function dispatchRemindersChanged() {
+    document.dispatchEvent(new CustomEvent('data-changed'));
+}
+
+function getPriorityMeta(priority) {
+    const map = {
+        high: { label: 'Важно' },
+        medium: { label: 'Средне' },
+        low: { label: 'Инфо' }
+    };
+
+    return map[priority] || map.low;
+}
+
+function getTypeLabel(type) {
+    const labels = {
+        'membership-expired': 'Абонемент',
+        'membership-ending': 'Абонемент',
+        'no-membership': 'Абонемент',
+        'today-workout': 'Сегодня',
+        'missed-workout': 'Пропуск',
+        'cancelled-workout': 'Отмена'
+    };
+
+    return labels[type] || 'CRM';
+}
+
+function formatDate(date) {
+    return new Date(`${date}T00:00:00`).toLocaleDateString('ru-RU');
+}
+
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+
+    return String(text || '').replace(/[&<>"']/g, char => map[char]);
+}

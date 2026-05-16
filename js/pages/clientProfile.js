@@ -6,29 +6,38 @@
 
 import * as clientStore from '../storage/clientStore.js';
 import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
+import { crmApi } from '../api/index.js';
 import { getClientDashboard } from '../utils/clientSummary.js';
 import {
     getExerciseProgressComparison,
     getPreviousExerciseResult,
     getPreviousWorkoutForDay
 } from '../utils/workoutLog.js';
+import { formatScheduledWorkoutDateTime, getTodayDate } from '../utils/helpers.js';
 
 let currentClientId = null;
+let activeProfileTab = 'overview';
 let exerciseFormState = null;
 let workoutLogFormState = null;
+let progressFormState = null;
+
+const PROFILE_TABS = ['overview', 'program', 'journal', 'payments', 'progress'];
 
 document.addEventListener('data-changed', () => {
     const page = document.getElementById('client-profile-page');
 
     if (currentClientId && page?.classList.contains('page--active')) {
-        renderClientProfile(currentClientId);
+        renderClientProfile(currentClientId, activeProfileTab);
     }
 });
 
-export function renderClientProfile(clientId) {
+export async function renderClientProfile(clientId, tab = activeProfileTab) {
     const root = document.getElementById('client-profile-root');
-    const client = clientStore.getClientById(Number(clientId));
+    const client = await crmApi.getClientById(Number(clientId));
     currentClientId = Number(clientId);
+    const normalizedTab = normalizeProfileTab(tab);
+    const shouldNormalizeHash = tab !== normalizedTab;
+    activeProfileTab = normalizedTab;
 
     if (!root) {
         return;
@@ -47,46 +56,22 @@ export function renderClientProfile(clientId) {
         return;
     }
 
+    if (shouldNormalizeHash) {
+        updateProfileHash();
+    }
+
     hydratePendingScheduledWorkout(client);
 
     const dashboard = getClientDashboard(client);
-    const { status } = dashboard;
+    const tabContent = await createProfileTabContent(client, dashboard);
 
     root.innerHTML = `
         <div class="client-profile">
             ${createClientHero(client, dashboard)}
-            ${createQuickMetrics(dashboard)}
+            ${createQuickMetrics(client, dashboard)}
             ${createQuickActions(dashboard)}
-
-            <div class="client-profile__grid">
-                <section class="client-profile__panel client-profile__panel--main">
-                    <h3 class="client-profile__section-title">Профиль</h3>
-                    <div class="client-profile__fields">
-                        ${createField('Цель', formatGoal(client.goal))}
-                        ${createField('Телефон', client.phone || 'Не указан')}
-                        ${createField('Заметки', client.notes || 'Нет заметок', true)}
-                    </div>
-                </section>
-
-                <section class="client-profile__panel">
-                    <h3 class="client-profile__section-title">Абонемент</h3>
-                    <div class="client-profile__metrics">
-                        ${createMetric('Осталось', client.trainingsLeft)}
-                        ${createMetric('Всего', client.trainingsTotal)}
-                    </div>
-                    <div class="client-profile__fields">
-                        ${createField('Дата окончания', formatDate(client.subscriptionEnd))}
-                        ${createField('Статус', status.label)}
-                    </div>
-                    ${Number(client.trainingsTotal) > 0 ? '' : createInlineEmptyState('Абонемент не заполнен', 'Добавьте количество тренировок и дату окончания.', 'Добавить абонемент', 'renew-subscription')}
-                </section>
-            </div>
-
-            <div class="client-profile__sections">
-                ${createTrainingProgramSection(client)}
-                ${createPlaceholderSection('Прогресс', 'Здесь позже появятся замеры и динамика результатов.')}
-                ${createWorkoutLogSection(client)}
-            </div>
+            ${createProfileTabs(activeProfileTab)}
+            ${tabContent}
         </div>
     `;
 
@@ -106,9 +91,18 @@ function bindProfileActions(root) {
 }
 
 function handleProfileClick(event) {
+    const tabElement = event.target.closest('[data-profile-tab]');
     const profileActionElement = event.target.closest('[data-profile-action]');
     const actionElement = event.target.closest('[data-program-action]');
     const logActionElement = event.target.closest('[data-log-action]');
+    const progressActionElement = event.target.closest('[data-progress-action]');
+
+    if (tabElement) {
+        activeProfileTab = normalizeProfileTab(tabElement.dataset.profileTab);
+        updateProfileHash();
+        renderClientProfile(currentClientId, activeProfileTab);
+        return;
+    }
 
     if (profileActionElement) {
         handleProfileAction(profileActionElement);
@@ -117,6 +111,11 @@ function handleProfileClick(event) {
 
     if (logActionElement) {
         handleWorkoutLogAction(logActionElement);
+        return;
+    }
+
+    if (progressActionElement) {
+        handleProgressAction(progressActionElement);
         return;
     }
 
@@ -178,44 +177,79 @@ function handleProfileClick(event) {
     }
 }
 
-function handleProfileAction(actionElement) {
+async function handleProfileAction(actionElement) {
     const action = actionElement.dataset.profileAction;
-    const client = clientStore.getClientById(currentClientId);
+    const client = await crmApi.getClientById(currentClientId);
     const firstDay = getTrainingProgram(client)[0];
     const firstDayWithExercises = getFirstDayWithExercises(client);
 
     if (action === 'record-workout') {
         if (firstDayWithExercises) {
+            activeProfileTab = 'journal';
+            updateProfileHash();
             workoutLogFormState = { mode: 'add', dayId: firstDayWithExercises.id };
-            renderClientProfile(currentClientId);
+            renderClientProfile(currentClientId, activeProfileTab);
             scrollToProfileSection('journal');
         } else {
+            activeProfileTab = 'program';
+            updateProfileHash();
+            renderClientProfile(currentClientId, activeProfileTab);
             scrollToProfileSection('program');
         }
         return;
     }
 
     if (action === 'edit-program') {
+        activeProfileTab = 'program';
+        updateProfileHash();
         if (!firstDay) {
             const newDay = clientStore.addTrainingDay(currentClientId);
             exerciseFormState = { mode: 'add', dayId: newDay.id };
-            renderClientProfile(currentClientId);
+            renderClientProfile(currentClientId, activeProfileTab);
         }
         scrollToProfileSection('program');
         return;
     }
 
-    if (action === 'renew-subscription' || action === 'edit-client') {
+    if (action === 'schedule-training') {
+        window.location.hash = '#calendar';
+        return;
+    }
+
+    if (action === 'add-payment') {
+        activeProfileTab = 'payments';
+        updateProfileHash();
+        renderClientProfile(currentClientId, activeProfileTab);
+        return;
+    }
+
+    if (action === 'renew-subscription') {
+        document.dispatchEvent(new CustomEvent('open-modal', {
+            detail: {
+                type: 'renew-subscription',
+                clientId: currentClientId
+            }
+        }));
+        return;
+    }
+
+    if (action === 'edit-client') {
         document.dispatchEvent(new CustomEvent('open-modal', {
             detail: {
                 type: 'edit-client',
                 clientId: currentClientId
             }
         }));
+        return;
     }
 }
 
 function handleProgramFormSubmit(event) {
+    if (event.target.matches('[data-progress-form]')) {
+        handleProgressFormSubmit(event);
+        return;
+    }
+
     if (event.target.matches('[data-log-form]')) {
         handleWorkoutLogFormSubmit(event);
         return;
@@ -263,10 +297,10 @@ function handleProfileChange(event) {
     renderClientProfile(currentClientId);
 }
 
-function handleWorkoutLogAction(actionElement) {
+async function handleWorkoutLogAction(actionElement) {
     const action = actionElement.dataset.logAction;
     const entryId = Number(actionElement.dataset.entryId);
-    const client = clientStore.getClientById(currentClientId);
+    const client = await crmApi.getClientById(currentClientId);
     const firstDay = getFirstDayWithExercises(client) || getTrainingProgram(client)[0];
 
     if (action === 'show-add-log') {
@@ -312,11 +346,11 @@ function handleWorkoutLogAction(actionElement) {
     }
 }
 
-function handleWorkoutLogFormSubmit(event) {
+async function handleWorkoutLogFormSubmit(event) {
     event.preventDefault();
 
     const form = event.target;
-    const client = clientStore.getClientById(currentClientId);
+    const client = await crmApi.getClientById(currentClientId);
     const scheduledWorkoutId = workoutLogFormState?.scheduledWorkoutId || null;
     const formData = new FormData(form);
     const dayId = Number(formData.get('dayId'));
@@ -361,6 +395,73 @@ function handleWorkoutLogFormSubmit(event) {
     document.dispatchEvent(new CustomEvent('data-changed'));
 }
 
+async function handleProgressAction(actionElement) {
+    const action = actionElement.dataset.progressAction;
+    const measurementId = Number(actionElement.dataset.measurementId);
+
+    if (action === 'show-add-measurement') {
+        progressFormState = { mode: 'add' };
+        renderClientProfile(currentClientId, 'progress');
+        return;
+    }
+
+    if (action === 'show-edit-measurement') {
+        progressFormState = { mode: 'edit', measurementId };
+        renderClientProfile(currentClientId, 'progress');
+        return;
+    }
+
+    if (action === 'delete-measurement' && confirm('Удалить замер прогресса?')) {
+        try {
+            await crmApi.deleteProgressMeasurement(measurementId);
+            progressFormState = null;
+            renderClientProfile(currentClientId, 'progress');
+            document.dispatchEvent(new CustomEvent('data-changed'));
+        } catch (error) {
+            alert(error.message);
+        }
+        return;
+    }
+
+    if (action === 'cancel-progress-form') {
+        progressFormState = null;
+        renderClientProfile(currentClientId, 'progress');
+    }
+}
+
+async function handleProgressFormSubmit(event) {
+    event.preventDefault();
+
+    const form = event.target;
+    const formData = new FormData(form);
+    const measurementData = {
+        clientId: currentClientId,
+        date: formData.get('date'),
+        weight: formData.get('weight'),
+        chest: formData.get('chest'),
+        waist: formData.get('waist'),
+        hips: formData.get('hips'),
+        arm: formData.get('arm'),
+        thigh: formData.get('thigh'),
+        bodyFat: formData.get('bodyFat'),
+        notes: formData.get('notes')
+    };
+
+    try {
+        if (progressFormState?.mode === 'edit') {
+            await crmApi.updateProgressMeasurement(progressFormState.measurementId, measurementData);
+        } else {
+            await crmApi.createProgressMeasurement(measurementData);
+        }
+
+        progressFormState = null;
+        renderClientProfile(currentClientId, 'progress');
+        document.dispatchEvent(new CustomEvent('data-changed'));
+    } catch (error) {
+        form.querySelector('[data-progress-form-error]').textContent = error.message;
+    }
+}
+
 function createField(label, value, isLong = false) {
     return `
         <div class="${isLong ? 'client-profile__field client-profile__field--long' : 'client-profile__field'}">
@@ -379,6 +480,361 @@ function createMetric(label, value) {
     `;
 }
 
+function createProfileTabs(activeTab) {
+    const tabs = [
+        { id: 'overview', label: 'Обзор' },
+        { id: 'program', label: 'Программа' },
+        { id: 'journal', label: 'Журнал' },
+        { id: 'payments', label: 'Оплаты' },
+        { id: 'progress', label: 'Прогресс' }
+    ];
+
+    return `
+        <nav class="client-profile__tabs" aria-label="Разделы карточки клиента">
+            ${tabs.map(tab => `
+                <button class="client-profile__tab ${tab.id === activeTab ? 'client-profile__tab--active' : ''}" type="button" data-profile-tab="${tab.id}">
+                    ${tab.label}
+                </button>
+            `).join('')}
+        </nav>
+    `;
+}
+
+async function createProfileTabContent(client, dashboard) {
+    if (activeProfileTab === 'program') {
+        return createTrainingProgramSection(client);
+    }
+
+    if (activeProfileTab === 'journal') {
+        return createWorkoutLogSection(client);
+    }
+
+    if (activeProfileTab === 'payments') {
+        return createPaymentsTab();
+    }
+
+    if (activeProfileTab === 'progress') {
+        return await createProgressTab(client);
+    }
+
+    return await createOverviewTab(client, dashboard);
+}
+
+async function createOverviewTab(client, dashboard) {
+    const nextWorkout = await getNextScheduledWorkout(client.id);
+    const status = dashboard.status;
+
+    return `
+        <section class="client-profile__tab-panel">
+            <div class="client-profile__grid">
+                <section class="client-profile__panel client-profile__panel--main">
+                    <h3 class="client-profile__section-title">Обзор</h3>
+                    <div class="client-profile__fields">
+                        ${createField('Цель', formatGoal(client.goal))}
+                        ${createField('Телефон', client.phone || 'Не указан')}
+                        ${createField('Заметки', client.notes || 'Нет заметок', true)}
+                    </div>
+                </section>
+
+                <section class="client-profile__panel">
+                    <h3 class="client-profile__section-title">Абонемент</h3>
+                    <div class="client-profile__metrics">
+                        ${createMetric('Осталось', client.trainingsLeft)}
+                        ${createMetric('Всего', client.trainingsTotal)}
+                    </div>
+                    <div class="client-profile__fields">
+                        ${createField('Дата окончания', formatDate(client.subscriptionEnd))}
+                        ${createField('Статус', status.label)}
+                    </div>
+                    ${status.status === 'none' ? createInlineEmptyState('Абонемент не заполнен', 'Добавьте количество тренировок и дату окончания.', 'Добавить абонемент', 'renew-subscription') : ''}
+                </section>
+
+                <section class="client-profile__panel">
+                    <h3 class="client-profile__section-title">Ближайшая тренировка</h3>
+                    ${nextWorkout ? createNextWorkout(nextWorkout) : '<p class="client-profile__muted">Ближайших тренировок нет.</p>'}
+                </section>
+            </div>
+        </section>
+    `;
+}
+
+function createPaymentsTab() {
+    return `
+        <section class="client-profile__panel client-profile__tab-panel">
+            <div class="program-section__header">
+                <div>
+                    <h3 class="client-profile__section-title">Оплаты</h3>
+                    <p class="program-section__subtitle">История платежей клиента</p>
+                </div>
+                <button class="button button--primary button--sm" type="button" data-profile-action="add-payment">
+                    Добавить оплату
+                </button>
+            </div>
+            <div class="profile-empty profile-empty--static">
+                <div>
+                    <strong>История оплат пока не добавлена</strong>
+                    <p>Интеграцию с оплатами добавим позже.</p>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+async function createProgressTab(client) {
+    const measurements = await crmApi.getClientProgressMeasurements(client.id);
+    const latest = measurements[0] || null;
+    const oldest = measurements[measurements.length - 1] || null;
+
+    return `
+        <section class="client-profile__panel client-profile__tab-panel client-profile__panel--progress" data-profile-section="progress">
+            <div class="program-section__header">
+                <div>
+                    <h3 class="client-profile__section-title">Прогресс</h3>
+                    <p class="program-section__subtitle">Замеры тела и динамика клиента</p>
+                </div>
+                <button class="button button--primary button--sm" type="button" data-progress-action="show-add-measurement">
+                    Добавить замер
+                </button>
+            </div>
+
+            ${progressFormState ? createProgressForm(measurements) : ''}
+
+            ${measurements.length === 0
+                ? createProgressEmptyState()
+                : `
+                    ${createCurrentProgress(latest)}
+                    ${createProgressDynamics(latest, oldest, measurements.length)}
+                    ${createProgressHistory(measurements)}
+                `}
+        </section>
+    `;
+}
+
+function createProgressEmptyState() {
+    return `
+        <div class="profile-empty">
+            <div>
+                <strong>Замеров пока нет</strong>
+                <p>Добавьте первый замер, чтобы видеть динамику веса и объёмов клиента.</p>
+            </div>
+            <button class="button button--primary" type="button" data-progress-action="show-add-measurement">
+                Добавить первый замер
+            </button>
+        </div>
+    `;
+}
+
+function createCurrentProgress(latest) {
+    return `
+        <section class="progress-latest">
+            <h4>Текущие показатели</h4>
+            <div class="progress-latest__grid">
+                ${createProgressMetric('Вес', latest.weight, 'кг')}
+                ${createProgressMetric('Грудь', latest.chest, 'см')}
+                ${createProgressMetric('Талия', latest.waist, 'см')}
+                ${createProgressMetric('Бёдра', latest.hips, 'см')}
+                ${createProgressMetric('Рука', latest.arm, 'см')}
+                ${createProgressMetric('Бедро', latest.thigh, 'см')}
+                ${createProgressMetric('Жир', latest.bodyFat, '%')}
+            </div>
+            ${latest.notes ? `<p class="progress-measurement__notes">${escapeHtml(latest.notes)}</p>` : ''}
+        </section>
+    `;
+}
+
+function createProgressStatCard(label, value, className = '') {
+    return `
+        <article class="progress-stat ${className}">
+            <span>${label}</span>
+            <strong>${escapeHtml(value)}</strong>
+        </article>
+    `;
+}
+
+function createProgressDynamics(latest, oldest, measurementsCount) {
+    if (measurementsCount < 2) {
+        return `
+            <section class="progress-dynamics progress-dynamics--empty">
+                <h4>Динамика</h4>
+                <p>Добавьте ещё один замер, чтобы увидеть динамику.</p>
+            </section>
+        `;
+    }
+
+    const weightDelta = getDelta(latest.weight, oldest.weight);
+    const waistDelta = getDelta(latest.waist, oldest.waist);
+
+    return `
+        <section class="progress-dynamics">
+            <h4>Динамика</h4>
+            <div class="progress-stats" aria-label="Динамика прогресса">
+                ${createProgressStatCard('Вес', formatDelta(weightDelta, 'кг'), getDeltaClass(weightDelta))}
+                ${createProgressStatCard('Талия', formatDelta(waistDelta, 'см'), getDeltaClass(waistDelta))}
+                ${createProgressStatCard('Всего замеров', measurementsCount)}
+            </div>
+        </section>
+    `;
+}
+
+function createProgressHistory(measurements) {
+    return `
+        <section class="progress-history">
+            <div class="progress-section-heading">
+                <h4>История замеров</h4>
+                <span>${measurements.length}</span>
+            </div>
+            <div class="progress-measurements">
+                ${measurements.map(createProgressMeasurementCard).join('')}
+            </div>
+        </section>
+    `;
+}
+
+function createProgressMetric(label, value, unit) {
+    return `
+        <div class="progress-metric">
+            <span>${label}</span>
+            <strong>${formatMeasurementValue(value, unit)}</strong>
+        </div>
+    `;
+}
+
+function createProgressMeasurementCard(measurement) {
+    return `
+        <article class="progress-measurement">
+            <header class="progress-measurement__header">
+                <div>
+                    <time datetime="${escapeAttribute(measurement.date)}">${formatDate(measurement.date)}</time>
+                    ${measurement.notes ? `<p>${escapeHtml(measurement.notes)}</p>` : ''}
+                </div>
+                <div class="program-day__actions">
+                    <button class="button button--text button--sm" type="button" data-progress-action="show-edit-measurement" data-measurement-id="${measurement.id}">
+                        Изменить
+                    </button>
+                    <button class="button button--text button--sm program-action--danger" type="button" data-progress-action="delete-measurement" data-measurement-id="${measurement.id}">
+                        Удалить
+                    </button>
+                </div>
+            </header>
+            <div class="progress-measurement__grid">
+                ${createProgressMetric('Вес', measurement.weight, 'кг')}
+                ${createProgressMetric('Грудь', measurement.chest, 'см')}
+                ${createProgressMetric('Талия', measurement.waist, 'см')}
+                ${createProgressMetric('Бёдра', measurement.hips, 'см')}
+                ${createProgressMetric('Рука', measurement.arm, 'см')}
+                ${createProgressMetric('Бедро', measurement.thigh, 'см')}
+                ${createProgressMetric('Жир', measurement.bodyFat, '%')}
+            </div>
+        </article>
+    `;
+}
+
+function createProgressForm(measurements) {
+    const editingMeasurement = progressFormState?.mode === 'edit'
+        ? measurements.find(measurement => measurement.id === progressFormState.measurementId)
+        : null;
+
+    return `
+        <form class="program-form progress-form" data-progress-form>
+            <div class="program-form__grid progress-form__grid">
+                ${createProgressInput('Дата', 'date', 'date', editingMeasurement?.date || getTodayDate(), true)}
+                ${createProgressInput('Вес, кг', 'weight', 'number', editingMeasurement?.weight)}
+                ${createProgressInput('Грудь, см', 'chest', 'number', editingMeasurement?.chest)}
+                ${createProgressInput('Талия, см', 'waist', 'number', editingMeasurement?.waist)}
+                ${createProgressInput('Бёдра, см', 'hips', 'number', editingMeasurement?.hips)}
+                ${createProgressInput('Рука, см', 'arm', 'number', editingMeasurement?.arm)}
+                ${createProgressInput('Бедро, см', 'thigh', 'number', editingMeasurement?.thigh)}
+                ${createProgressInput('Процент жира, %', 'bodyFat', 'number', editingMeasurement?.bodyFat)}
+            </div>
+            <label class="form__group">
+                <span class="form__label">Заметки</span>
+                <textarea class="input-field" name="notes" maxlength="500">${escapeHtml(editingMeasurement?.notes || '')}</textarea>
+            </label>
+            <p class="form__error" data-progress-form-error></p>
+            <div class="program-form__actions">
+                <button class="button button--secondary" type="button" data-progress-action="cancel-progress-form">
+                    Отмена
+                </button>
+                <button class="button button--primary" type="submit">
+                    ${progressFormState?.mode === 'edit' ? 'Сохранить замер' : 'Добавить замер'}
+                </button>
+            </div>
+        </form>
+    `;
+}
+
+function createProgressInput(label, name, type, value = '', required = false) {
+    const numberAttrs = type === 'number' ? 'step="0.1" min="0"' : '';
+
+    return `
+        <label class="form__group">
+            <span class="form__label">${label}</span>
+            <input class="input-field" name="${name}" type="${type}" value="${escapeAttribute(formatInputValue(value))}" ${numberAttrs} ${required ? 'required' : ''}>
+        </label>
+    `;
+}
+
+function getDelta(currentValue, previousValue) {
+    if (currentValue == null || previousValue == null) {
+        return null;
+    }
+
+    const delta = Number(currentValue) - Number(previousValue);
+    return Number.isFinite(delta) ? delta : null;
+}
+
+function formatMeasurementValue(value, unit) {
+    if (value == null || value === '') {
+        return '—';
+    }
+
+    return `${formatNumber(value)} ${unit}`;
+}
+
+function formatDelta(value, unit) {
+    if (value == null) {
+        return '—';
+    }
+
+    if (Number(value) === 0) {
+        return `0 ${unit}`;
+    }
+
+    return `${value > 0 ? '+' : ''}${formatNumber(value)} ${unit}`;
+}
+
+function getDeltaClass(value) {
+    if (value == null || Number(value) === 0) {
+        return '';
+    }
+
+    return value > 0 ? 'progress-stat--up' : 'progress-stat--down';
+}
+
+function formatNumber(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return '—';
+    }
+
+    return Number.isInteger(number) ? String(number) : String(Number(number.toFixed(1)));
+}
+
+function formatInputValue(value) {
+    return value == null ? '' : value;
+}
+
+function createNextWorkout(workout) {
+    return `
+        <div class="client-profile__next-workout">
+            <strong>${escapeHtml(workout.trainingDayName)}</strong>
+            <span>${escapeHtml(formatScheduledWorkoutDateTime(workout.date, workout.time))}</span>
+            ${workout.notes ? `<p>${escapeHtml(workout.notes)}</p>` : ''}
+        </div>
+    `;
+}
+
 function createClientHero(client, dashboard) {
     return `
         <header class="client-profile__hero">
@@ -390,33 +846,32 @@ function createClientHero(client, dashboard) {
                     <h2 class="client-profile__name">${escapeHtml(client.name)}</h2>
                     <div class="client-profile__tags">
                         ${client.goal ? `<span class="client-profile__tag">${escapeHtml(formatGoal(client.goal))}</span>` : ''}
+                        ${client.phone ? `<span class="client-profile__tag">${escapeHtml(client.phone)}</span>` : ''}
                         <span class="card__status ${dashboard.status.className}">${dashboard.status.label}</span>
                     </div>
                 </div>
             </div>
-            <p class="client-profile__summary">${escapeHtml(dashboard.summary)}</p>
         </header>
     `;
 }
 
-function createQuickMetrics(dashboard) {
+function createQuickMetrics(client, dashboard) {
     return `
         <section class="client-profile__quick-metrics" aria-label="Быстрые метрики клиента">
-            ${createQuickMetric('Статус', dashboard.status.label, 'Абонемент')}
-            ${createQuickMetric('Осталось', dashboard.trainingsLeft, 'тренировок')}
-            ${createQuickMetric('Последняя', dashboard.lastTrainingDate ? formatDate(dashboard.lastTrainingDate) : 'Нет записей', 'тренировка')}
-            ${createQuickMetric('Журнал', dashboard.workoutLogCount, 'записей')}
-            ${createQuickMetric('Программа', dashboard.hasProgram ? 'Есть' : 'Нет', dashboard.hasProgram ? 'активная' : 'создайте')}
+            ${createQuickMetric('Осталось тренировок', dashboard.trainingsLeft)}
+            ${createQuickMetric('Абонемент до', client.subscriptionEnd ? formatDate(client.subscriptionEnd) : 'Не указано')}
+            ${createQuickMetric('Последняя тренировка', dashboard.lastTrainingDate ? formatDate(dashboard.lastTrainingDate) : 'Нет записей')}
+            ${createQuickMetric('Записей в журнале', dashboard.workoutLogCount)}
         </section>
     `;
 }
 
-function createQuickMetric(label, value, hint) {
+function createQuickMetric(label, value, hint = '') {
     return `
         <article class="client-profile__quick-metric">
             <span class="client-profile__quick-label">${label}</span>
             <strong>${escapeHtml(value)}</strong>
-            <span>${hint}</span>
+            ${hint ? `<span>${hint}</span>` : ''}
         </article>
     `;
 }
@@ -424,17 +879,17 @@ function createQuickMetric(label, value, hint) {
 function createQuickActions(dashboard) {
     return `
         <section class="client-profile__quick-actions" aria-label="Быстрые действия">
-            <button class="button button--primary" type="button" data-profile-action="record-workout">
-                Записать тренировку
+            <button class="button button--primary" type="button" data-profile-action="schedule-training">
+                Назначить тренировку
             </button>
-            <button class="button button--secondary" type="button" data-profile-action="edit-program">
-                Изменить программу
+            <button class="button button--secondary" type="button" data-profile-action="add-payment">
+                Оплата
             </button>
             <button class="button button--secondary" type="button" data-profile-action="renew-subscription">
-                Продлить абонемент
+                Продлить
             </button>
             <button class="button button--secondary" type="button" data-profile-action="edit-client">
-                Редактировать клиента
+                Редакт.
             </button>
         </section>
     `;
@@ -699,6 +1154,8 @@ function hydratePendingScheduledWorkout(client) {
     }
 
     const fallbackDay = getFirstDayWithExercises(client);
+    activeProfileTab = 'journal';
+    updateProfileHash();
     workoutLogFormState = {
         mode: 'add',
         dayId: scheduledWorkout.trainingDayId || fallbackDay?.id || null,
@@ -879,8 +1336,30 @@ function getWorkoutLog(client) {
     return Array.isArray(client?.workoutLog) ? client.workoutLog : [];
 }
 
-function getTodayDate() {
-    return new Date().toISOString().split('T')[0];
+async function getNextScheduledWorkout(clientId) {
+    const now = new Date();
+
+    return (await crmApi.getScheduledWorkouts())
+        .filter(workout => Number(workout.clientId) === Number(clientId))
+        .filter(workout => workout.status === 'scheduled')
+        .filter(workout => new Date(`${workout.date}T${workout.time || '00:00'}`).getTime() >= now.getTime())
+        .sort((first, second) => `${first.date} ${first.time}`.localeCompare(`${second.date} ${second.time}`))[0] || null;
+}
+
+function normalizeProfileTab(tab) {
+    return PROFILE_TABS.includes(tab) ? tab : 'overview';
+}
+
+function updateProfileHash() {
+    if (!currentClientId) {
+        return;
+    }
+
+    const nextHash = `#client-${currentClientId}?tab=${activeProfileTab}`;
+
+    if (window.location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash);
+    }
 }
 
 function getPlural(number, one, few, many) {

@@ -9,7 +9,7 @@
  * - updateClientsList()
  */
 
-import * as clientStore from '../storage/clientStore.js';
+import { crmApi } from '../api/index.js';
 import * as clientCard from '../components/clientCard.js';
 
 let currentFilter = 'all';
@@ -52,22 +52,27 @@ export function renderClients() {
 }
 
 // Обновить список клиентов (применить поиск и фильтр)
-function updateClientsList() {
+async function updateClientsList() {
     const clientsList = document.getElementById('clients-list');
-    let filteredClients = clientStore.getAllClients();
+    let filteredClients = await crmApi.getClients();
 
     // Применить поиск
     if (currentSearch.trim()) {
-        filteredClients = clientStore.searchClients(currentSearch);
+        const search = currentSearch.trim().toLowerCase();
+        filteredClients = filteredClients.filter(client =>
+            String(client.name || '').toLowerCase().includes(search)
+        );
     }
 
     // Применить фильтр
     if (currentFilter === 'active') {
-        filteredClients = filteredClients.filter(client => Number(client.trainingsLeft) > 3);
+        filteredClients = await filterClientsByStatus(filteredClients, 'active');
     } else if (currentFilter === 'ending') {
-        filteredClients = filteredClients.filter(client =>
-            Number(client.trainingsLeft) >= 1 && Number(client.trainingsLeft) <= 3
-        );
+        filteredClients = await filterClientsByStatus(filteredClients, 'ending');
+    } else if (currentFilter === 'expired') {
+        filteredClients = await filterClientsByStatus(filteredClients, 'expired');
+    } else if (currentFilter === 'none') {
+        filteredClients = await filterClientsByStatus(filteredClients, 'none');
     }
 
     // Отрендерить карточки
@@ -87,6 +92,17 @@ function updateClientsList() {
 }
 
 // Обработчик поиска
+async function filterClientsByStatus(clients, status) {
+    const entries = await Promise.all(clients.map(async client => ({
+        client,
+        status: (await crmApi.getClientSubscriptionStatus(client)).status
+    })));
+
+    return entries
+        .filter(entry => entry.status === status)
+        .map(entry => entry.client);
+}
+
 function handleSearch(e) {
     currentSearch = e.target.value;
     updateClientsList();
@@ -110,7 +126,7 @@ function handleFilterChange(e, filterButtons) {
 }
 
 // Обработчик кнопок действий в карточках
-function handleClientCardActions(e) {
+async function handleClientCardActions(e) {
     const action = e.target.getAttribute('data-action');
     const clientId = parseInt(e.target.getAttribute('data-client-id'));
 
@@ -132,8 +148,8 @@ function handleClientCardActions(e) {
     } else if (action === 'delete-client') {
         if (confirm('Удалить этого клиента?')) {
             try {
-                clientStore.deleteClient(clientId);
-                updateClientsList();
+                await crmApi.deleteClient(clientId);
+                await updateClientsList();
                 const event = new CustomEvent('data-changed');
                 document.dispatchEvent(event);
             } catch (error) {
@@ -145,5 +161,5 @@ function handleClientCardActions(e) {
 
 // Обновить список (вызвать при изменении данных)
 export function updateClients() {
-    updateClientsList();
+    return updateClientsList();
 }

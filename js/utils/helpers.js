@@ -70,7 +70,7 @@ export function getTrainingTypeOptions() {
 
 // Получить badge статуса абонемента
 export function getStatusBadge(subscriptionEnd) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayDate();
     const daysLeft = getDaysUntilExpiry(subscriptionEnd);
 
     if (daysLeft < 0) {
@@ -96,20 +96,41 @@ export function getDaysUntilExpiry(subscriptionEnd) {
 
 // Получить текущую дату в формате YYYY-MM-DD
 export function getTodayDate() {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return formatLocalDateInput(new Date());
 }
 
 // Получить завтрашнюю дату в формате YYYY-MM-DD
 export function getTomorrowDate() {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const year = tomorrow.getFullYear();
-    const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
-    const day = String(tomorrow.getDate()).padStart(2, '0');
+    return addDaysToDateString(getTodayDate(), 1);
+}
+
+export function addDaysToDateString(dateString, days) {
+    const [year, month, day] = String(dateString || getTodayDate()).split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    date.setDate(date.getDate() + Number(days || 0));
+    return formatLocalDateInput(date);
+}
+
+export function formatScheduledWorkoutDateTime(dateString, timeString = '') {
+    const today = getTodayDate();
+    const tomorrow = addDaysToDateString(today, 1);
+    const time = timeString || '00:00';
+
+    if (dateString === today) {
+        return `Сегодня, ${time}`;
+    }
+
+    if (dateString === tomorrow) {
+        return `Завтра, ${time}`;
+    }
+
+    return `${formatDate(dateString)}, ${time}`;
+}
+
+export function formatLocalDateInput(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
 }
 
