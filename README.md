@@ -33,7 +33,7 @@ FIT-CRM — CRM для русскоязычного фитнес-тренера.
 - CSS3
 - Vanilla JavaScript, ES modules
 - `localStorage`
-- Node.js / Express / Prisma / SQLite для локального backend
+- Node.js / Express / Prisma / PostgreSQL для backend
 
 React, Firebase и Supabase не используются.
 
@@ -310,7 +310,7 @@ npm run dev
 localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс и журнал тренировок хранятся в backend SQLite. Уведомления, backup и настройки пока продолжают работать через `localStorage`.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс и журнал тренировок хранятся в backend PostgreSQL. Уведомления, backup и настройки пока продолжают работать через `localStorage`.
 
 ## Production / Deploy preparation
 
@@ -345,7 +345,7 @@ npm start
 
 Production env:
 
-- `DATABASE_URL` — для локальной разработки можно SQLite `file:./dev.db`; для production лучше PostgreSQL.
+- `DATABASE_URL` — PostgreSQL connection string. Render/Railway production должен использовать PostgreSQL URL.
 - `JWT_SECRET` — длинный секретный ключ, не `dev-secret-change-later`.
 - `PORT` — порт backend.
 - `CORS_ORIGIN` — домен frontend, например `https://dianastudiofit.online`; несколько доменов можно указать через запятую.

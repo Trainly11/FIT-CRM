@@ -9,14 +9,13 @@ Backend подключён к frontend для авторизации, клиен
 - Node.js
 - Express
 - Prisma
-- SQLite для локальной разработки
-- PostgreSQL для будущего production
+- PostgreSQL для backend database
 - JWT
 - bcrypt
 
 ## Быстрый локальный запуск
 
-Для локальной разработки отдельная установка PostgreSQL не требуется. Prisma использует SQLite-файл `backend/prisma/dev.db`.
+Prisma schema сейчас настроена на PostgreSQL, чтобы production deploy на Render/Railway работал без переключения provider. Для локальной разработки также рекомендуется использовать локальный PostgreSQL или облачный test database.
 
 ```bash
 cd backend
@@ -27,8 +26,6 @@ npm run dev
 ```
 
 После запуска сервер доступен на `http://localhost:4000`.
-
-`npm install` запускает небольшой `postinstall`-скрипт, который создаёт пустой `prisma/dev.db`, если файла ещё нет. Это нужно для стабильной локальной работы Prisma/SQLite на Windows. Сам файл базы игнорируется Git.
 
 ## Настройка окружения
 
@@ -43,7 +40,7 @@ copy .env.example .env
 ```env
 NODE_ENV=development
 PORT=4000
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
 JWT_SECRET="dev-secret-change-later"
 JWT_EXPIRES_IN="7d"
 CORS_ORIGIN="*"
@@ -51,9 +48,9 @@ CORS_ORIGIN="*"
 
 ## Production / Deploy preparation
 
-Для локальной разработки backend можно запускать на SQLite: `DATABASE_URL="file:./dev.db"`. Отдельная установка PostgreSQL для локального старта не нужна.
+Backend теперь использует Prisma provider `postgresql`. Render production должен получать PostgreSQL `DATABASE_URL`; SQLite URL вида `file:./dev.db` с текущей schema не подойдёт.
 
-Для production рекомендуется PostgreSQL. В этом случае `DATABASE_URL` должен быть production connection string, а `datasource provider` в Prisma при переходе на production-схему можно заменить на `postgresql`.
+Если для локальной разработки всё же нужен SQLite, потребуется отдельная локальная Prisma schema/ветка конфигурации. Основной deploy-путь проекта — PostgreSQL.
 
 Обязательные production-переменные:
 
@@ -96,24 +93,19 @@ npm start
 npx prisma generate
 ```
 
-Создать локальную SQLite-базу и применить миграцию:
+Применить миграцию к локальной PostgreSQL-базе:
 
 ```bash
 npx prisma migrate dev --name init
 ```
 
-Локальная база создаётся в `backend/prisma/dev.db` и не должна попадать в Git.
+Для production используйте:
 
-## Production database
+```bash
+npx prisma migrate deploy
+```
 
-В production планируется PostgreSQL. Для перехода нужно будет:
-
-1. поменять `datasource provider` в `prisma/schema.prisma` на `postgresql`;
-2. заменить `DATABASE_URL` на PostgreSQL connection string;
-3. создать production-миграции;
-4. проверить date-only поля и индексы под PostgreSQL.
-
-API и структура сервисов при этом должны остаться прежними.
+Миграции в `backend/prisma/migrations` подготовлены под PostgreSQL.
 
 ## Health check
 

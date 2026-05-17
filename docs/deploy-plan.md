@@ -6,8 +6,7 @@
 
 - frontend: Vanilla JS, HTML, CSS;
 - backend: Node.js, Express, Prisma;
-- локальная база разработки: SQLite;
-- production база: PostgreSQL;
+- backend database: PostgreSQL;
 - через backend уже работают auth, clients, scheduledWorkouts, training programs, workoutLogs и progressMeasurements.
 
 ## 1. Рекомендуемая схема деплоя
@@ -336,7 +335,8 @@ https://api.dianastudiofit.online/health
 ## 9. Ограничения тестового деплоя
 
 - SQLite не использовать в production.
-- Production должен использовать PostgreSQL.
+- Prisma schema сейчас настроена на PostgreSQL, поэтому Render/Railway должны получать PostgreSQL `DATABASE_URL`.
+- Если для локальной разработки нужен SQLite, потребуется отдельная локальная schema/ветка конфигурации. Основной deploy-путь проекта теперь PostgreSQL.
 - `backup`, `reminders` и `settings` пока частично работают через `localStorage`.
 - Платежи пока не подключены.
 - Frontend API URL пока задаётся через `localStorage crm_api_base_url`; позже лучше заменить это на `config.js` или `env.js`.
