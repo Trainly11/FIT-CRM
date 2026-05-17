@@ -4,7 +4,7 @@ import * as reminders from '../utils/reminders.js';
 import * as backup from '../utils/backup.js';
 import * as auth from '../utils/auth.js';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:4000';
+const DEFAULT_API_BASE_URL = 'https://fit-crm.onrender.com';
 
 async function getClients() {
     const clients = await request('/clients');

@@ -304,10 +304,22 @@ npm run prisma:migrate
 npm run dev
 ```
 
-По умолчанию frontend отправляет API-запросы на `http://localhost:4000`. Если backend запущен на другом адресе, можно задать адрес в браузере:
+По умолчанию frontend отправляет API-запросы на Render backend:
+
+```text
+https://fit-crm.onrender.com
+```
+
+Для локальной разработки можно временно переключить frontend на локальный backend:
 
 ```js
 localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
+```
+
+Чтобы снова вернуться к Render backend:
+
+```js
+localStorage.removeItem('crm_api_base_url')
 ```
 
 После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс и журнал тренировок хранятся в backend PostgreSQL. Уведомления, backup и настройки пока продолжают работать через `localStorage`.
@@ -350,12 +362,28 @@ Production env:
 - `PORT` — порт backend.
 - `CORS_ORIGIN` — домен frontend, например `https://dianastudiofit.online`; несколько доменов можно указать через запятую.
 
-По умолчанию frontend обращается к `http://localhost:4000`. Для production backend URL можно задать в браузере:
+По умолчанию frontend обращается к Render backend:
+
+```text
+https://fit-crm.onrender.com
+```
+
+Если нужен другой backend URL, его можно задать в браузере:
 
 ```js
 localStorage.setItem('crm_api_base_url', 'https://api.dianastudiofit.online')
 ```
 
-После этого frontend будет отправлять auth, clients, scheduledWorkouts, programs, progress и workoutLogs на production backend. `crm_api_base_url` можно удалить, чтобы вернуться к локальному `http://localhost:4000`.
+Для локальной разработки:
+
+```js
+localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
+```
+
+Если удалить override, frontend снова вернётся к `https://fit-crm.onrender.com`:
+
+```js
+localStorage.removeItem('crm_api_base_url')
+```
 
 Файлы `.env`, `backend/.env`, `backend/prisma/dev.db`, `backend/prisma/dev.db-journal`, `node_modules/` и `backend/node_modules/` не должны попадать в Git.

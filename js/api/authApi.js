@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL = 'http://localhost:4000';
+const DEFAULT_API_BASE_URL = 'https://fit-crm.onrender.com';
 
 export async function register(email, password, name) {
     return request('/auth/register', {
