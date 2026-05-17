@@ -5,6 +5,7 @@
  */
 
 import * as clientStore from '../storage/clientStore.js';
+import { crmApi } from '../api/index.js';
 
 const ENDING_SOON_DAYS = 7;
 
@@ -40,14 +41,14 @@ export function updateSubscriptions() {
     updateSubscriptionsList();
 }
 
-function updateSubscriptionsList() {
+async function updateSubscriptionsList() {
     const list = document.getElementById('subscriptions-list');
 
     if (!list) {
         return;
     }
 
-    const clients = getFilteredClients();
+    const clients = await getFilteredClients();
 
     if (clients.length === 0) {
         list.innerHTML = `
@@ -73,9 +74,8 @@ function updateSubscriptionsList() {
     `;
 }
 
-function getFilteredClients() {
-    return clientStore
-        .getAllClients()
+async function getFilteredClients() {
+    return (await crmApi.getClients())
         .map(getSubscriptionViewModel)
         .filter(item => currentFilter === 'all' || item.priority === currentFilter)
         .sort(sortSubscriptions);

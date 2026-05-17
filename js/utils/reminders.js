@@ -9,18 +9,22 @@ const PRIORITY_WEIGHT = {
     low: 2
 };
 
-export function getReminders() {
+export function getReminders(data = {}) {
     const readIds = new Set(storage.getReadReminders());
+    const clients = Array.isArray(data.clients) ? data.clients : clientStore.getAllClients();
+    const scheduledWorkouts = Array.isArray(data.scheduledWorkouts)
+        ? data.scheduledWorkouts
+        : scheduledWorkoutStore.getAllScheduledWorkouts();
     const reminders = [
-        ...getMembershipReminders(readIds),
-        ...getScheduledWorkoutReminders(readIds)
+        ...getMembershipReminders(readIds, clients),
+        ...getScheduledWorkoutReminders(readIds, scheduledWorkouts)
     ];
 
     return reminders.sort(sortReminders);
 }
 
-export function getUnreadRemindersCount() {
-    return getReminders().filter(reminder => !reminder.isRead).length;
+export function getUnreadRemindersCount(data = {}) {
+    return getReminders(data).filter(reminder => !reminder.isRead).length;
 }
 
 export function markReminderAsRead(reminderId) {
@@ -40,8 +44,8 @@ export function clearReadReminderIds() {
     storage.saveReadReminders([]);
 }
 
-function getMembershipReminders(readIds) {
-    return clientStore.getAllClients().flatMap(client => {
+function getMembershipReminders(readIds, clients) {
+    return clients.flatMap(client => {
         const status = clientStore.getClientSubscriptionStatus(client).status;
 
         if (status === 'expired') {
@@ -99,11 +103,11 @@ function getMembershipReminders(readIds) {
     });
 }
 
-function getScheduledWorkoutReminders(readIds) {
+function getScheduledWorkoutReminders(readIds, scheduledWorkouts) {
     const today = getTodayDate();
     const fourteenDaysAgo = shiftDate(today, -14);
 
-    return scheduledWorkoutStore.getAllScheduledWorkouts().flatMap(workout => {
+    return scheduledWorkouts.flatMap(workout => {
         if (workout.date === today && workout.status === 'scheduled') {
             return [createReminder({
                 id: `today-workout-${workout.id}`,

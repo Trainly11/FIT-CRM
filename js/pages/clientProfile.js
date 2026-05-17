@@ -4,7 +4,6 @@
  * Отдельный экран клиента.
  */
 
-import * as clientStore from '../storage/clientStore.js';
 import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import { crmApi } from '../api/index.js';
 import { getClientDashboard } from '../utils/clientSummary.js';
@@ -41,7 +40,7 @@ document.addEventListener('data-changed', () => {
 
 export async function renderClientProfile(clientId, tab = activeProfileTab) {
     const root = document.getElementById('client-profile-root');
-    const client = await crmApi.getClientById(Number(clientId));
+    const client = await getClientProfileData(Number(clientId));
     currentClientId = Number(clientId);
     const normalizedTab = normalizeProfileTab(tab);
     const shouldNormalizeHash = tab !== normalizedTab;
@@ -98,7 +97,7 @@ function bindProfileActions(root) {
     root.onchange = handleProfileChange;
 }
 
-function handleProfileClick(event) {
+async function handleProfileClick(event) {
     const tabElement = event.target.closest('[data-profile-tab]');
     const profileActionElement = event.target.closest('[data-profile-action]');
     const actionElement = event.target.closest('[data-program-action]');
@@ -136,9 +135,14 @@ function handleProfileClick(event) {
     const exerciseId = Number(actionElement.dataset.exerciseId);
 
     if (action === 'add-day') {
-        const newDay = clientStore.addTrainingDay(currentClientId);
+        const client = await getClientProfileData(currentClientId);
+        const trainingDays = getTrainingProgram(client);
+        const newDay = await crmApi.createTrainingDay(currentClientId, {
+            name: getDefaultTrainingDayName(trainingDays)
+        });
         exerciseFormState = { mode: 'add', dayId: newDay.id };
-        renderClientProfile(currentClientId);
+        activeProfileTab = 'program';
+        await renderClientProfile(currentClientId, activeProfileTab);
         return;
     }
 
@@ -147,14 +151,14 @@ function handleProfileClick(event) {
         const nextName = prompt('Название дня', currentName);
 
         if (nextName && nextName.trim()) {
-            clientStore.updateTrainingDay(currentClientId, dayId, { name: nextName });
+            await crmApi.updateTrainingDay(dayId, { name: nextName });
             renderClientProfile(currentClientId);
         }
         return;
     }
 
     if (action === 'delete-day' && confirm('Удалить тренировочный день?')) {
-        clientStore.deleteTrainingDay(currentClientId, dayId);
+        await crmApi.deleteTrainingDay(dayId);
         exerciseFormState = null;
         renderClientProfile(currentClientId);
         return;
@@ -173,7 +177,7 @@ function handleProfileClick(event) {
     }
 
     if (action === 'delete-exercise' && confirm('Удалить упражнение?')) {
-        clientStore.deleteProgramExercise(currentClientId, dayId, exerciseId);
+        await crmApi.deleteProgramExercise(exerciseId);
         exerciseFormState = null;
         renderClientProfile(currentClientId);
         return;
@@ -187,7 +191,7 @@ function handleProfileClick(event) {
 
 async function handleProfileAction(actionElement) {
     const action = actionElement.dataset.profileAction;
-    const client = await crmApi.getClientById(currentClientId);
+    const client = await getClientProfileData(currentClientId);
     const firstDay = getTrainingProgram(client)[0];
     const firstDayWithExercises = getFirstDayWithExercises(client);
 
@@ -211,7 +215,7 @@ async function handleProfileAction(actionElement) {
         activeProfileTab = 'program';
         updateProfileHash();
         if (!firstDay) {
-            const newDay = clientStore.addTrainingDay(currentClientId);
+            const newDay = await crmApi.createTrainingDay(currentClientId);
             exerciseFormState = { mode: 'add', dayId: newDay.id };
             renderClientProfile(currentClientId, activeProfileTab);
         }
@@ -220,6 +224,7 @@ async function handleProfileAction(actionElement) {
     }
 
     if (action === 'schedule-training') {
+        sessionStorage.setItem('fitcrm_pending_schedule_client_id', String(currentClientId));
         window.location.hash = '#calendar';
         return;
     }
@@ -252,7 +257,7 @@ async function handleProfileAction(actionElement) {
     }
 }
 
-function handleProgramFormSubmit(event) {
+async function handleProgramFormSubmit(event) {
     if (event.target.matches('[data-progress-form]')) {
         handleProgressFormSubmit(event);
         return;
@@ -285,9 +290,9 @@ function handleProgramFormSubmit(event) {
     }
 
     if (exerciseId) {
-        clientStore.updateProgramExercise(currentClientId, dayId, exerciseId, exerciseData);
+        await crmApi.updateProgramExercise(exerciseId, exerciseData);
     } else {
-        clientStore.addProgramExercise(currentClientId, dayId, exerciseData);
+        await crmApi.createProgramExercise(dayId, exerciseData);
     }
 
     exerciseFormState = null;
@@ -308,7 +313,7 @@ function handleProfileChange(event) {
 async function handleWorkoutLogAction(actionElement) {
     const action = actionElement.dataset.logAction;
     const entryId = Number(actionElement.dataset.entryId);
-    const client = await crmApi.getClientById(currentClientId);
+    const client = await getClientProfileData(currentClientId);
     const firstDay = getFirstDayWithExercises(client) || getTrainingProgram(client)[0];
 
     if (action === 'show-add-log') {
@@ -332,9 +337,10 @@ async function handleWorkoutLogAction(actionElement) {
     }
 
     if (action === 'delete-log' && confirm('Удалить запись тренировки?')) {
-        clientStore.deleteWorkoutLogEntry(currentClientId, entryId);
+        await crmApi.deleteWorkoutLog(entryId);
         workoutLogFormState = null;
         renderClientProfile(currentClientId);
+        document.dispatchEvent(new CustomEvent('data-changed'));
         return;
     }
 
@@ -358,7 +364,7 @@ async function handleWorkoutLogFormSubmit(event) {
     event.preventDefault();
 
     const form = event.target;
-    const client = await crmApi.getClientById(currentClientId);
+    const client = await getClientProfileData(currentClientId);
     const scheduledWorkoutId = workoutLogFormState?.scheduledWorkoutId || null;
     const formData = new FormData(form);
     const dayId = Number(formData.get('dayId'));
@@ -385,9 +391,9 @@ async function handleWorkoutLogFormSubmit(event) {
     };
 
     if (workoutLogFormState?.mode === 'edit') {
-        clientStore.updateWorkoutLogEntry(currentClientId, workoutLogFormState.entryId, entryData);
+        await crmApi.updateWorkoutLog(workoutLogFormState.entryId, entryData);
     } else {
-        clientStore.addWorkoutLogEntry(currentClientId, entryData);
+        await crmApi.createWorkoutLog(currentClientId, entryData);
 
         if (scheduledWorkoutId) {
             const result = await crmApi.completeScheduledWorkout(scheduledWorkoutId);
@@ -1349,8 +1355,29 @@ function getFirstDayWithExercises(client) {
     return getTrainingProgram(client).find(day => Array.isArray(day.exercises) && day.exercises.length > 0) || null;
 }
 
+function getDefaultTrainingDayName(trainingDays = []) {
+    const nextIndex = Array.isArray(trainingDays) ? trainingDays.length + 1 : 1;
+    return `День ${nextIndex}`;
+}
+
 function getWorkoutLog(client) {
     return Array.isArray(client?.workoutLog) ? client.workoutLog : [];
+}
+
+async function getClientProfileData(clientId) {
+    const client = await crmApi.getClientById(Number(clientId));
+
+    if (!client) {
+        return null;
+    }
+
+    const trainingProgram = await crmApi.getClientProgram(Number(client.id));
+    const workoutLog = await crmApi.getWorkoutLogs(Number(client.id));
+    return {
+        ...client,
+        trainingProgram,
+        workoutLog
+    };
 }
 
 async function getNextScheduledWorkout(clientId) {

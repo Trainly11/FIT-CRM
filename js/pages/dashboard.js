@@ -10,7 +10,6 @@
 
 import * as clientStore from '../storage/clientStore.js';
 import * as widgets from '../components/dashboardWidget.js';
-import * as reminderUtils from '../utils/reminders.js';
 import { getTodayDate } from '../utils/helpers.js';
 import { crmApi } from '../api/index.js';
 
@@ -30,9 +29,9 @@ export async function renderDashboard() {
     const todayStats = getTodayWorkoutStats(todayTrainings);
     const allClients = await crmApi.getClients();
     const clientStats = getClientStats(allClients);
-    const reminders = reminderUtils.getReminders();
+    const reminders = await crmApi.getReminders();
     const reminderStats = {
-        unread: reminderUtils.getUnreadRemindersCount(),
+        unread: reminders.filter(reminder => !reminder.isRead).length,
         high: reminders.filter(reminder => reminder.priority === 'high').length
     };
 

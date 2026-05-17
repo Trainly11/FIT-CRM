@@ -1,6 +1,6 @@
-import { getUnreadRemindersCount } from './reminders.js';
+import { crmApi } from '../api/index.js';
 
-export function updateMobileNotificationsBadge() {
+export async function updateMobileNotificationsBadge() {
     const button = document.getElementById('mobile-notifications-button');
     const badge = document.getElementById('mobile-notifications-badge');
 
@@ -8,7 +8,7 @@ export function updateMobileNotificationsBadge() {
         return;
     }
 
-    const unreadCount = getUnreadRemindersCount();
+    const unreadCount = await crmApi.getUnreadRemindersCount();
     const label = unreadCount > 0
         ? `Открыть уведомления, непрочитанных: ${unreadCount}`
         : 'Открыть уведомления';

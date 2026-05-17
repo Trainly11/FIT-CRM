@@ -15,6 +15,9 @@ model User {
   clients              Client[]
   scheduledWorkouts    ScheduledWorkout[]
   progressMeasurements ProgressMeasurement[]
+  workoutLogs          WorkoutLog[]
+  trainingDays         TrainingDay[]
+  programExercises     ProgramExercise[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -35,6 +38,8 @@ model Client {
   subscriptionEnd      DateTime?
   scheduledWorkouts    ScheduledWorkout[]
   progressMeasurements ProgressMeasurement[]
+  workoutLogs          WorkoutLog[]
+  trainingDays         TrainingDay[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -86,4 +91,65 @@ model ProgressMeasurement {
   @@index([userId, date])
   @@index([clientId])
   @@map("progress_measurements")
+}
+
+model WorkoutLog {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId        Int
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date            DateTime
+  trainingDayId   BigInt?
+  trainingDayName String?
+  notes           String?
+  exercises       Json
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([clientId])
+  @@map("workout_logs")
+}
+
+model TrainingDay {
+  id        Int               @id @default(autoincrement())
+  userId    Int
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  Int
+  client    Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  legacyId  BigInt?
+  name      String
+  notes     String?
+  order     Int               @default(0)
+  exercises ProgramExercise[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([userId, clientId])
+  @@index([clientId])
+  @@index([legacyId])
+  @@map("training_days")
+}
+
+model ProgramExercise {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainingDayId Int
+  trainingDay   TrainingDay @relation(fields: [trainingDayId], references: [id], onDelete: Cascade)
+  legacyId      BigInt?
+  name          String
+  sets          Int         @default(0)
+  reps          String?
+  weight        String?
+  notes         String?
+  order         Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([userId, trainingDayId])
+  @@index([trainingDayId])
+  @@index([legacyId])
+  @@map("program_exercises")
 }

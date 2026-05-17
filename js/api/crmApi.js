@@ -1,6 +1,5 @@
 import * as clientStore from '../storage/clientStore.js';
 import * as storage from '../storage/localStorage.js';
-import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import * as reminders from '../utils/reminders.js';
 import * as backup from '../utils/backup.js';
 import * as auth from '../utils/auth.js';
@@ -176,12 +175,136 @@ async function deleteProgressMeasurement(id) {
     return true;
 }
 
+async function getClientProgram(clientId) {
+    const program = await request(`/clients/${Number(clientId)}/program`);
+    let normalizedProgram = program.map(normalizeBackendTrainingDay);
+
+    if (normalizedProgram.length === 0) {
+        const cachedProgram = getCachedTrainingProgram(clientId);
+
+        if (cachedProgram.length > 0) {
+            normalizedProgram = await migrateCachedTrainingProgram(clientId, cachedProgram);
+        }
+    }
+
+    syncTrainingProgramCache(Number(clientId), normalizedProgram, { replace: true });
+    return normalizedProgram;
+}
+
+async function createTrainingDay(clientId, data = {}) {
+    const day = await request(`/clients/${Number(clientId)}/program/days`, {
+        method: 'POST',
+        body: toBackendTrainingDayPayload(data)
+    });
+    const normalizedDay = normalizeBackendTrainingDay(day);
+    syncTrainingProgramCache(Number(clientId), [normalizedDay]);
+    return normalizedDay;
+}
+
+async function updateTrainingDay(dayId, updates) {
+    const day = await request(`/program-days/${Number(dayId)}`, {
+        method: 'PATCH',
+        body: toBackendTrainingDayPayload(updates, { partial: true })
+    });
+    const normalizedDay = normalizeBackendTrainingDay(day);
+    syncTrainingProgramCache(normalizedDay.clientId, [normalizedDay]);
+    return normalizedDay;
+}
+
+async function deleteTrainingDay(dayId) {
+    await request(`/program-days/${Number(dayId)}`, { method: 'DELETE' });
+    removeTrainingDayFromCache(Number(dayId));
+    return true;
+}
+
+async function createProgramExercise(dayId, data = {}) {
+    const exercise = await request(`/program-days/${Number(dayId)}/exercises`, {
+        method: 'POST',
+        body: toBackendProgramExercisePayload(data)
+    });
+    const normalizedExercise = normalizeBackendProgramExercise(exercise);
+    addProgramExerciseToCache(Number(dayId), normalizedExercise);
+    return normalizedExercise;
+}
+
+async function updateProgramExercise(exerciseId, updates) {
+    const exercise = await request(`/program-exercises/${Number(exerciseId)}`, {
+        method: 'PATCH',
+        body: toBackendProgramExercisePayload(updates, { partial: true })
+    });
+    const normalizedExercise = normalizeBackendProgramExercise(exercise);
+    updateProgramExerciseInCache(Number(exerciseId), normalizedExercise);
+    return normalizedExercise;
+}
+
+async function deleteProgramExercise(exerciseId) {
+    await request(`/program-exercises/${Number(exerciseId)}`, { method: 'DELETE' });
+    removeProgramExerciseFromCache(Number(exerciseId));
+    return true;
+}
+
+async function getWorkoutLogs(clientId) {
+    const logs = await request(`/clients/${Number(clientId)}/workout-logs`);
+    let normalizedLogs = logs.map(normalizeBackendWorkoutLog);
+
+    if (normalizedLogs.length === 0) {
+        const cachedLogs = getCachedWorkoutLogs(clientId);
+
+        if (cachedLogs.length > 0) {
+            normalizedLogs = await migrateCachedWorkoutLogs(clientId, cachedLogs);
+        }
+    }
+
+    syncWorkoutLogCache(Number(clientId), normalizedLogs, { replace: true });
+    return normalizedLogs;
+}
+
+async function getWorkoutLogById(id) {
+    const log = await request(`/workout-logs/${Number(id)}`);
+    const normalizedLog = normalizeBackendWorkoutLog(log);
+    syncWorkoutLogCache(normalizedLog.clientId, [normalizedLog]);
+    return normalizedLog;
+}
+
+async function createWorkoutLog(clientId, data) {
+    const log = await request(`/clients/${Number(clientId)}/workout-logs`, {
+        method: 'POST',
+        body: toBackendWorkoutLogPayload(data)
+    });
+    const normalizedLog = normalizeBackendWorkoutLog(log);
+    syncWorkoutLogCache(Number(clientId), [normalizedLog]);
+    return normalizedLog;
+}
+
+async function updateWorkoutLog(id, updates) {
+    const log = await request(`/workout-logs/${Number(id)}`, {
+        method: 'PATCH',
+        body: toBackendWorkoutLogPayload(updates, { partial: true })
+    });
+    const normalizedLog = normalizeBackendWorkoutLog(log);
+    syncWorkoutLogCache(normalizedLog.clientId, [normalizedLog]);
+    return normalizedLog;
+}
+
+async function deleteWorkoutLog(id) {
+    const log = await getWorkoutLogById(id);
+    await request(`/workout-logs/${Number(id)}`, { method: 'DELETE' });
+    removeWorkoutLogFromCache(log.clientId, Number(id));
+    return true;
+}
+
 async function getReminders() {
-    return reminders.getReminders();
+    const [clients, scheduledWorkouts] = await Promise.all([
+        getClients(),
+        getScheduledWorkouts()
+    ]);
+
+    return reminders.getReminders({ clients, scheduledWorkouts });
 }
 
 async function getUnreadRemindersCount() {
-    return reminders.getUnreadRemindersCount();
+    const reminderList = await getReminders();
+    return reminderList.filter(reminder => !reminder.isRead).length;
 }
 
 async function markReminderAsRead(id) {
@@ -189,7 +312,8 @@ async function markReminderAsRead(id) {
 }
 
 async function markAllRemindersAsRead() {
-    return reminders.markAllRemindersAsRead();
+    const currentIds = (await getReminders()).map(reminder => reminder.id);
+    storage.saveReadReminders([...storage.getReadReminders(), ...currentIds]);
 }
 
 async function exportBackup() {
@@ -241,7 +365,11 @@ function createHeaders(token) {
 }
 
 function getApiBaseUrl() {
-    return localStorage.getItem('crm_api_base_url') || DEFAULT_API_BASE_URL;
+    const configuredUrl = localStorage.getItem('crm_api_base_url')
+        || globalThis.FIT_CRM_API_BASE_URL
+        || DEFAULT_API_BASE_URL;
+
+    return String(configuredUrl).replace(/\/+$/, '');
 }
 
 function normalizeBackendClient(client) {
@@ -475,6 +603,341 @@ function removeProgressMeasurementFromCache(measurementId) {
     storage.saveProgressMeasurements(measurements);
 }
 
+function normalizeBackendTrainingDay(day) {
+    return {
+        id: Number(day.id) || null,
+        backendId: Number(day.backendId) || null,
+        legacyId: normalizeSerializableId(day.legacyId),
+        clientId: Number(day.clientId) || null,
+        name: day.name || '',
+        notes: day.notes || '',
+        order: Number(day.order) || 0,
+        exercises: Array.isArray(day.exercises) ? day.exercises.map(normalizeBackendProgramExercise) : [],
+        createdAt: day.createdAt || new Date().toISOString(),
+        updatedAt: day.updatedAt || null
+    };
+}
+
+function normalizeBackendProgramExercise(exercise = {}) {
+    return {
+        id: Number(exercise.id) || null,
+        backendId: Number(exercise.backendId) || null,
+        trainingDayId: Number(exercise.trainingDayId) || null,
+        legacyId: normalizeSerializableId(exercise.legacyId),
+        name: exercise.name || '',
+        sets: Number(exercise.sets) || 0,
+        reps: exercise.reps || '',
+        weight: exercise.weight || '',
+        notes: exercise.notes || '',
+        order: Number(exercise.order) || 0,
+        createdAt: exercise.createdAt || new Date().toISOString(),
+        updatedAt: exercise.updatedAt || null
+    };
+}
+
+function toBackendTrainingDayPayload(data = {}, options = {}) {
+    const isPartial = Boolean(options.partial);
+    const payload = {};
+
+    assign(payload, data, 'name', isPartial);
+    assign(payload, data, 'notes', isPartial);
+
+    if (!isPartial || data.order !== undefined) {
+        payload.order = Number(data.order) || 0;
+    }
+
+    if (!isPartial || data.legacyId !== undefined) {
+        payload.legacyId = data.legacyId || null;
+    }
+
+    return payload;
+}
+
+function toBackendProgramExercisePayload(data = {}, options = {}) {
+    const isPartial = Boolean(options.partial);
+    const payload = {};
+
+    assign(payload, data, 'name', isPartial);
+    assign(payload, data, 'notes', isPartial);
+    assign(payload, data, 'reps', isPartial);
+    assign(payload, data, 'weight', isPartial);
+
+    if (!isPartial || data.sets !== undefined) {
+        payload.sets = Number(data.sets) || 0;
+    }
+
+    if (!isPartial || data.order !== undefined) {
+        payload.order = Number(data.order) || 0;
+    }
+
+    if (!isPartial || data.legacyId !== undefined) {
+        payload.legacyId = data.legacyId || null;
+    }
+
+    return payload;
+}
+
+function syncTrainingProgramCache(clientId, days, options = {}) {
+    const clients = storage.getClients();
+    const nextClients = clients.map(client => {
+        if (Number(client.id) !== Number(clientId)) {
+            return client;
+        }
+
+        const currentProgram = Array.isArray(client.trainingProgram) ? client.trainingProgram : [];
+        const nextDaysById = new Map(currentProgram.map(day => [Number(day.id), day]));
+        const targetIds = new Set(days.map(day => Number(day.id)));
+
+        days.forEach(day => {
+            const existingDay = nextDaysById.get(Number(day.id)) || {};
+            nextDaysById.set(Number(day.id), {
+                ...existingDay,
+                ...day,
+                exercises: Array.isArray(day.exercises)
+                    ? day.exercises
+                    : Array.isArray(existingDay.exercises) ? existingDay.exercises : []
+            });
+        });
+
+        const trainingProgram = [...nextDaysById.values()]
+            .filter(day => !options.replace || targetIds.has(Number(day.id)))
+            .sort(sortProgramItems);
+
+        return {
+            ...client,
+            trainingProgram
+        };
+    });
+
+    storage.saveClients(nextClients);
+}
+
+function getCachedTrainingProgram(clientId) {
+    const client = storage.getClients()
+        .find(item => Number(item.id) === Number(clientId));
+
+    return Array.isArray(client?.trainingProgram) ? client.trainingProgram : [];
+}
+
+async function migrateCachedTrainingProgram(clientId, cachedProgram) {
+    const migratedDays = [];
+
+    for (const [dayIndex, day] of cachedProgram.entries()) {
+        if (!day?.name && !Array.isArray(day?.exercises)) {
+            continue;
+        }
+
+        try {
+            const migratedDay = await createTrainingDay(clientId, {
+                name: day.name,
+                notes: day.notes,
+                legacyId: day.id,
+                order: day.order ?? dayIndex
+            });
+            const migratedExercises = [];
+            const exercises = Array.isArray(day.exercises) ? day.exercises : [];
+
+            for (const [exerciseIndex, exercise] of exercises.entries()) {
+                migratedExercises.push(await createProgramExercise(migratedDay.id, {
+                    ...exercise,
+                    legacyId: exercise.id,
+                    order: exercise.order ?? exerciseIndex
+                }));
+            }
+
+            migratedDays.push({
+                ...migratedDay,
+                exercises: migratedExercises
+            });
+        } catch {
+            // Пропускаем поврежденный legacy-день, чтобы карточка клиента продолжила открываться.
+        }
+    }
+
+    return migratedDays;
+}
+
+function removeTrainingDayFromCache(dayId) {
+    const clients = storage.getClients().map(client => ({
+        ...client,
+        trainingProgram: (Array.isArray(client.trainingProgram) ? client.trainingProgram : [])
+            .filter(day => Number(day.id) !== Number(dayId))
+    }));
+
+    storage.saveClients(clients);
+}
+
+function addProgramExerciseToCache(dayId, exercise) {
+    const clients = storage.getClients().map(client => ({
+        ...client,
+        trainingProgram: (Array.isArray(client.trainingProgram) ? client.trainingProgram : []).map(day => {
+            if (Number(day.id) !== Number(dayId)) {
+                return day;
+            }
+
+            const exercises = Array.isArray(day.exercises) ? day.exercises : [];
+            return {
+                ...day,
+                exercises: [...exercises, exercise].sort(sortProgramItems)
+            };
+        })
+    }));
+
+    storage.saveClients(clients);
+}
+
+function updateProgramExerciseInCache(exerciseId, exercise) {
+    const clients = storage.getClients().map(client => ({
+        ...client,
+        trainingProgram: (Array.isArray(client.trainingProgram) ? client.trainingProgram : []).map(day => ({
+            ...day,
+            exercises: (Array.isArray(day.exercises) ? day.exercises : []).map(item =>
+                Number(item.id) === Number(exerciseId) ? { ...item, ...exercise } : item
+            ).sort(sortProgramItems)
+        }))
+    }));
+
+    storage.saveClients(clients);
+}
+
+function removeProgramExerciseFromCache(exerciseId) {
+    const clients = storage.getClients().map(client => ({
+        ...client,
+        trainingProgram: (Array.isArray(client.trainingProgram) ? client.trainingProgram : []).map(day => ({
+            ...day,
+            exercises: (Array.isArray(day.exercises) ? day.exercises : [])
+                .filter(exercise => Number(exercise.id) !== Number(exerciseId))
+        }))
+    }));
+
+    storage.saveClients(clients);
+}
+
+function normalizeBackendWorkoutLog(log) {
+    return {
+        id: Number(log.id),
+        clientId: Number(log.clientId) || null,
+        date: toDateOnly(log.date),
+        dayId: Number(log.dayId ?? log.trainingDayId) || null,
+        dayName: log.dayName || log.trainingDayName || 'Тренировка',
+        comment: log.comment || log.notes || '',
+        exercises: Array.isArray(log.exercises) ? log.exercises.map(normalizeWorkoutLogExercise) : [],
+        createdAt: log.createdAt || new Date().toISOString(),
+        updatedAt: log.updatedAt || null
+    };
+}
+
+function normalizeWorkoutLogExercise(exercise = {}) {
+    return {
+        programExerciseId: normalizeSerializableId(exercise.programExerciseId),
+        name: exercise.name || '',
+        actualSets: exercise.actualSets ?? '',
+        actualReps: exercise.actualReps ?? '',
+        actualWeight: exercise.actualWeight ?? '',
+        comment: exercise.comment ?? ''
+    };
+}
+
+function toBackendWorkoutLogPayload(data = {}, options = {}) {
+    const isPartial = Boolean(options.partial);
+    const payload = {};
+
+    assign(payload, data, 'date', isPartial);
+
+    if (!isPartial || data.dayId !== undefined) {
+        payload.dayId = data.dayId || null;
+    }
+
+    if (!isPartial || data.dayName !== undefined) {
+        payload.dayName = data.dayName || '';
+    }
+
+    if (!isPartial || data.comment !== undefined) {
+        payload.comment = data.comment || '';
+    }
+
+    if (!isPartial || data.exercises !== undefined) {
+        payload.exercises = Array.isArray(data.exercises)
+            ? data.exercises.map(normalizeWorkoutLogExercise)
+            : [];
+    }
+
+    return payload;
+}
+
+function syncWorkoutLogCache(clientId, logs, options = {}) {
+    const clients = storage.getClients();
+    const nextClients = clients.map(client => {
+        if (Number(client.id) !== Number(clientId)) {
+            return client;
+        }
+
+        const currentLogs = Array.isArray(client.workoutLog) ? client.workoutLog : [];
+        const nextLogsById = new Map(currentLogs.map(log => [Number(log.id), log]));
+        const targetIds = new Set(logs.map(log => Number(log.id)));
+
+        logs.forEach(log => {
+            const existingLog = nextLogsById.get(Number(log.id)) || {};
+            nextLogsById.set(Number(log.id), {
+                ...existingLog,
+                ...log
+            });
+        });
+
+        const workoutLog = [...nextLogsById.values()]
+            .filter(log => !options.replace || targetIds.has(Number(log.id)))
+            .sort(sortWorkoutLogs);
+
+        return {
+            ...client,
+            workoutLog
+        };
+    });
+
+    storage.saveClients(nextClients);
+}
+
+function getCachedWorkoutLogs(clientId) {
+    const client = storage.getClients()
+        .find(item => Number(item.id) === Number(clientId));
+
+    return Array.isArray(client?.workoutLog) ? client.workoutLog : [];
+}
+
+async function migrateCachedWorkoutLogs(clientId, cachedLogs) {
+    const migratedLogs = [];
+
+    for (const log of cachedLogs) {
+        if (!log?.date) {
+            continue;
+        }
+
+        try {
+            migratedLogs.push(await createWorkoutLog(clientId, log));
+        } catch {
+            // Пропускаем поврежденную legacy-запись, чтобы карточка клиента продолжила открываться.
+        }
+    }
+
+    return migratedLogs;
+}
+
+function removeWorkoutLogFromCache(clientId, logId) {
+    const clients = storage.getClients().map(client => {
+        if (Number(client.id) !== Number(clientId)) {
+            return client;
+        }
+
+        return {
+            ...client,
+            workoutLog: (Array.isArray(client.workoutLog) ? client.workoutLog : [])
+                .filter(log => Number(log.id) !== Number(logId))
+        };
+    });
+
+    storage.saveClients(clients);
+}
+
 function normalizeNullableNumber(value) {
     if (value === '' || value === null || value === undefined) {
         return null;
@@ -484,7 +947,36 @@ function normalizeNullableNumber(value) {
     return Number.isFinite(normalized) ? normalized : null;
 }
 
+function normalizeSerializableId(value) {
+    if (value === null || value === undefined || value === '') {
+        return null;
+    }
+
+    const normalized = Number(value);
+    return Number.isSafeInteger(normalized) ? normalized : String(value);
+}
+
 function sortProgressMeasurements(first, second) {
+    const dateCompare = String(second.date).localeCompare(String(first.date));
+
+    if (dateCompare !== 0) {
+        return dateCompare;
+    }
+
+    return new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime();
+}
+
+function sortProgramItems(first, second) {
+    const orderCompare = (Number(first.order) || 0) - (Number(second.order) || 0);
+
+    if (orderCompare !== 0) {
+        return orderCompare;
+    }
+
+    return new Date(first.createdAt || 0).getTime() - new Date(second.createdAt || 0).getTime();
+}
+
+function sortWorkoutLogs(first, second) {
     const dateCompare = String(second.date).localeCompare(String(first.date));
 
     if (dateCompare !== 0) {
@@ -544,6 +1036,18 @@ export const crmApi = {
     createProgressMeasurement,
     updateProgressMeasurement,
     deleteProgressMeasurement,
+    getClientProgram,
+    createTrainingDay,
+    updateTrainingDay,
+    deleteTrainingDay,
+    createProgramExercise,
+    updateProgramExercise,
+    deleteProgramExercise,
+    getWorkoutLogs,
+    getWorkoutLogById,
+    createWorkoutLog,
+    updateWorkoutLog,
+    deleteWorkoutLog,
     getReminders,
     getUnreadRemindersCount,
     markReminderAsRead,

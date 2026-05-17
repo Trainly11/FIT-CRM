@@ -20,4 +20,14 @@ export function validateEnv() {
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   }
+
+  if (env.nodeEnv === 'production') {
+    if (env.jwtSecret === 'dev-secret-change-later') {
+      throw new Error('JWT_SECRET must be changed for production');
+    }
+
+    if (!env.corsOrigin || env.corsOrigin === '*') {
+      throw new Error('CORS_ORIGIN must be set to the frontend production domain in production');
+    }
+  }
 }

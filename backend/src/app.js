@@ -5,12 +5,14 @@ import { errorMiddleware, notFoundMiddleware } from './middleware/errorMiddlewar
 import authRoutes from './routes/authRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
+import programRoutes from './routes/programRoutes.js';
 import scheduledWorkoutRoutes from './routes/scheduledWorkoutRoutes.js';
+import workoutLogRoutes from './routes/workoutLogRoutes.js';
 
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: env.corsOrigin }));
+  app.use(cors(createCorsOptions()));
   app.use(express.json());
 
   app.get('/health', (req, res) => {
@@ -23,10 +25,38 @@ export function createApp() {
   app.use('/auth', authRoutes);
   app.use('/clients', clientRoutes);
   app.use('/progress', progressRoutes);
+  app.use('/', programRoutes);
   app.use('/scheduled-workouts', scheduledWorkoutRoutes);
+  app.use('/workout-logs', workoutLogRoutes);
 
   app.use(notFoundMiddleware);
   app.use(errorMiddleware);
 
   return app;
+}
+
+function createCorsOptions() {
+  const allowedOrigins = parseAllowedOrigins(env.corsOrigin);
+
+  if (allowedOrigins.includes('*')) {
+    return { origin: '*' };
+  }
+
+  return {
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, false);
+    }
+  };
+}
+
+function parseAllowedOrigins(value) {
+  return String(value || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
 }

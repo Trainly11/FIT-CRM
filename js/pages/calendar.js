@@ -15,6 +15,7 @@ import { addDaysToDateString, getTodayDate } from '../utils/helpers.js';
 
 let isInitialized = false;
 let formState = null;
+const PENDING_SCHEDULE_CLIENT_KEY = 'fitcrm_pending_schedule_client_id';
 
 export function renderCalendar() {
     const formRoot = document.getElementById('calendar-form-root');
@@ -36,6 +37,12 @@ export function renderCalendar() {
         formRoot.addEventListener('change', handleFormChange);
         listRoot.addEventListener('click', handleScheduleClick);
         isInitialized = true;
+    }
+
+    const pendingClientId = consumePendingScheduleClientId();
+
+    if (pendingClientId) {
+        formState = { mode: 'add', clientId: pendingClientId };
     }
 
     updateCalendar();
@@ -191,7 +198,7 @@ async function handleScheduleClick(event) {
 }
 
 async function createScheduleForm() {
-    const clients = await crmApi.getClients();
+    const clients = await hydrateClientsWithPrograms(await crmApi.getClients());
 
     if (clients.length === 0) {
         return `
@@ -346,7 +353,14 @@ function getClientTrainingDays(client) {
         return [];
     }
 
-    return client.trainingProgram.filter(day => Array.isArray(day.exercises) && day.exercises.length > 0);
+    return client.trainingProgram;
+}
+
+async function hydrateClientsWithPrograms(clients) {
+    return Promise.all(clients.map(async client => ({
+        ...client,
+        trainingProgram: await crmApi.getClientProgram(client.id)
+    })));
 }
 
 function showFormError(message) {
@@ -375,6 +389,12 @@ function setFormSubmitting(form, isSubmitting) {
             delete element.dataset.wasDisabled;
         }
     });
+}
+
+function consumePendingScheduleClientId() {
+    const clientId = Number(sessionStorage.getItem(PENDING_SCHEDULE_CLIENT_KEY));
+    sessionStorage.removeItem(PENDING_SCHEDULE_CLIENT_KEY);
+    return clientId || null;
 }
 
 function scrollToCalendarForm() {

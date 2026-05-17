@@ -1,6 +1,6 @@
 # FIT-CRM
 
-FIT-CRM — CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS. Авторизация, клиенты, расписание тренировок и замеры прогресса уже подключены к backend API, остальные MVP-данные пока остаются в `localStorage`.
+FIT-CRM — CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS. Авторизация, клиенты, расписание тренировок, программы тренировок, замеры прогресса и журнал тренировок уже подключены к backend API, остальные MVP-данные пока остаются в `localStorage`.
 
 ## Возможности
 
@@ -33,8 +33,9 @@ FIT-CRM — CRM для русскоязычного фитнес-тренера.
 - CSS3
 - Vanilla JavaScript, ES modules
 - `localStorage`
+- Node.js / Express / Prisma / SQLite для локального backend
 
-Backend, React, Firebase и Supabase пока не используются.
+React, Firebase и Supabase не используются.
 
 ## Запуск
 
@@ -70,8 +71,10 @@ open-crm.cmd
 
 - клиенты загружаются и сохраняются через backend endpoints `/clients`;
 - расписание тренировок загружается и сохраняется через backend endpoints `/scheduled-workouts`;
+- программы тренировок загружаются и сохраняются через backend endpoints `/clients/:clientId/program`, `/program-days/:id` и `/program-exercises/:id`;
 - замеры прогресса загружаются и сохраняются через backend endpoints `/clients/:clientId/progress` и `/progress/:id`;
-- `crm_clients` остаётся локальным compatibility-cache для вложенных данных карточки клиента, пока программа и журнал не вынесены в отдельные backend-сущности.
+- журнал тренировок загружается и сохраняется через backend endpoints `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
+- `crm_clients` остаётся локальным compatibility-cache для карточки клиента, программы и журнала.
 - локальные MVP-ключи изолируются по текущему пользователю, например `crm_progress_measurements_<userId>`, чтобы данные разных аккаунтов не смешивались.
 
 - `crm_clients`
@@ -166,7 +169,7 @@ open-crm.cmd
 
 ## Журнал тренировок
 
-Журнал хранится внутри клиента в поле `workoutLog`:
+Журнал хранится в backend-сущности `workoutLogs`; frontend держит локальный compatibility-cache в поле клиента `workoutLog`, чтобы старые helper-функции карточки продолжали работать без изменения UI:
 
 ```js
 [
@@ -193,7 +196,7 @@ open-crm.cmd
 
 ## Текущие ограничения
 
-- Backend подключён для авторизации, клиентов и расписания тренировок, остальные сущности пока остаются локальными.
+- Backend подключён для авторизации, клиентов, расписания тренировок, программ тренировок, замеров прогресса и журнала тренировок.
 - Нет полноценной синхронизации всех данных между устройствами.
 - Разделы «Оплаты», «Статистика», «Настройки» пока частично являются заглушками.
 - В разделе «Абонементы» пока нет отдельной оплаты, истории платежей и сложной финансовой логики.
@@ -216,9 +219,11 @@ data/
 
 Основные сущности разделены по ключам `localStorage` и связаны через стабильные `id`.
 
-- `clients` (`crm_clients`) — клиенты CRM. У клиента есть `id`, данные абонемента, `trainingProgram` и `workoutLog`. Записи журнала внутри `workoutLog` имеют собственный `id`, `clientId`, дату тренировки, тренировочный день и список фактических результатов по упражнениям.
+- `clients` (`crm_clients`) — клиенты CRM. У клиента есть `id` и данные абонемента.
+- `trainingPrograms` — тренировочные дни и упражнения хранятся в backend. Для совместимости со старыми `Date.now()` id используется `legacyId`, чтобы связи `trainingDayId` и `programExerciseId` в расписании и журнале не ломались.
 - `scheduledWorkouts` — расписание тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
 - `progressMeasurements` — замеры прогресса клиента хранятся в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
+- `workoutLogs` — журнал тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, тренировочный день, общий комментарий и список фактических результатов по упражнениям.
 - `crm_read_reminders` — список прочитанных уведомлений. Уведомления генерируются динамически, поэтому хранится только массив id прочитанных уведомлений.
 - `settings` (`crm_settings`) — настройки приложения. Сейчас используются `theme` и `language`, значения по умолчанию: `{ theme: 'dark', language: 'ru' }`.
 
@@ -238,17 +243,19 @@ data/
 
 - клиенты — через backend `/clients`;
 - расписание тренировок — через backend `/scheduled-workouts`;
+- программы тренировок — через backend `/clients/:clientId/program`, `/program-days/:id` и `/program-exercises/:id`;
 - замеры прогресса — через backend `/clients/:clientId/progress` и `/progress/:id`;
+- журнал тренировок — через backend `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
 - уведомления;
 - резервные копии.
 
-Методы `crmApi` сделаны асинхронными, чтобы постепенно заменять внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. После клиентов, расписания и прогресса следующие сущности можно переводить по одной.
+Методы `crmApi` сделаны асинхронными, чтобы постепенно заменять внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. Следующие сущности можно переводить по одной.
 
 ## План backend API
 
 Будущая backend-архитектура описана в [docs/backend-api-plan.md](docs/backend-api-plan.md).
 
-Документ фиксирует целевую схему REST API, основные сущности, ownership-логику, JWT-авторизацию, PostgreSQL-модель и план миграции с `localStorage` через `crmApi.js`. Начальная backend-основа находится в `backend/`; к frontend уже подключены авторизация, клиенты, расписание и прогресс.
+Документ фиксирует целевую схему REST API, основные сущности, ownership-логику, JWT-авторизацию, PostgreSQL-модель и план миграции с `localStorage` через `crmApi.js`. Начальная backend-основа находится в `backend/`; к frontend уже подключены авторизация, клиенты, расписание, программы, прогресс и журнал тренировок.
 
 ## Запуск frontend + backend
 
@@ -267,10 +274,22 @@ data/
 - `POST /scheduled-workouts`
 - `PATCH /scheduled-workouts/:id`
 - `DELETE /scheduled-workouts/:id`
+- `GET /clients/:clientId/program`
+- `POST /clients/:clientId/program/days`
+- `PATCH /program-days/:id`
+- `DELETE /program-days/:id`
+- `POST /program-days/:dayId/exercises`
+- `PATCH /program-exercises/:id`
+- `DELETE /program-exercises/:id`
 - `GET /clients/:clientId/progress`
 - `POST /clients/:clientId/progress`
 - `PATCH /progress/:id`
 - `DELETE /progress/:id`
+- `GET /clients/:clientId/workout-logs`
+- `POST /clients/:clientId/workout-logs`
+- `GET /workout-logs/:id`
+- `PATCH /workout-logs/:id`
+- `DELETE /workout-logs/:id`
 
 JWT сохраняется в `localStorage` под ключом `crm_auth_token`, текущий пользователь — в `crm_current_user`.
 
@@ -285,10 +304,58 @@ npm run prisma:migrate
 npm run dev
 ```
 
-По умолчанию frontend отправляет auth-запросы на `http://localhost:4000`. Если backend запущен на другом адресе, можно задать адрес в браузере:
+По умолчанию frontend отправляет API-запросы на `http://localhost:4000`. Если backend запущен на другом адресе, можно задать адрес в браузере:
 
 ```js
 localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание и прогресс хранятся в backend SQLite. Уведомления, backup, настройки, программы и журнал тренировок пока продолжают работать через `localStorage`.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс и журнал тренировок хранятся в backend SQLite. Уведомления, backup и настройки пока продолжают работать через `localStorage`.
+
+## Production / Deploy preparation
+
+Подробная пошаговая инструкция тестового деплоя находится в [docs/deploy-plan.md](docs/deploy-plan.md).
+
+Frontend остаётся статическим HTML/CSS/Vanilla JS приложением. Его можно разместить на обычном статическом хостинге, например REG.RU, если хостинг отдаёт файлы проекта как статический сайт.
+
+Backend должен запускаться на Node.js-хостинге: VPS, Render, Railway или другом сервисе с поддержкой Node.js. Frontend и backend могут находиться на разных доменах.
+
+Backend локально:
+
+```bash
+cd backend
+npm install
+copy .env.example .env
+npm run prisma:generate
+npm run prisma:migrate
+npm run dev
+```
+
+Backend в production:
+
+```bash
+cd backend
+npm install
+npm run prisma:generate
+npm run prisma:deploy
+npm start
+```
+
+Для локальной разработки `npm run prisma:migrate` запускает `prisma migrate dev`. Для production используется `npm run prisma:deploy`, который применяет готовые миграции без dev-режима.
+
+Production env:
+
+- `DATABASE_URL` — для локальной разработки можно SQLite `file:./dev.db`; для production лучше PostgreSQL.
+- `JWT_SECRET` — длинный секретный ключ, не `dev-secret-change-later`.
+- `PORT` — порт backend.
+- `CORS_ORIGIN` — домен frontend, например `https://dianastudiofit.online`; несколько доменов можно указать через запятую.
+
+По умолчанию frontend обращается к `http://localhost:4000`. Для production backend URL можно задать в браузере:
+
+```js
+localStorage.setItem('crm_api_base_url', 'https://api.dianastudiofit.online')
+```
+
+После этого frontend будет отправлять auth, clients, scheduledWorkouts, programs, progress и workoutLogs на production backend. `crm_api_base_url` можно удалить, чтобы вернуться к локальному `http://localhost:4000`.
+
+Файлы `.env`, `backend/.env`, `backend/prisma/dev.db`, `backend/prisma/dev.db-journal`, `node_modules/` и `backend/node_modules/` не должны попадать в Git.

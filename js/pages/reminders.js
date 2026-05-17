@@ -1,9 +1,4 @@
-import {
-    getReminders,
-    getUnreadRemindersCount,
-    markAllRemindersAsRead,
-    markReminderAsRead
-} from '../utils/reminders.js';
+import { crmApi } from '../api/index.js';
 
 const FILTERS = {
     unread: 'Непрочитанные',
@@ -26,15 +21,15 @@ export function renderReminders() {
     updateReminders();
 }
 
-export function updateReminders() {
+export async function updateReminders() {
     const root = getRemindersRoot();
 
     if (!root) {
         return;
     }
 
-    const reminders = getReminders();
-    const unreadCount = getUnreadRemindersCount();
+    const reminders = await crmApi.getReminders();
+    const unreadCount = reminders.filter(reminder => !reminder.isRead).length;
     const filteredReminders = filterReminders(reminders);
     const filterCounts = getFilterCounts(reminders);
 
@@ -72,7 +67,7 @@ function attachRemindersEvents(root) {
         return;
     }
 
-    root.addEventListener('click', (event) => {
+    root.addEventListener('click', async (event) => {
         const filterButton = event.target.closest('[data-reminders-filter]');
         const markAllButton = event.target.closest('[data-reminders-read-all]');
         const markReadButton = event.target.closest('[data-reminder-read]');
@@ -85,14 +80,14 @@ function attachRemindersEvents(root) {
         }
 
         if (markAllButton) {
-            markAllRemindersAsRead();
+            await crmApi.markAllRemindersAsRead();
             dispatchRemindersChanged();
             updateReminders();
             return;
         }
 
         if (markReadButton) {
-            markReminderAsRead(markReadButton.dataset.reminderRead);
+            await crmApi.markReminderAsRead(markReadButton.dataset.reminderRead);
             dispatchRemindersChanged();
             updateReminders();
             return;

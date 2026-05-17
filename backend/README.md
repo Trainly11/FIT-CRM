@@ -2,7 +2,7 @@
 
 Начальная серверная основа для будущей SaaS-версии FIT-CRM.
 
-Backend подключён к frontend для авторизации, клиентов, расписания тренировок и замеров прогресса. Остальные MVP-данные пока продолжают работать через `localStorage`.
+Backend подключён к frontend для авторизации, клиентов, расписания тренировок, программ тренировок, журнала тренировок и замеров прогресса. Уведомления, настройки и backup пока продолжают работать через `localStorage`.
 
 ## Стек
 
@@ -48,6 +48,45 @@ JWT_SECRET="dev-secret-change-later"
 JWT_EXPIRES_IN="7d"
 CORS_ORIGIN="*"
 ```
+
+## Production / Deploy preparation
+
+Для локальной разработки backend можно запускать на SQLite: `DATABASE_URL="file:./dev.db"`. Отдельная установка PostgreSQL для локального старта не нужна.
+
+Для production рекомендуется PostgreSQL. В этом случае `DATABASE_URL` должен быть production connection string, а `datasource provider` в Prisma при переходе на production-схему можно заменить на `postgresql`.
+
+Обязательные production-переменные:
+
+```env
+NODE_ENV=production
+PORT=4000
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
+JWT_SECRET="long-random-production-secret"
+JWT_EXPIRES_IN="7d"
+CORS_ORIGIN="https://dianastudiofit.online,https://www.dianastudiofit.online"
+```
+
+`JWT_SECRET` в production должен быть длинным и секретным. Значение `dev-secret-change-later` разрешено только для локальной разработки.
+
+`CORS_ORIGIN` в production должен указывать домен frontend, а не `*`. Можно указать несколько доменов через запятую. Запросы без `Origin`, например health check хостинга, разрешаются.
+
+Локальный запуск:
+
+```bash
+npm run dev
+```
+
+Production-запуск:
+
+```bash
+npm run prisma:generate
+npm run prisma:deploy
+npm start
+```
+
+`npm run prisma:migrate` использует `prisma migrate dev` и нужен для локальной разработки. `npm run prisma:deploy` применяет уже созданные миграции в production.
+
+`npm start` запускает сервер через `node src/server.js` без `nodemon`. Endpoint `GET /health` подходит для health check на хостинге.
 
 ## Prisma
 
@@ -204,10 +243,79 @@ DELETE /progress/:id
 }
 ```
 
+## Workout logs endpoints
+
+Все endpoints требуют JWT и работают только с записями журнала текущего пользователя.
+
+```http
+GET /clients/:clientId/workout-logs
+POST /clients/:clientId/workout-logs
+GET /workout-logs/:id
+PATCH /workout-logs/:id
+DELETE /workout-logs/:id
+```
+
+Пример создания записи журнала:
+
+```json
+{
+  "date": "2026-06-15",
+  "dayId": 101,
+  "dayName": "День A",
+  "comment": "Хорошая тренировка",
+  "exercises": [
+    {
+      "programExerciseId": 1001,
+      "name": "Жим ногами",
+      "actualSets": "4",
+      "actualReps": "12, 12, 10, 8",
+      "actualWeight": "80",
+      "comment": ""
+    }
+  ]
+}
+```
+
+## Training program endpoints
+
+Все endpoints требуют JWT и работают только с программами текущего пользователя.
+
+```http
+GET /clients/:clientId/program
+POST /clients/:clientId/program/days
+PATCH /program-days/:id
+DELETE /program-days/:id
+POST /program-days/:dayId/exercises
+PATCH /program-exercises/:id
+DELETE /program-exercises/:id
+```
+
+Пример создания тренировочного дня:
+
+```json
+{
+  "name": "День A",
+  "legacyId": 1779004676067
+}
+```
+
+Пример создания упражнения:
+
+```json
+{
+  "name": "Присед",
+  "sets": 4,
+  "notes": "Контроль техники",
+  "legacyId": 1779004676001
+}
+```
+
 ## Ownership
 
 Scheduled workouts также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
 Progress measurements также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
+Workout logs также связаны с `userId`; backend проверяет, что `clientId` и запись журнала принадлежат текущему пользователю.
+Training programs также связаны с `userId`; backend проверяет, что клиент, день и упражнение принадлежат текущему пользователю.
 
 - Каждый клиент связан с `userId`.
 - `GET /clients` возвращает только клиентов текущего пользователя.
@@ -218,7 +326,7 @@ Progress measurements также связаны с `userId`; backend прове�
 
 - Express app.
 - `GET /health`.
-- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`.
+- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`.
 - JWT auth middleware.
 - `POST /auth/register`.
 - `POST /auth/login`.
@@ -226,10 +334,10 @@ Progress measurements также связаны с `userId`; backend прове�
 - CRUD clients с ownership через `userId`.
 - CRUD scheduled workouts с ownership через `userId`.
 - CRUD progress measurements с ownership через `userId`.
+- CRUD workout logs с ownership через `userId`.
+- CRUD training programs с ownership через `userId`.
 
 ## Что пока не подключено
 
 - Полная frontend-интеграция данных.
-- Workout logs API.
-- Training program API.
 - Backup API.

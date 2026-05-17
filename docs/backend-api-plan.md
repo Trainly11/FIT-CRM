@@ -1,6 +1,6 @@
 # План будущего backend API для FIT-CRM
 
-Документ описывает целевую backend-архитектуру FIT-CRM. Это план для будущего этапа: сервер сейчас не реализуется, текущий frontend продолжает работать через `localStorage`.
+Документ описывает целевую backend-архитектуру FIT-CRM и текущее направление миграции с `localStorage` на API. Начальный Express/Prisma backend уже создан; frontend постепенно переводится на `crmApi.js`.
 
 ## 1. Общая архитектура
 
@@ -10,8 +10,8 @@
 - HTML/CSS/ES Modules.
 - Hash routing остаётся на стороне клиента.
 - `crmApi.js` становится единой точкой доступа к данным.
-- На текущем этапе `crmApi.js` работает поверх storage-модулей и `localStorage`.
-- На backend-этапе внутреннюю реализацию `crmApi.js` можно заменить на `fetch`.
+- На текущем этапе `crmApi.js` гибридный: backend используется для auth, clients, scheduledWorkouts, training programs, workoutLogs и progressMeasurements.
+- Остальные локальные MVP-данные можно переводить на backend по одной сущности без переписывания UI.
 
 ### Backend
 
@@ -318,6 +318,7 @@ Response аналогичен регистрации.
 
 - `GET /clients/:clientId/workout-logs` — журнал клиента.
 - `POST /clients/:clientId/workout-logs` — создать запись журнала.
+- `GET /workout-logs/:id` — получить запись журнала.
 - `PATCH /workout-logs/:id` — обновить запись журнала.
 - `DELETE /workout-logs/:id` — удалить запись.
 
@@ -456,4 +457,3 @@ Backend должен уметь после успешного создания �
 - Замена `localStorage`.
 - Переписывание страниц.
 - Изменение текущей бизнес-логики frontend.
-

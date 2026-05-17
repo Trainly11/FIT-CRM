@@ -205,7 +205,7 @@ async function createTodayTrainingsList() {
 }
 
 async function createTodayTrainingForm() {
-    const clients = await crmApi.getClients();
+    const clients = await hydrateClientsWithPrograms(await crmApi.getClients());
 
     if (clients.length === 0) {
         return `
@@ -307,7 +307,14 @@ function getClientTrainingDays(client) {
         return [];
     }
 
-    return client.trainingProgram.filter(day => Array.isArray(day.exercises) && day.exercises.length > 0);
+    return client.trainingProgram;
+}
+
+async function hydrateClientsWithPrograms(clients) {
+    return Promise.all(clients.map(async client => ({
+        ...client,
+        trainingProgram: await crmApi.getClientProgram(client.id)
+    })));
 }
 
 function showTodayTrainingFormError(message) {
