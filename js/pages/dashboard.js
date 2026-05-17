@@ -8,21 +8,28 @@
  * - renderDashboard()
  */
 
-import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import * as clientStore from '../storage/clientStore.js';
 import * as widgets from '../components/dashboardWidget.js';
 import * as reminderUtils from '../utils/reminders.js';
 import { getTodayDate } from '../utils/helpers.js';
+import { crmApi } from '../api/index.js';
 
 // Отрендерить Dashboard страницу
-export function renderDashboard() {
+export async function renderDashboard() {
     const dashboardContainer = document.getElementById('dashboard-widgets');
+
+    if (!dashboardContainer) {
+        return;
+    }
     
     // Получить данные
-    const todayTrainings = scheduledWorkoutStore.getScheduledWorkoutsForDate(getTodayDate());
+    const today = getTodayDate();
+    const todayTrainings = (await crmApi.getScheduledWorkouts())
+        .filter(workout => workout.date === today)
+        .sort((first, second) => String(first.time).localeCompare(String(second.time)));
     const todayStats = getTodayWorkoutStats(todayTrainings);
-    const allClients = clientStore.getAllClients();
-    const clientStats = clientStore.getClientStats();
+    const allClients = await crmApi.getClients();
+    const clientStats = getClientStats(allClients);
     const reminders = reminderUtils.getReminders();
     const reminderStats = {
         unread: reminderUtils.getUnreadRemindersCount(),
@@ -89,5 +96,18 @@ function getTodayWorkoutStats(workouts) {
         total: workouts.length,
         completed,
         remaining: workouts.length - completed
+    };
+}
+
+function getClientStats(clients) {
+    const statuses = clients.map(client => clientStore.getClientSubscriptionStatus(client).status);
+    const ended = statuses.filter(status => status === 'expired').length;
+
+    return {
+        total: clients.length,
+        active: statuses.filter(status => status === 'active').length,
+        endingSoon: statuses.filter(status => status === 'ending').length,
+        ended,
+        inactive: ended
     };
 }

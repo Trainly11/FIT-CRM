@@ -167,15 +167,15 @@ async function handleScheduleClick(event) {
         }
 
         if (action === 'cancel') {
-            setScheduledWorkoutStatus(workoutId, 'cancelled');
+            await setScheduledWorkoutStatus(workoutId, 'cancelled');
         }
 
         if (action === 'missed') {
-            setScheduledWorkoutStatus(workoutId, 'missed');
+            await setScheduledWorkoutStatus(workoutId, 'missed');
         }
 
         if (action === 'restore') {
-            setScheduledWorkoutStatus(workoutId, 'scheduled');
+            await setScheduledWorkoutStatus(workoutId, 'scheduled');
         }
 
         if (action === 'delete') {

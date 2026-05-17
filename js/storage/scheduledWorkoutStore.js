@@ -135,14 +135,19 @@ export function setPendingScheduledWorkoutId(workoutId) {
 }
 
 export function consumePendingScheduledWorkout() {
-    const workoutId = Number(sessionStorage.getItem(PENDING_SCHEDULED_WORKOUT_KEY));
-    sessionStorage.removeItem(PENDING_SCHEDULED_WORKOUT_KEY);
+    const workoutId = consumePendingScheduledWorkoutId();
 
     if (!workoutId) {
         return null;
     }
 
     return getScheduledWorkoutById(workoutId);
+}
+
+export function consumePendingScheduledWorkoutId() {
+    const workoutId = Number(sessionStorage.getItem(PENDING_SCHEDULED_WORKOUT_KEY));
+    sessionStorage.removeItem(PENDING_SCHEDULED_WORKOUT_KEY);
+    return workoutId || null;
 }
 
 export function getStatusMeta(status) {

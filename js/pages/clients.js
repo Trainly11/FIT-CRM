@@ -16,6 +16,16 @@ let currentFilter = 'all';
 let currentSearch = '';
 let isClientsPageInitialized = false;
 
+document.addEventListener('crm-state-reset', () => {
+    currentFilter = 'all';
+    currentSearch = '';
+    const searchInput = document.getElementById('search-clients-input');
+
+    if (searchInput) {
+        searchInput.value = '';
+    }
+});
+
 // Отрендерить страницу Clients
 export function renderClients() {
     const page = document.getElementById('clients-page');

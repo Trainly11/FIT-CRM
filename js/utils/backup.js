@@ -1,4 +1,5 @@
 import { getTodayDate } from './helpers.js';
+import { getScopedStorageKey } from '../storage/localStorage.js';
 
 export const ALLOWED_BACKUP_KEYS = [
     'crm_clients',
@@ -22,10 +23,9 @@ const DEFAULT_BACKUP_VALUES = {
 
 export function getBackupData() {
     const data = {};
-    const keys = getCrmLocalStorageKeys();
 
-    keys.forEach(key => {
-        const rawValue = localStorage.getItem(key);
+    ALLOWED_BACKUP_KEYS.forEach(key => {
+        const rawValue = localStorage.getItem(getScopedStorageKey(key));
         data[key] = parseStoredValue(rawValue, key);
     });
 
@@ -69,24 +69,10 @@ export function restoreBackupData(backup) {
             ? backup.data[key]
             : getDefaultBackupValue(key);
 
-        localStorage.setItem(key, JSON.stringify(normalizeBackupValue(key, value)));
+        localStorage.setItem(getScopedStorageKey(key), JSON.stringify(normalizeBackupValue(key, value)));
     });
 
     return true;
-}
-
-function getCrmLocalStorageKeys() {
-    const keys = new Set(ALLOWED_BACKUP_KEYS);
-
-    for (let index = 0; index < localStorage.length; index += 1) {
-        const key = localStorage.key(index);
-
-        if (key?.startsWith('crm_')) {
-            keys.add(key);
-        }
-    }
-
-    return [...keys];
 }
 
 function parseStoredValue(rawValue, key) {

@@ -1,6 +1,6 @@
 # FIT-CRM
 
-FIT-CRM — локальная CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS и хранит данные в `localStorage`.
+FIT-CRM — CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS. Авторизация, клиенты, расписание тренировок и замеры прогресса уже подключены к backend API, остальные MVP-данные пока остаются в `localStorage`.
 
 ## Возможности
 
@@ -66,14 +66,20 @@ open-crm.cmd
 
 ## Хранение данных
 
-Данные сохраняются в `localStorage` браузера:
+Данные MVP пока распределены между backend и `localStorage`:
+
+- клиенты загружаются и сохраняются через backend endpoints `/clients`;
+- расписание тренировок загружается и сохраняется через backend endpoints `/scheduled-workouts`;
+- замеры прогресса загружаются и сохраняются через backend endpoints `/clients/:clientId/progress` и `/progress/:id`;
+- `crm_clients` остаётся локальным compatibility-cache для вложенных данных карточки клиента, пока программа и журнал не вынесены в отдельные backend-сущности.
+- локальные MVP-ключи изолируются по текущему пользователю, например `crm_progress_measurements_<userId>`, чтобы данные разных аккаунтов не смешивались.
 
 - `crm_clients`
 - `crm_trainings`
-- `crm_scheduled_workouts`
+- `crm_scheduled_workouts` — локальный compatibility-cache для расписания и старых MVP-данных; основной источник для расписания теперь backend.
 - `crm_settings`
 - `crm_read_reminders`
-- `crm_progress_measurements`
+- `crm_progress_measurements` — локальный compatibility-cache; основной источник для замеров прогресса теперь backend.
 
 Настройки по умолчанию: `{ theme: 'dark', language: 'ru' }`.
 
@@ -94,9 +100,7 @@ open-crm.cmd
 
 ## Прогресс клиента
 
-Вкладка `#client-<id>?tab=progress` хранит замеры клиента в отдельной сущности `progressMeasurements`.
-
-Ключ `localStorage`: `crm_progress_measurements`.
+Вкладка `#client-<id>?tab=progress` хранит замеры клиента в backend-сущности `progressMeasurements`.
 
 Структура записи:
 
@@ -189,11 +193,11 @@ open-crm.cmd
 
 ## Текущие ограничения
 
-- Нет backend и синхронизации между устройствами.
-- Нет авторизации.
+- Backend подключён для авторизации, клиентов и расписания тренировок, остальные сущности пока остаются локальными.
+- Нет полноценной синхронизации всех данных между устройствами.
 - Разделы «Оплаты», «Статистика», «Настройки» пока частично являются заглушками.
 - В разделе «Абонементы» пока нет отдельной оплаты, истории платежей и сложной финансовой логики.
-- Данные предназначены для локального MVP и тестирования в одном браузере.
+- Часть данных всё ещё предназначена для локального MVP и тестирования в одном браузере.
 
 ## Структура
 
@@ -213,8 +217,8 @@ data/
 Основные сущности разделены по ключам `localStorage` и связаны через стабильные `id`.
 
 - `clients` (`crm_clients`) — клиенты CRM. У клиента есть `id`, данные абонемента, `trainingProgram` и `workoutLog`. Записи журнала внутри `workoutLog` имеют собственный `id`, `clientId`, дату тренировки, тренировочный день и список фактических результатов по упражнениям.
-- `scheduledWorkouts` (`crm_scheduled_workouts`) — расписание тренировок. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
-- `progressMeasurements` (`crm_progress_measurements`) — замеры прогресса клиента. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
+- `scheduledWorkouts` — расписание тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
+- `progressMeasurements` — замеры прогресса клиента хранятся в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
 - `crm_read_reminders` — список прочитанных уведомлений. Уведомления генерируются динамически, поэтому хранится только массив id прочитанных уведомлений.
 - `settings` (`crm_settings`) — настройки приложения. Сейчас используются `theme` и `language`, значения по умолчанию: `{ theme: 'dark', language: 'ru' }`.
 
@@ -230,29 +234,43 @@ data/
 
 В проект добавлен подготовительный API-адаптер `js/api/crmApi.js`.
 
-Сейчас `crmApi` работает поверх существующих storage- и utils-модулей:
+Сейчас `crmApi` работает гибридно:
 
-- клиенты;
-- расписание тренировок;
-- замеры прогресса;
+- клиенты — через backend `/clients`;
+- расписание тренировок — через backend `/scheduled-workouts`;
+- замеры прогресса — через backend `/clients/:clientId/progress` и `/progress/:id`;
 - уведомления;
 - резервные копии.
 
-Методы `crmApi` сделаны асинхронными, чтобы позже заменить внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. Текущий UI можно переводить на `crmApi` постепенно; `localStorage` остаётся основным хранилищем на этапе MVP.
+Методы `crmApi` сделаны асинхронными, чтобы постепенно заменять внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. После клиентов, расписания и прогресса следующие сущности можно переводить по одной.
 
 ## План backend API
 
 Будущая backend-архитектура описана в [docs/backend-api-plan.md](docs/backend-api-plan.md).
 
-Документ фиксирует целевую схему REST API, основные сущности, ownership-логику, JWT-авторизацию, PostgreSQL-модель и план миграции с `localStorage` через `crmApi.js`. Начальная backend-основа находится в `backend/`; пока к frontend подключена только авторизация.
+Документ фиксирует целевую схему REST API, основные сущности, ownership-логику, JWT-авторизацию, PostgreSQL-модель и план миграции с `localStorage` через `crmApi.js`. Начальная backend-основа находится в `backend/`; к frontend уже подключены авторизация, клиенты, расписание и прогресс.
 
-## Запуск frontend + backend auth
+## Запуск frontend + backend
 
-Текущий frontend уже умеет обращаться к backend auth endpoints:
+Текущий frontend уже умеет обращаться к backend endpoints:
 
 - `POST /auth/register`
 - `POST /auth/login`
 - `GET /auth/me`
+- `GET /clients`
+- `GET /clients/:id`
+- `POST /clients`
+- `PATCH /clients/:id`
+- `DELETE /clients/:id`
+- `GET /scheduled-workouts`
+- `GET /scheduled-workouts/:id`
+- `POST /scheduled-workouts`
+- `PATCH /scheduled-workouts/:id`
+- `DELETE /scheduled-workouts/:id`
+- `GET /clients/:clientId/progress`
+- `POST /clients/:clientId/progress`
+- `PATCH /progress/:id`
+- `DELETE /progress/:id`
 
 JWT сохраняется в `localStorage` под ключом `crm_auth_token`, текущий пользователь — в `crm_current_user`.
 
@@ -273,4 +291,4 @@ npm run dev
 localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, прогресс и остальные CRM-данные пока продолжают работать через `localStorage`; к backend подключена только авторизация.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание и прогресс хранятся в backend SQLite. Уведомления, backup, настройки, программы и журнал тренировок пока продолжают работать через `localStorage`.

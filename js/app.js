@@ -16,11 +16,14 @@ document.addEventListener('DOMContentLoaded', main);
 
 async function main() {
     try {
+        setAuthUiState(false);
         bindAuthScreen();
+        bindAuthRequired();
 
         if (auth.getToken()) {
             await auth.getCurrentUser();
             showCrm();
+            prepareCrmData();
             startCrm();
             return;
         }
@@ -38,12 +41,15 @@ function startCrm() {
         return;
     }
 
-    initializeData.initializeAppData();
-    runDataMigrations();
     navigation.initNavigation();
     events.initEventListeners();
     bindLogout();
     crmInitialized = true;
+}
+
+function prepareCrmData() {
+    initializeData.initializeAppData();
+    runDataMigrations();
 }
 
 function bindAuthScreen() {
@@ -61,6 +67,13 @@ function bindAuthScreen() {
     });
 
     form.addEventListener('submit', handleAuthSubmit);
+}
+
+function bindAuthRequired() {
+    document.addEventListener('auth-required', () => {
+        auth.logout();
+        showAuthScreen('Сессия истекла. Войдите снова.');
+    });
 }
 
 async function handleAuthSubmit(event) {
@@ -82,7 +95,9 @@ async function handleAuthSubmit(event) {
 
         form.reset();
         showCrm();
+        prepareCrmData();
         startCrm();
+        navigation.navigateToPage('dashboard');
     } catch (error) {
         setAuthError(error.message || 'Не удалось выполнить вход');
     } finally {
@@ -128,17 +143,54 @@ function bindLogout() {
 }
 
 function showCrm() {
+    setAuthUiState(true);
     document.getElementById('auth-screen')?.setAttribute('hidden', '');
     document.getElementById('app-layout')?.removeAttribute('hidden');
     document.getElementById('mobile-nav')?.removeAttribute('hidden');
 }
 
 function showAuthScreen(message = '') {
+    setAuthUiState(false);
+    closeTransientUi();
+    resetCrmViewState();
     document.getElementById('app-layout')?.setAttribute('hidden', '');
     document.getElementById('mobile-nav')?.setAttribute('hidden', '');
     document.getElementById('auth-screen')?.removeAttribute('hidden');
+    document.getElementById('auth-form')?.reset();
     setAuthMode('login');
     setAuthError(message);
+}
+
+function setAuthUiState(isAuthenticated) {
+    document.body.classList.toggle('crm-active', isAuthenticated);
+    document.body.classList.toggle('auth-active', !isAuthenticated);
+}
+
+function closeTransientUi() {
+    document.body.classList.remove('modal-open');
+    document.body.style.top = '';
+
+    document.querySelector('.sidebar')?.classList.remove('sidebar--open');
+    document.querySelector('.sidebar__toggle')?.setAttribute('aria-expanded', 'false');
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.classList.remove('modal-overlay--active');
+    });
+}
+
+function resetCrmViewState() {
+    if (window.location.hash && window.location.hash !== '#dashboard') {
+        history.replaceState(null, '', '#dashboard');
+    }
+
+    document.dispatchEvent(new CustomEvent('crm-state-reset'));
+
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('page--active');
+    });
+
+    document.querySelectorAll('.menu-item, .mobile-nav__item').forEach(item => {
+        item.classList.remove('menu-item--active', 'mobile-nav__item--active');
+    });
 }
 
 function setAuthError(message) {

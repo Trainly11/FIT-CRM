@@ -1,5 +1,20 @@
 /* layout.css - БЭМ layout structure */
 
+[hidden] {
+    display: none !important;
+}
+
+body.auth-active {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+}
+
+body.auth-active .layout,
+body.auth-active .mobile-nav {
+    display: none !important;
+}
+
 /* .layout - Main app container (flexbox: sidebar + main-content) */
 .layout {
     display: flex;
@@ -109,11 +124,15 @@
 }
 
 .auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-tooltip) + 20);
     min-height: 100vh;
     min-height: 100dvh;
     padding: var(--spacing-lg);
     display: grid;
     place-items: center;
+    overflow: hidden;
     background:
         radial-gradient(circle at 20% 20%, rgba(183, 255, 42, 0.12), transparent 30%),
         radial-gradient(circle at 90% 10%, rgba(181, 223, 255, 0.12), transparent 28%),
@@ -126,6 +145,8 @@
 
 .auth-card {
     width: min(100%, 420px);
+    max-height: calc(100dvh - (var(--spacing-lg) * 2));
+    overflow-y: auto;
     display: grid;
     gap: var(--spacing-lg);
     padding: var(--spacing-xl);

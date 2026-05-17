@@ -18,8 +18,8 @@ export async function startScheduledWorkout(workoutId) {
     window.location.hash = `#client-${workout.clientId}`;
 }
 
-export function setScheduledWorkoutStatus(workoutId, status) {
-    scheduledWorkoutStore.setScheduledWorkoutStatus(workoutId, status);
+export async function setScheduledWorkoutStatus(workoutId, status) {
+    await crmApi.updateScheduledWorkout(workoutId, { status });
     dispatchDataChanged();
 }
 

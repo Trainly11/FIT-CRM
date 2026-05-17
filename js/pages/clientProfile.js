@@ -23,6 +23,14 @@ let progressFormState = null;
 
 const PROFILE_TABS = ['overview', 'program', 'journal', 'payments', 'progress'];
 
+document.addEventListener('crm-state-reset', () => {
+    currentClientId = null;
+    activeProfileTab = 'overview';
+    exerciseFormState = null;
+    workoutLogFormState = null;
+    progressFormState = null;
+});
+
 document.addEventListener('data-changed', () => {
     const page = document.getElementById('client-profile-page');
 
@@ -60,7 +68,7 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         updateProfileHash();
     }
 
-    hydratePendingScheduledWorkout(client);
+    await hydratePendingScheduledWorkout(client);
 
     const dashboard = getClientDashboard(client);
     const tabContent = await createProfileTabContent(client, dashboard);
@@ -382,7 +390,7 @@ async function handleWorkoutLogFormSubmit(event) {
         clientStore.addWorkoutLogEntry(currentClientId, entryData);
 
         if (scheduledWorkoutId) {
-            const result = scheduledWorkoutStore.completeScheduledWorkout(scheduledWorkoutId);
+            const result = await crmApi.completeScheduledWorkout(scheduledWorkoutId);
 
             if (result.warning) {
                 alert(result.warning);
@@ -1142,12 +1150,21 @@ function scrollToProfileSection(sectionName) {
     });
 }
 
-function hydratePendingScheduledWorkout(client) {
+async function hydratePendingScheduledWorkout(client) {
     if (workoutLogFormState) {
         return;
     }
 
-    const scheduledWorkout = scheduledWorkoutStore.consumePendingScheduledWorkout();
+    const scheduledWorkoutId = scheduledWorkoutStore.consumePendingScheduledWorkoutId();
+    let scheduledWorkout = null;
+
+    if (scheduledWorkoutId) {
+        try {
+            scheduledWorkout = await crmApi.getScheduledWorkoutById(scheduledWorkoutId);
+        } catch {
+            scheduledWorkout = null;
+        }
+    }
 
     if (!scheduledWorkout || Number(scheduledWorkout.clientId) !== Number(client.id)) {
         return;

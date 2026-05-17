@@ -49,7 +49,7 @@ model ScheduledWorkout {
   clientId        Int
   client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
   clientName      String
-  trainingDayId   Int?
+  trainingDayId   BigInt?
   trainingDayName String?
   date            DateTime
   time            String
