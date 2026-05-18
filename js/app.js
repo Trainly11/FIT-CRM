@@ -8,6 +8,7 @@ import { runDataMigrations } from './utils/dataMigrations.js';
 import * as navigation from './utils/navigation.js';
 import * as events from './utils/events.js';
 import * as auth from './utils/auth.js';
+import { initReminderReadStateSync, refreshReminderReadState } from './utils/reminderSync.js';
 
 let crmInitialized = false;
 let authMode = 'login';
@@ -25,6 +26,7 @@ async function main() {
             showCrm();
             prepareCrmData();
             startCrm();
+            refreshReminderReadState({ force: true });
             return;
         }
 
@@ -43,6 +45,7 @@ function startCrm() {
 
     navigation.initNavigation();
     events.initEventListeners();
+    initReminderReadStateSync();
     bindLogout();
     crmInitialized = true;
 }
@@ -98,6 +101,7 @@ async function handleAuthSubmit(event) {
         prepareCrmData();
         startCrm();
         navigation.navigateToPage('dashboard');
+        refreshReminderReadState({ force: true });
     } catch (error) {
         setAuthError(error.message || 'Не удалось выполнить вход');
     } finally {
