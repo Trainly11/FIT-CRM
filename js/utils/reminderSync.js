@@ -23,6 +23,10 @@ export function initReminderReadStateSync() {
         }
     });
 
+    window.addEventListener('pageshow', () => {
+        refreshReminderReadState({ force: isStandalonePwa() });
+    });
+
     initialized = true;
 }
 
@@ -45,13 +49,18 @@ export async function refreshReminderReadState(options = {}) {
     lastSyncAt = now;
     syncPromise = syncReadState()
         .catch(error => {
-            console.warn('Failed to refresh reminders read-state:', error);
+            console.warn('refresh reminders failed:', error);
         })
         .finally(() => {
             syncPromise = null;
         });
 
     return syncPromise;
+}
+
+export function isStandalonePwa() {
+    return window.matchMedia?.('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
 }
 
 async function syncReadState() {

@@ -8,7 +8,14 @@ export async function updateMobileNotificationsBadge() {
         return;
     }
 
-    const unreadCount = await crmApi.getUnreadRemindersCount();
+    let unreadCount = 0;
+
+    try {
+        unreadCount = await crmApi.getUnreadRemindersCount();
+    } catch (error) {
+        console.warn('getReadReminders failed:', error);
+        return;
+    }
     const label = unreadCount > 0
         ? `Открыть уведомления, непрочитанных: ${unreadCount}`
         : 'Открыть уведомления';

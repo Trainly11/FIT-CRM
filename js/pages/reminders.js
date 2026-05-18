@@ -9,6 +9,7 @@ const FILTERS = {
 
 let activeFilter = 'unread';
 let listenersAttached = false;
+let reminderError = '';
 
 export function renderReminders() {
     const root = getRemindersRoot();
@@ -28,7 +29,15 @@ export async function updateReminders() {
         return;
     }
 
-    const reminders = await crmApi.getReminders();
+    let reminders = [];
+
+    try {
+        reminders = await crmApi.getReminders();
+    } catch (error) {
+        console.warn('getReadReminders failed:', error);
+        reminderError = reminderError || 'Не удалось обновить уведомления. Проверьте подключение и попробуйте ещё раз.';
+    }
+
     const unreadCount = reminders.filter(reminder => !reminder.isRead).length;
     const filteredReminders = filterReminders(reminders);
     const filterCounts = getFilterCounts(reminders);
@@ -58,6 +67,7 @@ export async function updateReminders() {
             ${filteredReminders.length
                 ? `<div class="reminders-list">${filteredReminders.map(createReminderCard).join('')}</div>`
                 : createEmptyState()}
+            ${reminderError ? `<p class="form__error reminders-page__error" role="alert">${escapeHtml(reminderError)}</p>` : ''}
         </div>
     `;
 }
@@ -80,17 +90,31 @@ function attachRemindersEvents(root) {
         }
 
         if (markAllButton) {
-            const reminderIds = (await crmApi.getReminders()).map(reminder => reminder.id);
-            await crmApi.markAllRemindersAsRead(reminderIds);
-            dispatchRemindersChanged();
-            updateReminders();
+            try {
+                reminderError = '';
+                const reminderIds = (await crmApi.getReminders()).map(reminder => reminder.id);
+                await crmApi.markAllRemindersAsRead(reminderIds);
+                dispatchRemindersChanged();
+                updateReminders();
+            } catch (error) {
+                console.error('markAllRemindersAsRead failed:', error);
+                reminderError = 'Не удалось отметить уведомления прочитанными. Проверьте подключение и попробуйте ещё раз.';
+                updateReminders();
+            }
             return;
         }
 
         if (markReadButton) {
-            await crmApi.markReminderAsRead(markReadButton.dataset.reminderRead);
-            dispatchRemindersChanged();
-            updateReminders();
+            try {
+                reminderError = '';
+                await crmApi.markReminderAsRead(markReadButton.dataset.reminderRead);
+                dispatchRemindersChanged();
+                updateReminders();
+            } catch (error) {
+                console.error('markReminderAsRead failed:', error);
+                reminderError = 'Не удалось отметить уведомление прочитанным. Проверьте подключение и попробуйте ещё раз.';
+                updateReminders();
+            }
             return;
         }
 

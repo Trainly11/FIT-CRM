@@ -2542,3 +2542,15 @@ body.modal-open .mobile-nav {
         flex-direction: row;
     }
 }
+
+@media (display-mode: standalone), (max-width: 768px) {
+    html,
+    body {
+        scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        display: none;
+    }
+}

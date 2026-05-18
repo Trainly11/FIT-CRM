@@ -1,0 +1,19 @@
+{
+  "name": "FIT-CRM",
+  "short_name": "FIT-CRM",
+  "description": "CRM для персонального фитнес-тренера",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#101a16",
+  "background_color": "#07110d",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

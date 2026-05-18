@@ -309,40 +309,60 @@ async function getUnreadRemindersCount() {
 }
 
 async function getReadReminders() {
-    const readReminderIds = await request('/reminders/read');
-    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
-    storage.saveReadReminders(normalizedIds);
-    return normalizedIds;
+    try {
+        const readReminderIds = await request('/reminders/read');
+        const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+        storage.saveReadReminders(normalizedIds);
+        return normalizedIds;
+    } catch (error) {
+        console.warn('getReadReminders failed:', error);
+        throw error;
+    }
 }
 
 async function markReminderAsRead(reminderId) {
-    const readReminderIds = await request('/reminders/read', {
-        method: 'POST',
-        body: { reminderId: String(reminderId || '') }
-    });
-    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
-    storage.saveReadReminders(normalizedIds);
-    return normalizedIds;
+    try {
+        const readReminderIds = await request('/reminders/read', {
+            method: 'POST',
+            body: { reminderId: String(reminderId || '') }
+        });
+        const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+        storage.saveReadReminders(normalizedIds);
+        return normalizedIds;
+    } catch (error) {
+        console.error('markReminderAsRead failed:', error);
+        throw error;
+    }
 }
 
 async function markAllRemindersAsRead(reminderIds) {
-    const targetIds = Array.isArray(reminderIds)
-        ? reminderIds
-        : (await getReminders()).map(reminder => reminder.id);
-    const readReminderIds = await request('/reminders/read-all', {
-        method: 'POST',
-        body: { reminderIds: targetIds.map(String) }
-    });
-    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
-    storage.saveReadReminders(normalizedIds);
-    return normalizedIds;
+    try {
+        const targetIds = Array.isArray(reminderIds)
+            ? reminderIds
+            : (await getReminders()).map(reminder => reminder.id);
+        const readReminderIds = await request('/reminders/read-all', {
+            method: 'POST',
+            body: { reminderIds: targetIds.map(String) }
+        });
+        const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+        storage.saveReadReminders(normalizedIds);
+        return normalizedIds;
+    } catch (error) {
+        console.error('markAllRemindersAsRead failed:', error);
+        throw error;
+    }
 }
 
 async function clearReadReminderIds() {
-    const readReminderIds = await request('/reminders/read', { method: 'DELETE' });
-    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
-    storage.saveReadReminders(normalizedIds);
-    return normalizedIds;
+    try {
+        const readReminderIds = await request('/reminders/read', { method: 'DELETE' });
+        const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+        storage.saveReadReminders(normalizedIds);
+        return normalizedIds;
+    } catch (error) {
+        console.warn('clearReadReminderIds failed:', error);
+        throw error;
+    }
 }
 
 async function exportBackup() {

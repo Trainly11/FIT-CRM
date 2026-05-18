@@ -334,6 +334,35 @@ localStorage.removeItem('crm_api_base_url')
 
 Frontend остаётся статическим HTML/CSS/Vanilla JS приложением. Его можно разместить на обычном статическом хостинге, например REG.RU, если хостинг отдаёт файлы проекта как статический сайт.
 
+## PWA / закреплённое приложение
+
+Frontend подготовлен для установки на экран телефона:
+
+- `manifest.webmanifest` описывает FIT-CRM как standalone-приложение;
+- `sw.js` не кеширует API-запросы к `https://fit-crm.onrender.com` и не закрепляет старые JS-файлы;
+- backend остаётся источником данных для auth, clients, scheduledWorkouts, programs, workoutLogs, progress и read-state уведомлений;
+- `localStorage` используется для JWT, текущего пользователя, UI-настроек и compatibility-cache, но не должен быть основным источником read-state уведомлений.
+
+По умолчанию frontend использует production backend:
+
+```text
+https://fit-crm.onrender.com
+```
+
+Если был задан локальный override, его можно очистить:
+
+```js
+localStorage.removeItem('crm_api_base_url')
+```
+
+Для локальной разработки:
+
+```js
+localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
+```
+
+После обновления frontend на REG.RU загрузите свежие файлы `index.html`, `manifest.webmanifest`, `sw.js`, папки `js/`, `styles/`, `icons/`. В закреплённом приложении на телефоне после возврата в приложение read-state уведомлений обновляется через backend; если устройство долго держало старую версию, закройте PWA из списка приложений и откройте снова.
+
 Backend должен запускаться на Node.js-хостинге: VPS, Render, Railway или другом сервисе с поддержкой Node.js. Frontend и backend могут находиться на разных доменах.
 
 Backend локально:
