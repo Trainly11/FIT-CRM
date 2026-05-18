@@ -67,7 +67,7 @@ open-crm.cmd
 
 ## Хранение данных
 
-Данные MVP пока распределены между backend и `localStorage`:
+Backend является основным источником данных CRM:
 
 - клиенты загружаются и сохраняются через backend endpoints `/clients`;
 - расписание тренировок загружается и сохраняется через backend endpoints `/scheduled-workouts`;
@@ -75,19 +75,24 @@ open-crm.cmd
 - замеры прогресса загружаются и сохраняются через backend endpoints `/clients/:clientId/progress` и `/progress/:id`;
 - журнал тренировок загружается и сохраняется через backend endpoints `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
 - резервные копии экспортируются и импортируются через backend endpoints `/backup/export` и `/backup/import`;
-- `crm_clients` остаётся локальным compatibility-cache для карточки клиента, программы и журнала.
-- локальные MVP-ключи изолируются по текущему пользователю, например `crm_progress_measurements_<userId>`, чтобы данные разных аккаунтов не смешивались.
 
-- `crm_clients`
-- `crm_trainings`
-- `crm_scheduled_workouts` — локальный compatibility-cache для расписания и старых MVP-данных; основной источник для расписания теперь backend.
-- `crm_settings` — legacy compatibility-cache для настроек; основной источник теперь backend.
-- `crm_read_reminders` — legacy compatibility-cache для прочитанных уведомлений; основной источник теперь backend.
-- `crm_progress_measurements` — локальный compatibility-cache; основной источник для замеров прогресса теперь backend.
+В `localStorage` остаются только:
 
-Настройки по умолчанию: `{ theme: 'dark', language: 'ru', onboardingCompleted: false }`.
+- `crm_auth_token` — JWT текущей сессии;
+- `crm_current_user` — данные текущего пользователя для UI;
+- `crm_api_base_url` — optional override backend URL для разработки.
 
-При очистке данных браузера удаляются только JWT, локальные UI-настройки и compatibility-cache. Backend-данные аккаунта остаются на сервере.
+Legacy compatibility-cache больше не является источником истины. В старых браузерах могут оставаться scoped-ключи вида `crm_clients_<userId>`, `crm_scheduled_workouts_<userId>`, `crm_progress_measurements_<userId>`, `crm_read_reminders_<userId>` и `crm_settings_<userId>`, но приложение должно корректно работать после их очистки.
+
+Настройки по умолчанию на backend: `{ theme: 'dark', language: 'ru', onboardingCompleted: false }`.
+
+При очистке данных браузера удаляются только JWT, текущий пользователь, API override и compatibility-cache. Backend-данные аккаунта остаются на сервере.
+
+Для dev/debug можно очистить только устаревший localStorage-cache, не удаляя авторизацию и API override:
+
+```js
+import('./js/storage/localStorage.js').then(storage => storage.clearLegacyLocalData())
+```
 
 ## Уведомления
 
@@ -219,15 +224,15 @@ data/
 
 ## Модель данных
 
-Основные сущности разделены по ключам `localStorage` и связаны через стабильные `id`.
+Основные сущности разделены на backend-модели и связаны через стабильные `id`.
 
-- `clients` (`crm_clients`) — клиенты CRM. У клиента есть `id` и данные абонемента.
+- `clients` — клиенты CRM хранятся в backend. У клиента есть `id` и данные абонемента.
 - `trainingPrograms` — тренировочные дни и упражнения хранятся в backend. Для совместимости со старыми `Date.now()` id используется `legacyId`, чтобы связи `trainingDayId` и `programExerciseId` в расписании и журнале не ломались.
 - `scheduledWorkouts` — расписание тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
 - `progressMeasurements` — замеры прогресса клиента хранятся в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
 - `workoutLogs` — журнал тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, тренировочный день, общий комментарий и список фактических результатов по упражнениям.
 - `readReminders` — backend-сущность для прочитанных `reminderId` текущего пользователя. Уведомления генерируются динамически, поэтому постоянные notification-объекты не создаются.
-- `settings` — пользовательские настройки хранятся на backend в `UserSettings`; `crm_settings` остаётся compatibility-cache. Сейчас используются `theme`, `language` и подготовленный флаг `onboardingCompleted`, значения по умолчанию: `{ theme: 'dark', language: 'ru', onboardingCompleted: false }`.
+- `settings` — пользовательские настройки хранятся на backend в `UserSettings`. Сейчас используются `theme`, `language` и подготовленный флаг `onboardingCompleted`, значения по умолчанию: `{ theme: 'dark', language: 'ru', onboardingCompleted: false }`.
 
 Даты обычных событий хранятся в формате `YYYY-MM-DD`. Поля `createdAt` хранятся как ISO string.
 
@@ -235,7 +240,7 @@ data/
 
 На старте приложения запускается лёгкая миграция данных (`js/utils/dataMigrations.js`). Она безопасно добавляет отсутствующие `id`, `clientId`, `createdAt`, приводит отсутствующие массивы к `[]` и не удаляет существующие данные.
 
-Миграции можно запускать повторно: корректные данные не перезаписываются без необходимости. Сейчас `localStorage` остаётся временным хранилищем MVP, но storage-слой уже отделён от страниц и компонентов, поэтому позже его можно заменить на backend/API без переписывания интерфейса.
+Миграции можно запускать повторно: корректные данные не перезаписываются без необходимости. Сейчас `localStorage` используется только для auth/session, API override и legacy compatibility-cache; основные CRM-сущности уже переведены на backend через `crmApi`.
 
 ## API-слой
 

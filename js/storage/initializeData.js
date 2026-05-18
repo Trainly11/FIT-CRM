@@ -1,19 +1,24 @@
 /**
  * storage/initializeData.js
  * ================================
- * Инициализация тестовых данных в хранилище при первом запуске.
- * Загружает данные из mockData.js в localStorage если хранилище пусто.
+ * Dev-only инициализация тестовых данных.
+ * Production-аккаунты получают данные из backend и не должны автоматически получать mockData.
  * 
  * Экспортируемые функции:
  * - initializeAppData()
  */
 
 import * as storage from './localStorage.js';
+import * as auth from '../utils/auth.js';
 import { mockClients, mockTrainings } from '../../data/mockData.js';
 
 // Инициализировать данные приложения
 export function initializeAppData() {
     try {
+        if (auth.getToken()) {
+            return false;
+        }
+
         const storageState = storage.initStorage();
 
         // Если данных нет, загрузить тестовые данные

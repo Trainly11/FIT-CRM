@@ -3,7 +3,6 @@
  * Entry point for FIT-CRM.
  */
 
-import * as initializeData from './storage/initializeData.js';
 import { runDataMigrations } from './utils/dataMigrations.js';
 import * as navigation from './utils/navigation.js';
 import * as events from './utils/events.js';
@@ -52,7 +51,6 @@ function startCrm() {
 }
 
 async function prepareCrmData() {
-    initializeData.initializeAppData();
     runDataMigrations();
     await crmApi.getSettings().catch(error => {
         console.warn('getSettings failed:', error);

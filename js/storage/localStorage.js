@@ -30,6 +30,15 @@ const SCOPED_STORAGE_KEYS = new Set([
     STORAGE_KEY_PROGRESS_MEASUREMENTS
 ]);
 
+const LEGACY_DATA_KEYS = [
+    STORAGE_KEY_CLIENTS,
+    STORAGE_KEY_TRAININGS,
+    STORAGE_KEY_SCHEDULED_WORKOUTS,
+    STORAGE_KEY_SETTINGS,
+    STORAGE_KEY_READ_REMINDERS,
+    STORAGE_KEY_PROGRESS_MEASUREMENTS
+];
+
 // Инициализировать хранилище (проверить, есть ли данные, если нет - пусто)
 export function initStorage() {
     try {
@@ -203,6 +212,26 @@ export function clearStorage() {
     }
 }
 
+export function clearLegacyLocalData() {
+    try {
+        const keysToRemove = [];
+
+        for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+
+            if (isLegacyDataKey(key)) {
+                keysToRemove.push(key);
+            }
+        }
+
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+        return true;
+    } catch (error) {
+        console.error('Error clearing legacy local data:', error);
+        return false;
+    }
+}
+
 function normalizeSettings(settings = {}) {
     const data = settings && typeof settings === 'object' && !Array.isArray(settings)
         ? settings
@@ -232,4 +261,14 @@ export function getCurrentUserId() {
     } catch {
         return '';
     }
+}
+
+function isLegacyDataKey(key) {
+    if (!key) {
+        return false;
+    }
+
+    return LEGACY_DATA_KEYS.some(baseKey => key === baseKey || key.startsWith(`${baseKey}_`))
+        || key.startsWith('crm_migrated_training_programs_')
+        || key.startsWith('crm_migrated_workout_logs_');
 }

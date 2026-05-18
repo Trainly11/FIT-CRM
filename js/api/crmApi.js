@@ -182,9 +182,12 @@ async function getClientProgram(clientId) {
     if (normalizedProgram.length === 0) {
         const cachedProgram = getCachedTrainingProgram(clientId);
 
-        if (cachedProgram.length > 0) {
+        if (cachedProgram.length > 0 && !hasLegacyMigrationCompleted('training_programs', clientId)) {
             normalizedProgram = await migrateCachedTrainingProgram(clientId, cachedProgram);
+            markLegacyMigrationCompleted('training_programs', clientId);
         }
+    } else {
+        markLegacyMigrationCompleted('training_programs', clientId);
     }
 
     syncTrainingProgramCache(Number(clientId), normalizedProgram, { replace: true });
@@ -250,9 +253,12 @@ async function getWorkoutLogs(clientId) {
     if (normalizedLogs.length === 0) {
         const cachedLogs = getCachedWorkoutLogs(clientId);
 
-        if (cachedLogs.length > 0) {
+        if (cachedLogs.length > 0 && !hasLegacyMigrationCompleted('workout_logs', clientId)) {
             normalizedLogs = await migrateCachedWorkoutLogs(clientId, cachedLogs);
+            markLegacyMigrationCompleted('workout_logs', clientId);
         }
+    } else {
+        markLegacyMigrationCompleted('workout_logs', clientId);
     }
 
     syncWorkoutLogCache(Number(clientId), normalizedLogs, { replace: true });
@@ -452,10 +458,7 @@ function getApiBaseUrl() {
 }
 
 function normalizeBackendClient(client) {
-    const cachedClient = clientStore.getClientById(Number(client.id)) || {};
-
     return {
-        ...cachedClient,
         id: Number(client.id),
         name: client.name || '',
         goal: client.goal || '',
@@ -465,9 +468,9 @@ function normalizeBackendClient(client) {
         subscriptionEnd: toDateOnly(client.subscriptionEnd),
         trainingsTotal: Number(client.trainingsTotal) || 0,
         trainingsLeft: Number(client.trainingsLeft) || 0,
-        trainingProgram: Array.isArray(cachedClient.trainingProgram) ? cachedClient.trainingProgram : [],
-        workoutLog: Array.isArray(cachedClient.workoutLog) ? cachedClient.workoutLog : [],
-        createdAt: client.createdAt || cachedClient.createdAt || new Date().toISOString()
+        trainingProgram: [],
+        workoutLog: [],
+        createdAt: client.createdAt || new Date().toISOString()
     };
 }
 
@@ -505,16 +508,8 @@ function syncClientCache(backendClients, options = {}) {
     const targetIds = new Set(backendClients.map(client => Number(client.id)));
 
     backendClients.forEach(client => {
-        const existingClient = nextClientsById.get(Number(client.id)) || {};
         nextClientsById.set(Number(client.id), {
-            ...existingClient,
-            ...client,
-            trainingProgram: Array.isArray(existingClient.trainingProgram)
-                ? existingClient.trainingProgram
-                : client.trainingProgram,
-            workoutLog: Array.isArray(existingClient.workoutLog)
-                ? existingClient.workoutLog
-                : client.workoutLog
+            ...client
         });
     });
 
@@ -1015,6 +1010,27 @@ function removeWorkoutLogFromCache(clientId, logId) {
     });
 
     storage.saveClients(clients);
+}
+
+function hasLegacyMigrationCompleted(type, clientId) {
+    try {
+        return localStorage.getItem(getLegacyMigrationKey(type, clientId)) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+function markLegacyMigrationCompleted(type, clientId) {
+    try {
+        localStorage.setItem(getLegacyMigrationKey(type, clientId), 'true');
+    } catch {
+        // Флаг нужен только для защиты от повторной legacy-миграции.
+    }
+}
+
+function getLegacyMigrationKey(type, clientId) {
+    const userId = storage.getCurrentUserId() || 'guest';
+    return `crm_migrated_${type}_${userId}_${Number(clientId) || 'unknown'}`;
 }
 
 function normalizeNullableNumber(value) {
