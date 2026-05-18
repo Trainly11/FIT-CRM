@@ -2,7 +2,7 @@ import { formatScheduledWorkoutDateTime } from '../utils/helpers.js';
 
 export function createTodayWidget(trainings, stats, clientsMap = {}) {
     const itemsHtml = trainings
-        .slice(0, 5)
+        .slice(0, 3)
         .map(training => {
             const clientName = training.clientName || clientsMap[training.clientId] || 'Неизвестный клиент';
             const completedClass = training.status === 'completed' ? '--completed' : '';
@@ -37,7 +37,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
             ${trainings.length > 0 ? `
                 <div class="widget__footer">
                     <a class="button button--text" href="#workouts">
-                        ${trainings.length > 5 ? `Показать все (${trainings.length})` : 'Перейти'}
+                        ${trainings.length > 3 ? `Показать все (${trainings.length})` : 'Перейти'}
                     </a>
                 </div>
             ` : ''}

@@ -1,0 +1,219 @@
+/* mobile.css - final mobile/PWA visual overrides */
+
+@media (max-width: 768px) {
+    html {
+        width: 100%;
+        min-width: 100%;
+        min-height: 100%;
+        overflow-x: hidden;
+        background: #05070f;
+    }
+
+    body {
+        width: 100%;
+        min-width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background:
+            radial-gradient(circle at 50% -7%, rgba(155, 124, 255, 0.42), transparent 18rem),
+            radial-gradient(circle at 18% 10%, rgba(42, 255, 199, 0.13), transparent 16rem),
+            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        overscroll-behavior-x: none;
+    }
+
+    body.crm-active {
+        background:
+            radial-gradient(circle at 50% -7%, rgba(155, 124, 255, 0.42), transparent 18rem),
+            radial-gradient(circle at 18% 10%, rgba(42, 255, 199, 0.13), transparent 16rem),
+            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+    }
+
+    .layout {
+        width: 100%;
+        max-width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background:
+            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.48), transparent 19rem),
+            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.12), transparent 17rem),
+            radial-gradient(circle at 86% 18%, rgba(183, 255, 42, 0.09), transparent 15rem),
+            linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+        background-attachment: fixed;
+    }
+
+    .main-content,
+    .page {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .sidebar {
+        position: sticky;
+        inset: auto;
+        top: 0;
+        z-index: var(--z-dropdown);
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        pointer-events: auto;
+    }
+
+    .sidebar__header {
+        min-height: 54px;
+        padding: calc(max(10px, env(safe-area-inset-top)) + 8px) max(var(--spacing-md), env(safe-area-inset-right)) 6px max(var(--spacing-md), env(safe-area-inset-left));
+        background: transparent;
+        border: 0;
+        border-bottom: 0;
+        backdrop-filter: none;
+        box-shadow: none;
+        pointer-events: auto;
+    }
+
+    .mobile-header-actions {
+        pointer-events: auto;
+    }
+
+    .page {
+        padding-top: var(--spacing-sm);
+    }
+
+    .page__header {
+        margin-bottom: 1.25rem;
+    }
+
+    .widget,
+    .card,
+    .scheduled-workout-card,
+    .subscriptions-register__row,
+    .reminder-card,
+    .settings-backup__card,
+    .calendar-toolbar,
+    .calendar-form,
+    .calendar-empty,
+    .program-day,
+    .program-exercise,
+    .program-empty,
+    .journal-form,
+    .journal-entry,
+    .journal-exercise-form,
+    .progress-latest,
+    .progress-dynamics,
+    .progress-measurement,
+    .progress-stat,
+    .progress-metric,
+    .empty-state,
+    .more-page__list,
+    .more-page__item {
+        border-color: rgba(220, 226, 255, 0.14);
+        background:
+            linear-gradient(180deg, rgba(22, 27, 42, 0.72), rgba(7, 14, 15, 0.84)),
+            radial-gradient(circle at 88% 0%, rgba(155, 124, 255, 0.13), transparent 12rem);
+        box-shadow:
+            0 26px 62px -38px rgba(0, 0, 0, 0.96),
+            inset 0 1px 0 rgba(255, 255, 255, 0.065);
+    }
+
+    .widget__footer,
+    .card__footer {
+        border-top: 0;
+    }
+
+    .widget__footer {
+        padding-top: var(--spacing-md);
+    }
+
+    .widget__list-item {
+        border-bottom: 0;
+    }
+
+    #today-widget .widget__list {
+        background: rgba(255, 255, 255, 0.035);
+    }
+
+    #today-widget .widget__list-item {
+        background: rgba(255, 255, 255, 0.055);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    #today-widget .widget__list-item::before {
+        background: linear-gradient(180deg, #2affc7, var(--mobile-accent-secondary));
+        box-shadow: 0 0 18px rgba(42, 255, 199, 0.35);
+    }
+
+    #clients-widget .widget__stat {
+        background: rgba(255, 255, 255, 0.04);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    }
+
+    #clients-widget .widget__stat-value,
+    .mobile-nav__item--active {
+        color: var(--mobile-accent-secondary);
+    }
+
+    .button--primary,
+    .widget__footer .button--text {
+        background: linear-gradient(135deg, #c6ff2e 0%, #80ff12 100%);
+        color: #091006;
+    }
+
+    .mobile-nav {
+        bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+
+    .mobile-nav__bar {
+        border-color: rgba(220, 226, 255, 0.16);
+        background:
+            linear-gradient(180deg, rgba(22, 27, 42, 0.86), rgba(8, 14, 15, 0.94)),
+            radial-gradient(circle at 50% 0%, rgba(155, 124, 255, 0.22), transparent 11rem);
+    }
+
+    .mobile-nav__item:hover,
+    .mobile-nav__item:focus,
+    .mobile-nav__item:focus-visible,
+    .mobile-nav__item:active,
+    .mobile-nav__item--active {
+        color: var(--mobile-accent-secondary);
+        background: rgba(155, 124, 255, 0.16);
+        box-shadow:
+            inset 0 0 0 1px rgba(155, 124, 255, 0.24),
+            0 14px 34px -25px rgba(155, 124, 255, 0.95);
+        outline: none;
+    }
+
+    .mobile-nav__item:not(.mobile-nav__item--active):hover,
+    .mobile-nav__item:not(.mobile-nav__item--active):focus,
+    .mobile-nav__item:not(.mobile-nav__item--active):focus-visible,
+    .mobile-nav__item:not(.mobile-nav__item--active):active {
+        background: rgba(155, 124, 255, 0.1);
+        color: rgba(230, 218, 255, 0.92);
+        box-shadow: inset 0 0 0 1px rgba(155, 124, 255, 0.16);
+    }
+
+    .mobile-nav__item--active {
+        background: rgba(155, 124, 255, 0.16);
+        box-shadow:
+            inset 0 0 0 1px rgba(155, 124, 255, 0.24),
+            0 14px 34px -25px rgba(155, 124, 255, 0.95);
+    }
+
+    html,
+    body,
+    .main-content {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    .main-content::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+}

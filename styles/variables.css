@@ -39,6 +39,19 @@
     --color-text: #F4FBFF;
     --color-text-secondary: #9AAEB8;
     --color-border: rgba(181, 223, 255, 0.14);
+
+    /* Mobile/PWA visual layer */
+    --mobile-bg: #05070f;
+    --mobile-bg-glow: rgba(132, 92, 255, 0.24);
+    --mobile-surface: rgba(14, 19, 28, 0.74);
+    --mobile-surface-strong: rgba(18, 25, 36, 0.9);
+    --mobile-surface-soft: rgba(255, 255, 255, 0.055);
+    --mobile-border: rgba(220, 226, 255, 0.13);
+    --mobile-accent: #B7FF2A;
+    --mobile-accent-secondary: #9B7CFF;
+    --mobile-muted: #A8B2C7;
+    --mobile-radius-card: 1.35rem;
+    --mobile-shadow-card: 0 24px 60px -36px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     
     /* Spacing */
     --spacing-xs: 0.25rem;     /* 4px */
@@ -102,6 +115,10 @@
 }
 
 /* Apply to body */
+html {
+    background-color: #05070f;
+}
+
 body {
     background-color: var(--color-bg);
     color: var(--color-text);
