@@ -10,7 +10,10 @@ const PRIORITY_WEIGHT = {
 };
 
 export function getReminders(data = {}) {
-    const readIds = new Set(storage.getReadReminders());
+    const readReminderIds = Array.isArray(data.readReminderIds)
+        ? data.readReminderIds
+        : storage.getReadReminders();
+    const readIds = new Set(readReminderIds.map(String));
     const clients = Array.isArray(data.clients) ? data.clients : clientStore.getAllClients();
     const scheduledWorkouts = Array.isArray(data.scheduledWorkouts)
         ? data.scheduledWorkouts

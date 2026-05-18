@@ -302,12 +302,40 @@ DELETE /program-exercises/:id
 }
 ```
 
+## Reminder read-state endpoints
+
+Уведомления генерируются динамически на frontend из клиентов и расписания. Backend хранит только список прочитанных `reminderId` текущего пользователя.
+
+```http
+GET /reminders/read
+POST /reminders/read
+POST /reminders/read-all
+DELETE /reminders/read
+```
+
+Пример `POST /reminders/read`:
+
+```json
+{
+  "reminderId": "membership-ending-1"
+}
+```
+
+Пример `POST /reminders/read-all`:
+
+```json
+{
+  "reminderIds": ["membership-ending-1", "today-workout-10"]
+}
+```
+
 ## Ownership
 
 Scheduled workouts также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
 Progress measurements также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
 Workout logs также связаны с `userId`; backend проверяет, что `clientId` и запись журнала принадлежат текущему пользователю.
 Training programs также связаны с `userId`; backend проверяет, что клиент, день и упражнение принадлежат текущему пользователю.
+Read reminders также связаны с `userId`; пользователь видит и меняет только свой read-state.
 
 - Каждый клиент связан с `userId`.
 - `GET /clients` возвращает только клиентов текущего пользователя.
@@ -318,7 +346,7 @@ Training programs также связаны с `userId`; backend проверя�
 
 - Express app.
 - `GET /health`.
-- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`.
+- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`, `ReadReminder`.
 - JWT auth middleware.
 - `POST /auth/register`.
 - `POST /auth/login`.
@@ -328,6 +356,7 @@ Training programs также связаны с `userId`; backend проверя�
 - CRUD progress measurements с ownership через `userId`.
 - CRUD workout logs с ownership через `userId`.
 - CRUD training programs с ownership через `userId`.
+- Read-state уведомлений с ownership через `userId`.
 
 ## Что пока не подключено
 

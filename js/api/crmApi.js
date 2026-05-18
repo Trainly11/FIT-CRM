@@ -294,12 +294,13 @@ async function deleteWorkoutLog(id) {
 }
 
 async function getReminders() {
-    const [clients, scheduledWorkouts] = await Promise.all([
+    const [clients, scheduledWorkouts, readReminderIds] = await Promise.all([
         getClients(),
-        getScheduledWorkouts()
+        getScheduledWorkouts(),
+        getReadReminders()
     ]);
 
-    return reminders.getReminders({ clients, scheduledWorkouts });
+    return reminders.getReminders({ clients, scheduledWorkouts, readReminderIds });
 }
 
 async function getUnreadRemindersCount() {
@@ -307,13 +308,41 @@ async function getUnreadRemindersCount() {
     return reminderList.filter(reminder => !reminder.isRead).length;
 }
 
-async function markReminderAsRead(id) {
-    return reminders.markReminderAsRead(id);
+async function getReadReminders() {
+    const readReminderIds = await request('/reminders/read');
+    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+    storage.saveReadReminders(normalizedIds);
+    return normalizedIds;
 }
 
-async function markAllRemindersAsRead() {
-    const currentIds = (await getReminders()).map(reminder => reminder.id);
-    storage.saveReadReminders([...storage.getReadReminders(), ...currentIds]);
+async function markReminderAsRead(reminderId) {
+    const readReminderIds = await request('/reminders/read', {
+        method: 'POST',
+        body: { reminderId: String(reminderId || '') }
+    });
+    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+    storage.saveReadReminders(normalizedIds);
+    return normalizedIds;
+}
+
+async function markAllRemindersAsRead(reminderIds) {
+    const targetIds = Array.isArray(reminderIds)
+        ? reminderIds
+        : (await getReminders()).map(reminder => reminder.id);
+    const readReminderIds = await request('/reminders/read-all', {
+        method: 'POST',
+        body: { reminderIds: targetIds.map(String) }
+    });
+    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+    storage.saveReadReminders(normalizedIds);
+    return normalizedIds;
+}
+
+async function clearReadReminderIds() {
+    const readReminderIds = await request('/reminders/read', { method: 'DELETE' });
+    const normalizedIds = Array.isArray(readReminderIds) ? readReminderIds.map(String) : [];
+    storage.saveReadReminders(normalizedIds);
+    return normalizedIds;
 }
 
 async function exportBackup() {
@@ -1049,8 +1078,10 @@ export const crmApi = {
     deleteWorkoutLog,
     getReminders,
     getUnreadRemindersCount,
+    getReadReminders,
     markReminderAsRead,
     markAllRemindersAsRead,
+    clearReadReminderIds,
     exportBackup,
     importBackup
 };

@@ -81,7 +81,7 @@ open-crm.cmd
 - `crm_trainings`
 - `crm_scheduled_workouts` — локальный compatibility-cache для расписания и старых MVP-данных; основной источник для расписания теперь backend.
 - `crm_settings`
-- `crm_read_reminders`
+- `crm_read_reminders` — legacy compatibility-cache для прочитанных уведомлений; основной источник теперь backend.
 - `crm_progress_measurements` — локальный compatibility-cache; основной источник для замеров прогресса теперь backend.
 
 Настройки по умолчанию: `{ theme: 'dark', language: 'ru' }`.
@@ -99,7 +99,7 @@ open-crm.cmd
 - есть пропущенные тренировки;
 - есть отменённые тренировки за последние 14 дней.
 
-В `localStorage` сохраняется только список прочитанных уведомлений в ключе `crm_read_reminders`.
+Прочитанное состояние уведомлений хранится на backend в сущности `ReadReminder` и синхронизируется между устройствами. Сами уведомления по-прежнему не являются постоянной сущностью: они генерируются динамически из клиентов и расписания. Ключ `crm_read_reminders` может оставаться локальным compatibility-cache, но больше не является основным источником истины.
 
 ## Прогресс клиента
 
@@ -224,7 +224,7 @@ data/
 - `scheduledWorkouts` — расписание тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
 - `progressMeasurements` — замеры прогресса клиента хранятся в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
 - `workoutLogs` — журнал тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, тренировочный день, общий комментарий и список фактических результатов по упражнениям.
-- `crm_read_reminders` — список прочитанных уведомлений. Уведомления генерируются динамически, поэтому хранится только массив id прочитанных уведомлений.
+- `readReminders` — backend-сущность для прочитанных `reminderId` текущего пользователя. Уведомления генерируются динамически, поэтому постоянные notification-объекты не создаются.
 - `settings` (`crm_settings`) — настройки приложения. Сейчас используются `theme` и `language`, значения по умолчанию: `{ theme: 'dark', language: 'ru' }`.
 
 Даты обычных событий хранятся в формате `YYYY-MM-DD`. Поля `createdAt` хранятся как ISO string.
@@ -246,7 +246,7 @@ data/
 - программы тренировок — через backend `/clients/:clientId/program`, `/program-days/:id` и `/program-exercises/:id`;
 - замеры прогресса — через backend `/clients/:clientId/progress` и `/progress/:id`;
 - журнал тренировок — через backend `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
-- уведомления;
+- read-state уведомлений — через backend `/reminders/read`, `/reminders/read-all`; сами уведомления генерируются динамически;
 - резервные копии.
 
 Методы `crmApi` сделаны асинхронными, чтобы постепенно заменять внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. Следующие сущности можно переводить по одной.
@@ -290,6 +290,10 @@ data/
 - `GET /workout-logs/:id`
 - `PATCH /workout-logs/:id`
 - `DELETE /workout-logs/:id`
+- `GET /reminders/read`
+- `POST /reminders/read`
+- `POST /reminders/read-all`
+- `DELETE /reminders/read`
 
 JWT сохраняется в `localStorage` под ключом `crm_auth_token`, текущий пользователь — в `crm_current_user`.
 
@@ -322,7 +326,7 @@ localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 localStorage.removeItem('crm_api_base_url')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс и журнал тренировок хранятся в backend PostgreSQL. Уведомления, backup и настройки пока продолжают работать через `localStorage`.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс, журнал тренировок и read-state уведомлений хранятся в backend PostgreSQL. Backup и настройки пока продолжают работать через `localStorage`.
 
 ## Production / Deploy preparation
 

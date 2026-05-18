@@ -18,6 +18,7 @@ model User {
   workoutLogs          WorkoutLog[]
   trainingDays         TrainingDay[]
   programExercises     ProgramExercise[]
+  readReminders        ReadReminder[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -152,4 +153,16 @@ model ProgramExercise {
   @@index([trainingDayId])
   @@index([legacyId])
   @@map("program_exercises")
+}
+
+model ReadReminder {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminderId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, reminderId])
+  @@index([userId])
+  @@map("read_reminders")
 }

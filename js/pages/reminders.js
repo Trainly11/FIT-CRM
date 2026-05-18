@@ -80,7 +80,8 @@ function attachRemindersEvents(root) {
         }
 
         if (markAllButton) {
-            await crmApi.markAllRemindersAsRead();
+            const reminderIds = (await crmApi.getReminders()).map(reminder => reminder.id);
+            await crmApi.markAllRemindersAsRead(reminderIds);
             dispatchRemindersChanged();
             updateReminders();
             return;
