@@ -172,7 +172,8 @@ function normalizeSettings() {
     const normalized = {
         ...settings,
         theme: settings.theme || 'dark',
-        language: settings.language || 'ru'
+        language: settings.language || 'ru',
+        onboardingCompleted: Boolean(settings.onboardingCompleted)
     };
 
     saveIfChanged(settings, normalized, storage.saveSettings);

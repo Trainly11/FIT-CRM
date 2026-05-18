@@ -8,6 +8,7 @@ import { runDataMigrations } from './utils/dataMigrations.js';
 import * as navigation from './utils/navigation.js';
 import * as events from './utils/events.js';
 import * as auth from './utils/auth.js';
+import { crmApi } from './api/index.js';
 import { initReminderReadStateSync, refreshReminderReadState } from './utils/reminderSync.js';
 
 let crmInitialized = false;
@@ -24,7 +25,7 @@ async function main() {
         if (auth.getToken()) {
             await auth.getCurrentUser();
             showCrm();
-            prepareCrmData();
+            await prepareCrmData();
             startCrm();
             refreshReminderReadState({ force: true });
             return;
@@ -50,9 +51,12 @@ function startCrm() {
     crmInitialized = true;
 }
 
-function prepareCrmData() {
+async function prepareCrmData() {
     initializeData.initializeAppData();
     runDataMigrations();
+    await crmApi.getSettings().catch(error => {
+        console.warn('getSettings failed:', error);
+    });
 }
 
 function bindAuthScreen() {
@@ -98,7 +102,7 @@ async function handleAuthSubmit(event) {
 
         form.reset();
         showCrm();
-        prepareCrmData();
+        await prepareCrmData();
         startCrm();
         navigation.navigateToPage('dashboard');
         refreshReminderReadState({ force: true });

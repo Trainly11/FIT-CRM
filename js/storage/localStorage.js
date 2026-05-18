@@ -19,6 +19,7 @@ const STORAGE_KEY_SCHEDULED_WORKOUTS = 'crm_scheduled_workouts';
 const STORAGE_KEY_SETTINGS = 'crm_settings';
 const STORAGE_KEY_READ_REMINDERS = 'crm_read_reminders';
 const STORAGE_KEY_PROGRESS_MEASUREMENTS = 'crm_progress_measurements';
+const DEFAULT_SETTINGS = { theme: 'dark', language: 'ru', onboardingCompleted: false };
 
 const SCOPED_STORAGE_KEYS = new Set([
     STORAGE_KEY_CLIENTS,
@@ -165,20 +166,20 @@ export function saveProgressMeasurements(measurements) {
 export function getSettings() {
     try {
         const data = localStorage.getItem(getScopedStorageKey(STORAGE_KEY_SETTINGS));
-        const parsed = data ? JSON.parse(data) : { theme: 'dark', language: 'ru' };
+        const parsed = data ? JSON.parse(data) : DEFAULT_SETTINGS;
         return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-            ? parsed
-            : { theme: 'dark', language: 'ru' };
+            ? normalizeSettings(parsed)
+            : DEFAULT_SETTINGS;
     } catch (error) {
         console.error('Error getting settings from storage:', error);
-        return { theme: 'dark', language: 'ru' };
+        return DEFAULT_SETTINGS;
     }
 }
 
 // Сохранить настройки приложения
 export function saveSettings(settings) {
     try {
-        localStorage.setItem(getScopedStorageKey(STORAGE_KEY_SETTINGS), JSON.stringify(settings));
+        localStorage.setItem(getScopedStorageKey(STORAGE_KEY_SETTINGS), JSON.stringify(normalizeSettings(settings)));
         return true;
     } catch (error) {
         console.error('Error saving settings to storage:', error);
@@ -200,6 +201,19 @@ export function clearStorage() {
         console.error('Error clearing storage:', error);
         return false;
     }
+}
+
+function normalizeSettings(settings = {}) {
+    const data = settings && typeof settings === 'object' && !Array.isArray(settings)
+        ? settings
+        : {};
+
+    return {
+        ...data,
+        theme: data.theme || DEFAULT_SETTINGS.theme,
+        language: data.language || DEFAULT_SETTINGS.language,
+        onboardingCompleted: Boolean(data.onboardingCompleted)
+    };
 }
 
 export function getScopedStorageKey(baseKey) {

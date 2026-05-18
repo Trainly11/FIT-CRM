@@ -16,7 +16,7 @@ const DEFAULT_BACKUP_VALUES = {
     crm_clients: [],
     crm_trainings: [],
     crm_scheduled_workouts: [],
-    crm_settings: { theme: 'dark', language: 'ru' },
+    crm_settings: { theme: 'dark', language: 'ru', onboardingCompleted: false },
     crm_read_reminders: [],
     crm_progress_measurements: []
 };

@@ -365,6 +365,23 @@ async function clearReadReminderIds() {
     }
 }
 
+async function getSettings() {
+    const settings = await request('/settings');
+    const normalizedSettings = normalizeSettings(settings);
+    storage.saveSettings(normalizedSettings);
+    return normalizedSettings;
+}
+
+async function updateSettings(updates = {}) {
+    const settings = await request('/settings', {
+        method: 'PATCH',
+        body: { data: updates }
+    });
+    const normalizedSettings = normalizeSettings(settings);
+    storage.saveSettings(normalizedSettings);
+    return normalizedSettings;
+}
+
 async function exportBackup() {
     return backup.exportBackup();
 }
@@ -995,6 +1012,19 @@ function normalizeNullableNumber(value) {
     return Number.isFinite(normalized) ? normalized : null;
 }
 
+function normalizeSettings(settings = {}) {
+    const data = settings && typeof settings === 'object' && !Array.isArray(settings)
+        ? settings
+        : {};
+
+    return {
+        ...data,
+        theme: data.theme || 'dark',
+        language: data.language || 'ru',
+        onboardingCompleted: Boolean(data.onboardingCompleted)
+    };
+}
+
 function normalizeSerializableId(value) {
     if (value === null || value === undefined || value === '') {
         return null;
@@ -1102,6 +1132,8 @@ export const crmApi = {
     markReminderAsRead,
     markAllRemindersAsRead,
     clearReadReminderIds,
+    getSettings,
+    updateSettings,
     exportBackup,
     importBackup
 };

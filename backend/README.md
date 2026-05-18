@@ -329,6 +329,37 @@ DELETE /reminders/read
 }
 ```
 
+## Settings endpoints
+
+Пользовательские настройки хранятся в backend и принадлежат текущему пользователю. Если запись ещё не создана, `GET /settings` возвращает дефолтные настройки и создаёт запись.
+
+```http
+GET /settings
+PATCH /settings
+```
+
+Дефолтные настройки:
+
+```json
+{
+  "theme": "dark",
+  "language": "ru",
+  "onboardingCompleted": false
+}
+```
+
+Пример `PATCH /settings`:
+
+```json
+{
+  "data": {
+    "theme": "dark",
+    "language": "ru",
+    "onboardingCompleted": true
+  }
+}
+```
+
 ## Ownership
 
 Scheduled workouts также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
@@ -336,6 +367,7 @@ Progress measurements также связаны с `userId`; backend прове�
 Workout logs также связаны с `userId`; backend проверяет, что `clientId` и запись журнала принадлежат текущему пользователю.
 Training programs также связаны с `userId`; backend проверяет, что клиент, день и упражнение принадлежат текущему пользователю.
 Read reminders также связаны с `userId`; пользователь видит и меняет только свой read-state.
+Settings связаны с `userId`; у пользователя может быть только одна запись настроек.
 
 - Каждый клиент связан с `userId`.
 - `GET /clients` возвращает только клиентов текущего пользователя.
@@ -346,7 +378,7 @@ Read reminders также связаны с `userId`; пользователь �
 
 - Express app.
 - `GET /health`.
-- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`, `ReadReminder`.
+- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`, `ReadReminder`, `UserSettings`.
 - JWT auth middleware.
 - `POST /auth/register`.
 - `POST /auth/login`.
@@ -357,6 +389,7 @@ Read reminders также связаны с `userId`; пользователь �
 - CRUD workout logs с ownership через `userId`.
 - CRUD training programs с ownership через `userId`.
 - Read-state уведомлений с ownership через `userId`.
+- User settings с ownership через `userId`.
 
 ## Что пока не подключено
 

@@ -8,6 +8,7 @@ import progressRoutes from './routes/progressRoutes.js';
 import programRoutes from './routes/programRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 import scheduledWorkoutRoutes from './routes/scheduledWorkoutRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
 import workoutLogRoutes from './routes/workoutLogRoutes.js';
 
 export function createApp() {
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/clients', clientRoutes);
   app.use('/progress', progressRoutes);
   app.use('/reminders', reminderRoutes);
+  app.use('/settings', settingsRoutes);
   app.use('/', programRoutes);
   app.use('/scheduled-workouts', scheduledWorkoutRoutes);
   app.use('/workout-logs', workoutLogRoutes);

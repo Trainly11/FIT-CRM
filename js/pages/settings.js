@@ -1,13 +1,18 @@
 import { exportBackup, importBackup } from '../utils/backup.js';
+import { crmApi } from '../api/index.js';
 
 let listenersAttached = false;
 
-export function renderSettings() {
+export async function renderSettings() {
     const root = document.getElementById('settings-root');
 
     if (!root) {
         return;
     }
+
+    await crmApi.getSettings().catch(error => {
+        console.warn('getSettings failed:', error);
+    });
 
     root.innerHTML = `
         <section class="settings-section">

@@ -19,6 +19,7 @@ model User {
   trainingDays         TrainingDay[]
   programExercises     ProgramExercise[]
   readReminders        ReadReminder[]
+  settings             UserSettings?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -165,4 +166,15 @@ model ReadReminder {
   @@unique([userId, reminderId])
   @@index([userId])
   @@map("read_reminders")
+}
+
+model UserSettings {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_settings")
 }
