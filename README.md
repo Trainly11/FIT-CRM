@@ -1,6 +1,6 @@
 # FIT-CRM
 
-FIT-CRM — CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS. Авторизация, клиенты, расписание тренировок, программы тренировок, замеры прогресса, журнал тренировок, read-state уведомлений и пользовательские настройки уже подключены к backend API, остальные MVP-данные пока остаются в `localStorage`.
+FIT-CRM — CRM для русскоязычного фитнес-тренера. Приложение работает в браузере на HTML/CSS/Vanilla JS. Авторизация, клиенты, расписание тренировок, программы тренировок, замеры прогресса, журнал тренировок, read-state уведомлений, пользовательские настройки и резервные копии уже подключены к backend API, остальные MVP-данные пока остаются в `localStorage`.
 
 ## Возможности
 
@@ -74,6 +74,7 @@ open-crm.cmd
 - программы тренировок загружаются и сохраняются через backend endpoints `/clients/:clientId/program`, `/program-days/:id` и `/program-exercises/:id`;
 - замеры прогресса загружаются и сохраняются через backend endpoints `/clients/:clientId/progress` и `/progress/:id`;
 - журнал тренировок загружается и сохраняется через backend endpoints `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
+- резервные копии экспортируются и импортируются через backend endpoints `/backup/export` и `/backup/import`;
 - `crm_clients` остаётся локальным compatibility-cache для карточки клиента, программы и журнала.
 - локальные MVP-ключи изолируются по текущему пользователю, например `crm_progress_measurements_<userId>`, чтобы данные разных аккаунтов не смешивались.
 
@@ -84,9 +85,9 @@ open-crm.cmd
 - `crm_read_reminders` — legacy compatibility-cache для прочитанных уведомлений; основной источник теперь backend.
 - `crm_progress_measurements` — локальный compatibility-cache; основной источник для замеров прогресса теперь backend.
 
-Настройки по умолчанию: `{ theme: 'dark', language: 'ru' }`.
+Настройки по умолчанию: `{ theme: 'dark', language: 'ru', onboardingCompleted: false }`.
 
-При очистке данных браузера информация будет удалена.
+При очистке данных браузера удаляются только JWT, локальные UI-настройки и compatibility-cache. Backend-данные аккаунта остаются на сервере.
 
 ## Уведомления
 
@@ -132,19 +133,20 @@ open-crm.cmd
 
 Экспорт:
 
-- собирает CRM-данные из `localStorage`;
-- добавляет metadata: `appName`, `version`, `exportedAt`;
+- собирает backend-данные текущего аккаунта через `GET /backup/export`;
+- включает клиентов, расписание, программы тренировок, журнал, прогресс, read-state уведомлений и настройки;
+- добавляет metadata: `appName`, `version`, `exportedAt`, `source: "backend"`;
 - скачивает JSON-файл вида `fit-crm-backup-YYYY-MM-DD.json`.
 
 Импорт:
 
 - принимает только JSON-файл резервной копии FIT-CRM;
 - проверяет `metadata.appName === "FIT-CRM"`;
-- импортирует только разрешённые CRM-ключи;
+- отправляет backup на backend через `POST /backup/import`;
 - перед восстановлением просит подтверждение;
-- заменяет текущие локальные данные и перезагружает страницу.
+- заменяет серверные данные только текущего аккаунта и перезагружает страницу.
 
-Это временное локальное решение до появления backend/API и синхронизации.
+Auth-данные, email и пароль пользователя не импортируются и не перезаписываются. Старый localStorage backup остаётся только legacy fallback для dev-режима без авторизации.
 
 ## Программа тренировок
 
@@ -248,7 +250,7 @@ data/
 - журнал тренировок — через backend `/clients/:clientId/workout-logs` и `/workout-logs/:id`;
 - read-state уведомлений — через backend `/reminders/read`, `/reminders/read-all`; сами уведомления генерируются динамически;
 - пользовательские настройки — через backend `/settings`;
-- резервные копии.
+- резервные копии — через backend `/backup/export` и `/backup/import`.
 
 Методы `crmApi` сделаны асинхронными, чтобы постепенно заменять внутреннюю реализацию на `fetch`/backend API без резкого переписывания интерфейса. Следующие сущности можно переводить по одной.
 
@@ -297,6 +299,8 @@ data/
 - `DELETE /reminders/read`
 - `GET /settings`
 - `PATCH /settings`
+- `GET /backup/export`
+- `POST /backup/import`
 
 JWT сохраняется в `localStorage` под ключом `crm_auth_token`, текущий пользователь — в `crm_current_user`.
 
@@ -329,7 +333,7 @@ localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 localStorage.removeItem('crm_api_base_url')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс, журнал тренировок, read-state уведомлений и пользовательские настройки хранятся в backend PostgreSQL. Backup пока продолжает работать через `localStorage`.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс, журнал тренировок, read-state уведомлений, пользовательские настройки и резервные копии хранятся/обрабатываются через backend PostgreSQL.
 
 ## Production / Deploy preparation
 

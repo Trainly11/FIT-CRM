@@ -1,4 +1,3 @@
-import { exportBackup, importBackup } from '../utils/backup.js';
 import { crmApi } from '../api/index.js';
 
 let listenersAttached = false;
@@ -28,7 +27,7 @@ export async function renderSettings() {
             <div class="settings-backup">
                 <article class="settings-backup__card">
                     <h4>Экспорт данных</h4>
-                    <p>Скачайте резервную копию клиентов, расписания, абонементов, прогресса, настроек и уведомлений.</p>
+                    <p>Скачайте резервную копию серверных данных текущего аккаунта: клиентов, расписания, программ, журнала, прогресса, настроек и уведомлений.</p>
                     <button class="button button--primary" type="button" data-backup-export>
                         Скачать резервную копию
                     </button>
@@ -41,7 +40,7 @@ export async function renderSettings() {
                         Импортировать копию
                         <input type="file" accept="application/json,.json" data-backup-import hidden>
                     </label>
-                    <p class="settings-backup__warning">Будут импортированы только разрешённые ключи FIT-CRM.</p>
+                    <p class="settings-backup__warning">Импорт заменит серверные данные только текущего аккаунта FIT-CRM.</p>
                 </article>
             </div>
 
@@ -49,7 +48,7 @@ export async function renderSettings() {
 
             <article class="settings-backup__card">
                 <h4>Аккаунт</h4>
-                <p>Выйдите из текущей сессии на этом устройстве. Локальные CRM-данные клиентов останутся в браузере.</p>
+                <p>Выйдите из текущей сессии на этом устройстве. Данные аккаунта останутся на backend и будут доступны после повторного входа.</p>
                 <button class="button button--secondary" type="button" data-auth-logout>
                     Выйти
                 </button>
@@ -77,8 +76,9 @@ function attachSettingsEvents(root) {
         const exportButton = event.target.closest('[data-backup-export]');
 
         if (exportButton) {
-            exportBackup();
-            showStatus('Резервная копия скачана.');
+            crmApi.exportBackup()
+                .then(() => showStatus('Резервная копия скачана.'))
+                .catch(error => showStatus(error.message || 'Не удалось скачать резервную копию.', true));
         }
     });
 
@@ -102,7 +102,7 @@ function attachSettingsEvents(root) {
                 return;
             }
 
-            await importBackup(file);
+            await crmApi.importBackup(file);
             showStatus('Данные восстановлены. Страница будет перезагружена.');
             setTimeout(() => window.location.reload(), 350);
         } catch (error) {

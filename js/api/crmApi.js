@@ -383,11 +383,25 @@ async function updateSettings(updates = {}) {
 }
 
 async function exportBackup() {
-    return backup.exportBackup();
+    return backup.exportBackendBackup(async () => request('/backup/export'));
 }
 
 async function importBackup(file) {
-    return backup.importBackup(file);
+    return backup.importBackendBackup(file, async (backupData) => {
+        const restoredBackup = await request('/backup/import', {
+            method: 'POST',
+            body: backupData
+        });
+
+        await Promise.all([
+            getClients(),
+            getScheduledWorkouts(),
+            getReadReminders(),
+            getSettings()
+        ]);
+
+        return restoredBackup;
+    });
 }
 
 async function request(path, options = {}) {

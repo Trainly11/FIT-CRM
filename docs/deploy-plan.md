@@ -337,7 +337,7 @@ https://api.dianastudiofit.online/health
 - SQLite не использовать в production.
 - Prisma schema сейчас настроена на PostgreSQL, поэтому Render/Railway должны получать PostgreSQL `DATABASE_URL`.
 - Если для локальной разработки нужен SQLite, потребуется отдельная локальная schema/ветка конфигурации. Основной deploy-путь проекта теперь PostgreSQL.
-- `backup`, `reminders` и `settings` пока частично работают через `localStorage`.
+- `backup`, read-state `reminders` и `settings` работают через backend; сами динамические уведомления по-прежнему генерируются на frontend из backend-данных.
 - Платежи пока не подключены.
 - Frontend API URL по умолчанию указывает на `https://fit-crm.onrender.com`; `localStorage crm_api_base_url` используется только как override для локальной разработки или другого backend URL.
 - Это тестовый деплой MVP, не финальная production-инфраструктура SaaS.

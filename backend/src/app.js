@@ -3,6 +3,7 @@ import express from 'express';
 import { env } from './config/env.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/errorMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
+import backupRoutes from './routes/backupRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import programRoutes from './routes/programRoutes.js';
@@ -15,7 +16,7 @@ export function createApp() {
   const app = express();
 
   app.use(cors(createCorsOptions()));
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' }));
 
   app.get('/health', (req, res) => {
     res.json({
@@ -25,6 +26,7 @@ export function createApp() {
   });
 
   app.use('/auth', authRoutes);
+  app.use('/backup', backupRoutes);
   app.use('/clients', clientRoutes);
   app.use('/progress', progressRoutes);
   app.use('/reminders', reminderRoutes);

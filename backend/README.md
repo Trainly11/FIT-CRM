@@ -2,7 +2,7 @@
 
 Начальная серверная основа для будущей SaaS-версии FIT-CRM.
 
-Backend подключён к frontend для авторизации, клиентов, расписания тренировок, программ тренировок, журнала тренировок и замеров прогресса. Уведомления, настройки и backup пока продолжают работать через `localStorage`.
+Backend подключён к frontend для авторизации, клиентов, расписания тренировок, программ тренировок, журнала тренировок, замеров прогресса, read-state уведомлений, пользовательских настроек и резервных копий.
 
 ## Стек
 
@@ -360,6 +360,40 @@ PATCH /settings
 }
 ```
 
+## Backup endpoints
+
+Резервные копии работают с backend-данными текущего пользователя. Backup не содержит пароль, email и другие auth credentials.
+
+```http
+GET /backup/export
+POST /backup/import
+```
+
+`GET /backup/export` возвращает JSON:
+
+```json
+{
+  "metadata": {
+    "appName": "FIT-CRM",
+    "version": "1.0",
+    "exportedAt": "2026-05-18T10:00:00.000Z",
+    "source": "backend"
+  },
+  "data": {
+    "clients": [],
+    "scheduledWorkouts": [],
+    "trainingDays": [],
+    "programExercises": [],
+    "workoutLogs": [],
+    "progressMeasurements": [],
+    "readReminders": [],
+    "settings": {}
+  }
+}
+```
+
+`POST /backup/import` принимает такой JSON, проверяет `metadata.appName === "FIT-CRM"` и в транзакции заменяет данные только текущего `userId`. Данные других пользователей, сам `User`, email и password hash не изменяются.
+
 ## Ownership
 
 Scheduled workouts также связаны с `userId`; backend проверяет, что `clientId` принадлежит текущему пользователю.
@@ -368,6 +402,7 @@ Workout logs также связаны с `userId`; backend проверяет, 
 Training programs также связаны с `userId`; backend проверяет, что клиент, день и упражнение принадлежат текущему пользователю.
 Read reminders также связаны с `userId`; пользователь видит и меняет только свой read-state.
 Settings связаны с `userId`; у пользователя может быть только одна запись настроек.
+Backup export/import всегда работает в рамках текущего `userId`; импорт не может записать данные в чужой аккаунт.
 
 - Каждый клиент связан с `userId`.
 - `GET /clients` возвращает только клиентов текущего пользователя.

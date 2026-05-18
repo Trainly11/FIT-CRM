@@ -1,5 +1,6 @@
 import { getTodayDate } from './helpers.js';
 import { getScopedStorageKey } from '../storage/localStorage.js';
+import * as auth from './auth.js';
 
 export const ALLOWED_BACKUP_KEYS = [
     'crm_clients',
@@ -41,6 +42,20 @@ export function getBackupData() {
 
 export function exportBackup() {
     const backup = getBackupData();
+    downloadBackup(backup);
+}
+
+export async function exportBackendBackup(fetchBackup) {
+    if (!auth.getToken()) {
+        exportBackup();
+        return;
+    }
+
+    const backup = await fetchBackup();
+    downloadBackup(backup);
+}
+
+function downloadBackup(backup) {
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
         type: 'application/json'
     });
@@ -59,6 +74,17 @@ export async function importBackup(file) {
     const backup = await readBackupFile(file);
     restoreBackupData(backup);
     return backup;
+}
+
+export async function importBackendBackup(file, restoreBackup) {
+    const backup = await readBackupFile(file);
+
+    if (!auth.getToken()) {
+        restoreBackupData(backup);
+        return backup;
+    }
+
+    return restoreBackup(backup);
 }
 
 export function restoreBackupData(backup) {
