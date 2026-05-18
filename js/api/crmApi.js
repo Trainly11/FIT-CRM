@@ -366,7 +366,6 @@ function createHeaders(token) {
 
 function getApiBaseUrl() {
     const configuredUrl = localStorage.getItem('crm_api_base_url')
-        || globalThis.FIT_CRM_API_BASE_URL
         || DEFAULT_API_BASE_URL;
 
     return String(configuredUrl).replace(/\/+$/, '');

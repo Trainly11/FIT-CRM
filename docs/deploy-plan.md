@@ -245,7 +245,7 @@ Hash routing (`#clients`, `#calendar`, `#client-1`) должен работат�
 Сейчас frontend по умолчанию отправляет API-запросы на:
 
 ```text
-http://localhost:4000
+https://fit-crm.onrender.com
 ```
 
 Временный production-вариант: один раз указать backend URL в браузере:
@@ -265,7 +265,7 @@ localStorage.setItem('crm_api_base_url', 'https://your-service.onrender.com')
 Чтобы вернуться к локальному backend:
 
 ```js
-localStorage.removeItem('crm_api_base_url')
+localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 ```
 
 Будущий более удобный вариант: добавить `config.js` или `env.js`, который будет задавать production API URL без ручного ввода в консоли браузера. На текущем этапе код менять не обязательно.
@@ -339,7 +339,7 @@ https://api.dianastudiofit.online/health
 - Если для локальной разработки нужен SQLite, потребуется отдельная локальная schema/ветка конфигурации. Основной deploy-путь проекта теперь PostgreSQL.
 - `backup`, `reminders` и `settings` пока частично работают через `localStorage`.
 - Платежи пока не подключены.
-- Frontend API URL пока задаётся через `localStorage crm_api_base_url`; позже лучше заменить это на `config.js` или `env.js`.
+- Frontend API URL по умолчанию указывает на `https://fit-crm.onrender.com`; `localStorage crm_api_base_url` используется только как override для локальной разработки или другого backend URL.
 - Это тестовый деплой MVP, не финальная production-инфраструктура SaaS.
 
 ## 10. Быстрый список команд
