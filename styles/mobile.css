@@ -1,16 +1,29 @@
 /* mobile.css - final mobile/PWA visual overrides */
 
 @media (max-width: 768px) {
+    :root {
+        --mobile-root-bg:
+            radial-gradient(circle at 50% -4rem, rgba(155, 124, 255, 0.46), transparent 18rem),
+            radial-gradient(circle at 18% 1rem, rgba(42, 255, 199, 0.13), transparent 16rem),
+            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        --mobile-root-bg-shifted:
+            radial-gradient(circle at 50% calc(100vh - 4rem), rgba(155, 124, 255, 0.46), transparent 18rem),
+            radial-gradient(circle at 18% calc(100vh + 1rem), rgba(42, 255, 199, 0.13), transparent 16rem),
+            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        --mobile-app-bg:
+            radial-gradient(circle at 50% -4rem, rgba(155, 124, 255, 0.46), transparent 19rem),
+            radial-gradient(circle at 24% 1rem, rgba(42, 255, 199, 0.13), transparent 17rem),
+            radial-gradient(circle at 86% 10rem, rgba(183, 255, 42, 0.09), transparent 15rem),
+            linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+    }
+
     html {
         width: 100%;
         min-width: 100%;
         min-height: 100%;
         overflow-x: hidden;
         background-color: #05070f;
-        background:
-            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 18rem),
-            radial-gradient(circle at 18% 8%, rgba(42, 255, 199, 0.13), transparent 16rem),
-            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        background: var(--mobile-root-bg);
         background-attachment: fixed;
         overscroll-behavior-x: none;
     }
@@ -22,13 +35,43 @@
         min-height: 100vh;
         min-height: 100dvh;
         overflow-x: hidden;
+        isolation: isolate;
         background-color: #05070f;
-        background:
-            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 18rem),
-            radial-gradient(circle at 18% 8%, rgba(42, 255, 199, 0.13), transparent 16rem),
-            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        background: var(--mobile-root-bg);
         background-attachment: fixed;
         overscroll-behavior-x: none;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: -100vh;
+        right: 0;
+        bottom: -100vh;
+        left: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-color: #05070f;
+        background: var(--mobile-root-bg-shifted);
+        background-size: 100% 300vh;
+        background-position: top center;
+        transform: translateZ(0);
+    }
+
+    .auth-screen {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding:
+            calc(env(safe-area-inset-top) + var(--spacing-lg))
+            var(--spacing-lg)
+            calc(env(safe-area-inset-bottom) + var(--spacing-lg));
+        background-color: #05070f;
+        background: var(--mobile-root-bg);
+        background-attachment: fixed;
+    }
+
+    .auth-card {
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--spacing-lg) * 2));
     }
 
     .layout {
@@ -38,11 +81,7 @@
         min-height: 100dvh;
         overflow-x: hidden;
         background-color: #05070f;
-        background:
-            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 19rem),
-            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.13), transparent 17rem),
-            radial-gradient(circle at 86% 18%, rgba(183, 255, 42, 0.09), transparent 15rem),
-            linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+        background: var(--mobile-app-bg);
         background-attachment: fixed;
     }
 
@@ -55,11 +94,7 @@
     }
 
     .main-content {
-        background:
-            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 19rem),
-            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.13), transparent 17rem),
-            radial-gradient(circle at 86% 18%, rgba(183, 255, 42, 0.09), transparent 15rem),
-            linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+        background: var(--mobile-app-bg);
         background-attachment: fixed;
     }
 
@@ -85,7 +120,7 @@
         position: static;
         top: auto;
         min-height: 54px;
-        padding: calc(max(10px, env(safe-area-inset-top)) + 8px) max(var(--spacing-md), env(safe-area-inset-right)) 6px max(var(--spacing-md), env(safe-area-inset-left));
+        padding: calc(env(safe-area-inset-top) + 14px) max(var(--spacing-md), env(safe-area-inset-right)) 6px max(var(--spacing-md), env(safe-area-inset-left));
         background: transparent;
         border: 0;
         border-bottom: 0;
@@ -96,6 +131,53 @@
 
     .mobile-header-actions {
         pointer-events: auto;
+    }
+
+    .modal-overlay {
+        background-color: rgba(2, 4, 10, 0.76);
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    .modal-overlay--active {
+        align-items: flex-start;
+        padding:
+            calc(env(safe-area-inset-top) + var(--spacing-md))
+            var(--spacing-sm)
+            calc(env(safe-area-inset-bottom) + var(--spacing-md));
+    }
+
+    .modal {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-height: 0;
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - (var(--spacing-md) * 2));
+        overflow: hidden;
+        background-color: #0b1018;
+    }
+
+    .modal > .form {
+        min-height: 0;
+        max-height: inherit;
+        overflow: hidden;
+    }
+
+    .modal__header,
+    .modal__footer {
+        flex-shrink: 0;
+    }
+
+    .modal__body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .modal__footer {
+        padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom));
     }
 
     .page {
