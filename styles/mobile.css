@@ -1,26 +1,76 @@
 /* mobile.css - final mobile/PWA visual overrides */
 
 @media (max-width: 768px) {
-    body.crm-active {
+    html {
+        width: 100%;
+        min-width: 100%;
+        min-height: 100%;
+        overflow-x: hidden;
+        background-color: #05070f;
         background:
-            radial-gradient(circle at 50% -7%, rgba(155, 124, 255, 0.42), transparent 18rem),
-            radial-gradient(circle at 18% 10%, rgba(42, 255, 199, 0.13), transparent 16rem),
+            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 18rem),
+            radial-gradient(circle at 18% 8%, rgba(42, 255, 199, 0.13), transparent 16rem),
             linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        background-attachment: fixed;
+        overscroll-behavior-x: none;
+    }
+
+    body,
+    body.crm-active {
+        width: 100%;
+        min-width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background-color: #05070f;
+        background:
+            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 18rem),
+            radial-gradient(circle at 18% 8%, rgba(42, 255, 199, 0.13), transparent 16rem),
+            linear-gradient(180deg, #090919 0%, #070a12 38%, #020607 100%);
+        background-attachment: fixed;
+        overscroll-behavior-x: none;
     }
 
     .layout {
+        width: 100%;
+        max-width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background-color: #05070f;
         background:
-            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.48), transparent 19rem),
-            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.12), transparent 17rem),
+            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 19rem),
+            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.13), transparent 17rem),
             radial-gradient(circle at 86% 18%, rgba(183, 255, 42, 0.09), transparent 15rem),
             linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
         background-attachment: fixed;
     }
 
+    .main-content,
+    .page {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        background-color: #05070f;
+    }
+
+    .main-content {
+        background:
+            radial-gradient(circle at 50% -8%, rgba(155, 124, 255, 0.46), transparent 19rem),
+            radial-gradient(circle at 24% 8%, rgba(42, 255, 199, 0.13), transparent 17rem),
+            radial-gradient(circle at 86% 18%, rgba(183, 255, 42, 0.09), transparent 15rem),
+            linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+        background-attachment: fixed;
+    }
+
+    .page {
+        background-color: transparent;
+    }
+
     .sidebar {
-        position: sticky;
+        position: relative;
         inset: auto;
-        top: 0;
+        top: auto;
         z-index: var(--z-dropdown);
         height: auto;
         min-height: 0;
@@ -32,6 +82,8 @@
     }
 
     .sidebar__header {
+        position: static;
+        top: auto;
         min-height: 54px;
         padding: calc(max(10px, env(safe-area-inset-top)) + 8px) max(var(--spacing-md), env(safe-area-inset-right)) 6px max(var(--spacing-md), env(safe-area-inset-left));
         background: transparent;
@@ -130,7 +182,7 @@
     }
 
     .mobile-nav {
-        bottom: calc(14px + env(safe-area-inset-bottom));
+        bottom: max(4px, calc(env(safe-area-inset-bottom) - 10px));
     }
 
     .mobile-nav__bar {
@@ -140,11 +192,26 @@
             radial-gradient(circle at 50% 0%, rgba(155, 124, 255, 0.22), transparent 11rem);
     }
 
+    .mobile-nav__item:hover,
+    .mobile-nav__item:focus,
+    .mobile-nav__item:focus-visible,
+    .mobile-nav__item:active,
     .mobile-nav__item--active {
+        color: var(--mobile-accent-secondary);
         background: rgba(155, 124, 255, 0.16);
         box-shadow:
             inset 0 0 0 1px rgba(155, 124, 255, 0.24),
             0 14px 34px -25px rgba(155, 124, 255, 0.95);
+        outline: none;
+    }
+
+    .mobile-nav__item:not(.mobile-nav__item--active):hover,
+    .mobile-nav__item:not(.mobile-nav__item--active):focus,
+    .mobile-nav__item:not(.mobile-nav__item--active):focus-visible,
+    .mobile-nav__item:not(.mobile-nav__item--active):active {
+        background: rgba(155, 124, 255, 0.1);
+        color: rgba(230, 218, 255, 0.92);
+        box-shadow: inset 0 0 0 1px rgba(155, 124, 255, 0.16);
     }
 
     html,
