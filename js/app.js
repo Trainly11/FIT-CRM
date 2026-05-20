@@ -12,6 +12,7 @@ import { initReminderReadStateSync, refreshReminderReadState } from './utils/rem
 
 let crmInitialized = false;
 let authMode = 'login';
+let shellTouchStartY = 0;
 
 document.addEventListener('DOMContentLoaded', main);
 
@@ -46,6 +47,7 @@ function startCrm() {
     navigation.initNavigation();
     events.initEventListeners();
     initReminderReadStateSync();
+    bindMobileShellScrollGuard();
     bindLogout();
     crmInitialized = true;
 }
@@ -146,6 +148,43 @@ function bindLogout() {
         auth.logout();
         showAuthScreen();
     });
+}
+
+function bindMobileShellScrollGuard() {
+    const mainContent = document.querySelector('.main-content');
+
+    if (!mainContent) {
+        return;
+    }
+
+    document.addEventListener('touchstart', event => {
+        shellTouchStartY = event.touches[0]?.clientY || 0;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', event => {
+        if (!document.body.classList.contains('crm-active')) {
+            return;
+        }
+
+        if (document.body.classList.contains('modal-open') || event.target.closest('.modal-overlay')) {
+            return;
+        }
+
+        if (!window.matchMedia('(max-width: 768px)').matches) {
+            return;
+        }
+
+        if (event.target.closest('.main-content')) {
+            return;
+        }
+
+        const currentY = event.touches[0]?.clientY || 0;
+        const isPullingDown = currentY > shellTouchStartY;
+
+        if (isPullingDown && mainContent.scrollTop <= 0) {
+            event.preventDefault();
+        }
+    }, { passive: false });
 }
 
 function showCrm() {
