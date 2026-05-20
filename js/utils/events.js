@@ -22,6 +22,7 @@ import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 import { getTodayDate } from './helpers.js';
 
 let lockedScrollY = 0;
+let modalTouchStartY = 0;
 
 // Инициализировать все обработчики событий
 export function initEventListeners() {
@@ -407,6 +408,8 @@ function renderModal(html) {
     lockPageScroll();
 
     modalContainer.addEventListener('click', handleModalClick);
+    modalContainer.addEventListener('touchstart', handleModalTouchStart, { passive: true });
+    modalContainer.addEventListener('touchmove', handleModalTouchMove, { passive: false });
     document.addEventListener('keydown', handleModalKeydown);
 }
 
@@ -425,9 +428,33 @@ function handleModalKeydown(e) {
 function closeModal() {
     const modalContainer = document.getElementById('modal-container');
     modalContainer.removeEventListener('click', handleModalClick);
+    modalContainer.removeEventListener('touchstart', handleModalTouchStart);
+    modalContainer.removeEventListener('touchmove', handleModalTouchMove);
     document.removeEventListener('keydown', handleModalKeydown);
     modalContainer.innerHTML = '';
     unlockPageScroll();
+}
+
+function handleModalTouchStart(e) {
+    modalTouchStartY = e.touches[0]?.clientY || 0;
+}
+
+function handleModalTouchMove(e) {
+    const modalBody = e.target.closest('.modal__body');
+
+    if (!modalBody) {
+        e.preventDefault();
+        return;
+    }
+
+    const currentY = e.touches[0]?.clientY || 0;
+    const deltaY = currentY - modalTouchStartY;
+    const isAtTop = modalBody.scrollTop <= 0;
+    const isAtBottom = Math.ceil(modalBody.scrollTop + modalBody.clientHeight) >= modalBody.scrollHeight;
+
+    if ((isAtTop && deltaY > 0) || (isAtBottom && deltaY < 0)) {
+        e.preventDefault();
+    }
 }
 
 function lockPageScroll() {
@@ -435,8 +462,8 @@ function lockPageScroll() {
         return;
     }
 
-    lockedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-    document.body.style.top = `-${lockedScrollY}px`;
+    const scrollContainer = document.querySelector('.main-content');
+    lockedScrollY = scrollContainer?.scrollTop || window.scrollY || document.documentElement.scrollTop || 0;
     document.body.classList.add('modal-open');
 }
 
@@ -446,8 +473,14 @@ function unlockPageScroll() {
     }
 
     document.body.classList.remove('modal-open');
-    document.body.style.top = '';
-    window.scrollTo(0, lockedScrollY);
+    const scrollContainer = document.querySelector('.main-content');
+
+    if (scrollContainer) {
+        scrollContainer.scrollTop = lockedScrollY;
+    } else {
+        window.scrollTo(0, lockedScrollY);
+    }
+
     lockedScrollY = 0;
 }
 
