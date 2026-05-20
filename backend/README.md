@@ -430,3 +430,23 @@ Backup export/import всегда работает в рамках текуще�
 
 - Полная frontend-интеграция данных.
 - Backup API.
+
+## Feedback endpoint
+
+Обратная связь тренеров сохраняется в backend-сущности `Feedback` и привязана к текущему `userId`.
+
+```http
+POST /api/feedback
+```
+
+Пример запроса:
+
+```json
+{
+  "type": "bug",
+  "message": "Неудобно редактировать тренировку с телефона",
+  "page": "#settings"
+}
+```
+
+Допустимые `type`: `bug`, `idea`, `inconvenience`, `other`. Поле `message` обязательно, пустое сообщение не сохраняется. Новая запись получает `status: "new"`.

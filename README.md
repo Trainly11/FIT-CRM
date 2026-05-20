@@ -432,3 +432,14 @@ localStorage.removeItem('crm_api_base_url')
 ```
 
 Файлы `.env`, `backend/.env`, `backend/prisma/dev.db`, `backend/prisma/dev.db-journal`, `node_modules/` и `backend/node_modules/` не должны попадать в Git.
+## Обратная связь
+
+На странице `#settings` есть MVP-форма обратной связи для тренеров-пользователей. Пользователь выбирает тип обращения (`bug`, `inconvenience`, `idea`, `other`) и отправляет сообщение владельцу продукта.
+
+Обращения сохраняются на backend через endpoint:
+
+```http
+POST /api/feedback
+```
+
+Backend хранит feedback в сущности `Feedback`, привязывает запись к текущему `userId` из JWT и сохраняет текущий hash-route в поле `page`, если frontend его передал.

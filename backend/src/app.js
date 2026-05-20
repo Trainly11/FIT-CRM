@@ -5,6 +5,7 @@ import { errorMiddleware, notFoundMiddleware } from './middleware/errorMiddlewar
 import authRoutes from './routes/authRoutes.js';
 import backupRoutes from './routes/backupRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
 import programRoutes from './routes/programRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
@@ -26,6 +27,7 @@ export function createApp() {
   });
 
   app.use('/auth', authRoutes);
+  app.use('/api/feedback', feedbackRoutes);
   app.use('/backup', backupRoutes);
   app.use('/clients', clientRoutes);
   app.use('/progress', progressRoutes);

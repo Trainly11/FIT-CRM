@@ -388,6 +388,13 @@ async function updateSettings(updates = {}) {
     return normalizedSettings;
 }
 
+async function createFeedback(data = {}) {
+    return request('/api/feedback', {
+        method: 'POST',
+        body: toBackendFeedbackPayload(data)
+    });
+}
+
 async function exportBackup() {
     return backup.exportBackendBackup(async () => request('/backup/export'));
 }
@@ -1055,6 +1062,14 @@ function normalizeSettings(settings = {}) {
     };
 }
 
+function toBackendFeedbackPayload(data = {}) {
+    return {
+        type: String(data.type || 'other').trim(),
+        message: String(data.message || '').trim(),
+        page: String(data.page || '').trim() || null
+    };
+}
+
 function normalizeSerializableId(value) {
     if (value === null || value === undefined || value === '') {
         return null;
@@ -1164,6 +1179,7 @@ export const crmApi = {
     clearReadReminderIds,
     getSettings,
     updateSettings,
+    createFeedback,
     exportBackup,
     importBackup
 };
