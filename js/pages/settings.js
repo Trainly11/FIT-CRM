@@ -1,5 +1,6 @@
 import { crmApi } from '../api/index.js';
 import { getStoredUser } from '../utils/auth.js';
+import { showOnboarding } from '../utils/onboarding.js';
 
 let listenersAttached = false;
 const ADMIN_EMAIL = 'mtnvch@mail.ru';
@@ -95,6 +96,9 @@ export async function renderSettings() {
             <article class="settings-backup__card">
                 <h4>Аккаунт</h4>
                 <p>Выйдите из текущей сессии на этом устройстве. Данные аккаунта останутся на backend и будут доступны после повторного входа.</p>
+                <button class="button button--secondary" type="button" data-onboarding-open>
+                    Показать onboarding снова
+                </button>
                 <button class="button button--secondary" type="button" data-auth-logout>
                     Выйти
                 </button>
@@ -125,6 +129,10 @@ function attachSettingsEvents(root) {
             crmApi.exportBackup()
                 .then(() => showStatus('Резервная копия скачана.'))
                 .catch(error => showStatus(error.message || 'Не удалось скачать резервную копию.', true));
+        }
+
+        if (event.target.closest('[data-onboarding-open]')) {
+            showOnboarding();
         }
     });
 

@@ -1330,6 +1330,116 @@ body.modal-open .mobile-nav {
     max-width: 240px;
 }
 
+.onboarding-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-tooltip) + 30);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+        calc(env(safe-area-inset-top) + var(--spacing-lg))
+        var(--spacing-md)
+        calc(env(safe-area-inset-bottom) + var(--spacing-lg));
+    background:
+        radial-gradient(circle at 18% 0%, rgba(151, 109, 255, 0.22), transparent 18rem),
+        radial-gradient(circle at 90% 10%, rgba(183, 255, 42, 0.1), transparent 14rem),
+        rgba(2, 4, 10, 0.78);
+    backdrop-filter: blur(16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.onboarding-card {
+    width: min(100%, 460px);
+    display: grid;
+    gap: var(--spacing-md);
+    padding: var(--spacing-xl);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-xl);
+    background:
+        linear-gradient(145deg, rgba(29, 27, 65, 0.94), rgba(7, 14, 18, 0.96)),
+        var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 32px 90px -46px rgba(151, 109, 255, 0.75);
+}
+
+.onboarding-card__header,
+.onboarding-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.onboarding-card__eyebrow,
+.onboarding-card__count {
+    margin: 0;
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.onboarding-card__skip {
+    min-height: 34px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.onboarding-card__progress {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.onboarding-card__dot {
+    width: 100%;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.onboarding-card__dot--active {
+    background: linear-gradient(90deg, var(--color-primary), #9d7cff);
+}
+
+.onboarding-card__title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-2xl);
+}
+
+.onboarding-card__text {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-base);
+    line-height: 1.55;
+}
+
+.onboarding-card__error {
+    min-height: 1.4em;
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+}
+
+@media (max-width: 480px) {
+    .onboarding-card {
+        padding: var(--spacing-lg);
+    }
+
+    .onboarding-card__actions .button {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-right: var(--spacing-md);
+        padding-left: var(--spacing-md);
+    }
+}
+
 .client-profile__muted {
     margin: 0;
     color: var(--color-text-secondary);

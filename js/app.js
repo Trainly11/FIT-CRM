@@ -9,6 +9,7 @@ import * as events from './utils/events.js';
 import * as auth from './utils/auth.js';
 import { crmApi } from './api/index.js';
 import { initReminderReadStateSync, refreshReminderReadState } from './utils/reminderSync.js';
+import { maybeShowOnboarding } from './utils/onboarding.js';
 
 let crmInitialized = false;
 let authMode = 'login';
@@ -25,9 +26,10 @@ async function main() {
         if (auth.getToken()) {
             await auth.getCurrentUser();
             showCrm();
-            await prepareCrmData();
+            const settings = await prepareCrmData();
             startCrm();
             refreshReminderReadState({ force: true });
+            maybeShowOnboarding(settings);
             return;
         }
 
@@ -54,8 +56,9 @@ function startCrm() {
 
 async function prepareCrmData() {
     runDataMigrations();
-    await crmApi.getSettings().catch(error => {
+    return crmApi.getSettings().catch(error => {
         console.warn('getSettings failed:', error);
+        return null;
     });
 }
 
@@ -102,10 +105,11 @@ async function handleAuthSubmit(event) {
 
         form.reset();
         showCrm();
-        await prepareCrmData();
+        const settings = await prepareCrmData();
         startCrm();
         navigation.navigateToPage('dashboard');
         refreshReminderReadState({ force: true });
+        maybeShowOnboarding(settings);
     } catch (error) {
         setAuthError(error.message || 'Не удалось выполнить вход');
     } finally {
