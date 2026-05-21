@@ -395,6 +395,19 @@ async function createFeedback(data = {}) {
     });
 }
 
+async function getFeedback() {
+    return request('/api/feedback');
+}
+
+async function updateFeedbackStatus(id, status) {
+    return request(`/api/feedback/${Number(id)}/status`, {
+        method: 'PATCH',
+        body: {
+            status: String(status || '').trim()
+        }
+    });
+}
+
 async function exportBackup() {
     return backup.exportBackendBackup(async () => request('/backup/export'));
 }
@@ -1180,6 +1193,8 @@ export const crmApi = {
     getSettings,
     updateSettings,
     createFeedback,
+    getFeedback,
+    updateFeedbackStatus,
     exportBackup,
     importBackup
 };

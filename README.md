@@ -443,3 +443,23 @@ POST /api/feedback
 ```
 
 Backend хранит feedback в сущности `Feedback`, привязывает запись к текущему `userId` из JWT и сохраняет текущий hash-route в поле `page`, если frontend его передал.
+
+### Просмотр обратной связи владельцем
+
+Минимальный просмотр обратной связи доступен в `#settings` только владельцу продукта. Админ определяется по email:
+
+```text
+ADMIN_EMAIL=mtnvch@mail.ru
+```
+
+Если `ADMIN_EMAIL` не задан на backend, используется fallback `mtnvch@mail.ru`. На Render переменную лучше задать явно.
+
+Backend endpoints:
+
+```http
+POST /api/feedback
+GET /api/feedback
+PATCH /api/feedback/:id/status
+```
+
+`GET /api/feedback` и `PATCH /api/feedback/:id/status` доступны только администратору. Обычные пользователи могут только отправлять обратную связь через `POST /api/feedback` и не видят чужие обращения.

@@ -8,7 +8,8 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  corsOrigin: process.env.CORS_ORIGIN || '*'
+  corsOrigin: process.env.CORS_ORIGIN || '*',
+  adminEmail: process.env.ADMIN_EMAIL || 'mtnvch@mail.ru'
 };
 
 export function validateEnv() {

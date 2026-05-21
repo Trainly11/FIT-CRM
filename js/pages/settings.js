@@ -1,6 +1,13 @@
 import { crmApi } from '../api/index.js';
+import { getStoredUser } from '../utils/auth.js';
 
 let listenersAttached = false;
+const ADMIN_EMAIL = 'mtnvch@mail.ru';
+const FEEDBACK_STATUS_LABELS = {
+    new: 'Новая',
+    reviewed: 'На рассмотрении',
+    resolved: 'Решена'
+};
 
 export async function renderSettings() {
     const root = document.getElementById('settings-root');
@@ -12,6 +19,19 @@ export async function renderSettings() {
     await crmApi.getSettings().catch(error => {
         console.warn('getSettings failed:', error);
     });
+
+    const currentUser = getStoredUser();
+    const isAdmin = isAdminUser(currentUser);
+    let adminFeedback = [];
+    let adminFeedbackError = '';
+
+    if (isAdmin) {
+        try {
+            adminFeedback = await crmApi.getFeedback();
+        } catch (error) {
+            adminFeedbackError = error.message || 'Не удалось загрузить обратную связь пользователей.';
+        }
+    }
 
     root.innerHTML = `
         <section class="settings-section">
@@ -69,6 +89,8 @@ export async function renderSettings() {
                     <p class="settings-backup__status" data-feedback-status aria-live="polite"></p>
                 </form>
             </article>
+
+            ${isAdmin ? renderAdminFeedbackBlock(adminFeedback, adminFeedbackError) : ''}
 
             <article class="settings-backup__card">
                 <h4>Аккаунт</h4>
@@ -147,6 +169,30 @@ function attachSettingsEvents(root) {
     });
 
     root.addEventListener('change', async (event) => {
+        const statusSelect = event.target.closest('[data-feedback-status-select]');
+
+        if (statusSelect) {
+            const feedbackId = statusSelect.dataset.feedbackId;
+            const card = statusSelect.closest('[data-admin-feedback-card]');
+            const previousStatus = statusSelect.dataset.currentStatus || statusSelect.value;
+
+            statusSelect.disabled = true;
+            setAdminFeedbackStatus(card, '');
+
+            try {
+                const updatedFeedback = await crmApi.updateFeedbackStatus(feedbackId, statusSelect.value);
+                statusSelect.dataset.currentStatus = updatedFeedback.status;
+                setAdminFeedbackStatus(card, 'Статус обновлён.');
+            } catch (error) {
+                statusSelect.value = previousStatus;
+                setAdminFeedbackStatus(card, error.message || 'Не удалось обновить статус.', true);
+            } finally {
+                statusSelect.disabled = false;
+            }
+
+            return;
+        }
+
         const input = event.target.closest('[data-backup-import]');
 
         if (!input) {
@@ -175,6 +221,94 @@ function attachSettingsEvents(root) {
     });
 
     listenersAttached = true;
+}
+
+function renderAdminFeedbackBlock(feedbackItems = [], errorMessage = '') {
+    const content = errorMessage
+        ? `<p class="settings-backup__status settings-backup__status--error">${escapeHtml(errorMessage)}</p>`
+        : renderAdminFeedbackList(feedbackItems);
+
+    return `
+        <article class="settings-backup__card settings-feedback-admin">
+            <h4>Обратная связь пользователей</h4>
+            <p>Видно только владельцу продукта. Новые обращения отображаются сверху.</p>
+            ${content}
+        </article>
+    `;
+}
+
+function renderAdminFeedbackList(feedbackItems = []) {
+    if (!feedbackItems.length) {
+        return '<p class="settings-feedback-admin__empty">Обратной связи пока нет.</p>';
+    }
+
+    return `
+        <div class="settings-feedback-admin__list">
+            ${feedbackItems.map(renderAdminFeedbackCard).join('')}
+        </div>
+    `;
+}
+
+function renderAdminFeedbackCard(item = {}) {
+    const user = item.user || {};
+    const status = normalizeFeedbackStatus(item.status);
+    const userLabel = user.email || user.name || `user #${item.userId || ''}`.trim();
+    const page = item.page || 'Страница не указана';
+
+    return `
+        <article class="settings-feedback-admin__item" data-admin-feedback-card>
+            <div class="settings-feedback-admin__header">
+                <span class="settings-feedback-admin__type">${escapeHtml(getFeedbackTypeLabel(item.type))}</span>
+                <span class="settings-feedback-admin__date">${escapeHtml(formatDateTime(item.createdAt))}</span>
+            </div>
+            <p class="settings-feedback-admin__message">${escapeHtml(item.message || '')}</p>
+            <div class="settings-feedback-admin__meta">
+                <span>${escapeHtml(userLabel)}</span>
+                <span>${escapeHtml(page)}</span>
+            </div>
+            <label class="form__group settings-feedback-admin__status">
+                <span class="form__label">Статус</span>
+                <select class="input-field" data-feedback-status-select data-feedback-id="${escapeHtml(item.id)}" data-current-status="${escapeHtml(status)}">
+                    ${renderFeedbackStatusOptions(status)}
+                </select>
+            </label>
+            <p class="settings-backup__status" data-admin-feedback-status aria-live="polite"></p>
+        </article>
+    `;
+}
+
+function renderFeedbackStatusOptions(selectedStatus) {
+    return Object.entries(FEEDBACK_STATUS_LABELS)
+        .map(([value, label]) => `
+            <option value="${value}"${value === selectedStatus ? ' selected' : ''}>${label}</option>
+        `)
+        .join('');
+}
+
+function getFeedbackTypeLabel(type) {
+    const labels = {
+        bug: 'Баг',
+        inconvenience: 'Неудобство',
+        idea: 'Идея',
+        other: 'Другое'
+    };
+
+    return labels[type] || 'Другое';
+}
+
+function normalizeFeedbackStatus(status) {
+    return FEEDBACK_STATUS_LABELS[status] ? status : 'new';
+}
+
+function setAdminFeedbackStatus(card, message, isError = false) {
+    const status = card?.querySelector('[data-admin-feedback-status]');
+
+    if (!status) {
+        return;
+    }
+
+    status.textContent = message;
+    status.classList.toggle('settings-backup__status--error', isError);
 }
 
 function showStatus(message, isError = false) {
@@ -207,4 +341,37 @@ function setFeedbackSubmitting(form, isSubmitting) {
         submitButton.disabled = isSubmitting;
         submitButton.textContent = isSubmitting ? 'Отправляем...' : 'Отправить';
     }
+}
+
+function isAdminUser(user) {
+    return String(user?.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+function formatDateTime(value) {
+    if (!value) {
+        return 'Дата не указана';
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return 'Дата не указана';
+    }
+
+    return new Intl.DateTimeFormat('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    }).format(date);
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
 }

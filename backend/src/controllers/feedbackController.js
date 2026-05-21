@@ -8,3 +8,21 @@ export async function createFeedback(req, res, next) {
     next(error);
   }
 }
+
+export async function getFeedback(req, res, next) {
+  try {
+    const feedback = await feedbackService.getFeedbackList();
+    res.json({ data: feedback });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateFeedbackStatus(req, res, next) {
+  try {
+    const feedback = await feedbackService.updateFeedbackStatus(req.params.id, req.body?.status);
+    res.json({ data: feedback });
+  } catch (error) {
+    next(error);
+  }
+}

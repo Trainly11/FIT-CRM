@@ -450,3 +450,22 @@ POST /api/feedback
 ```
 
 Допустимые `type`: `bug`, `idea`, `inconvenience`, `other`. Поле `message` обязательно, пустое сообщение не сохраняется. Новая запись получает `status: "new"`.
+
+### Feedback admin view
+
+Для минимального просмотра обратной связи владельцем продукта backend использует env:
+
+```env
+ADMIN_EMAIL="mtnvch@mail.ru"
+```
+
+Если переменная не задана, используется fallback `mtnvch@mail.ru`, но в production/Render её лучше указать явно.
+
+Admin endpoints:
+
+```http
+GET /api/feedback
+PATCH /api/feedback/:id/status
+```
+
+Доступ есть только у авторизованного пользователя, чей `email` совпадает с `ADMIN_EMAIL`. `GET /api/feedback` возвращает обращения с данными пользователя (`email`, `name`) и сортирует их по `createdAt desc`. `PATCH /api/feedback/:id/status` принимает только статусы `new`, `reviewed`, `resolved`.
