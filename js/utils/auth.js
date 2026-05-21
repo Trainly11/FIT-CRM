@@ -6,13 +6,13 @@ const USER_KEY = 'crm_current_user';
 export async function register(email, password, name) {
     const result = await authApi.register(email, password, name);
     persistAuthResult(result);
-    return result.user;
+    return result;
 }
 
 export async function login(email, password) {
     const result = await authApi.login(email, password);
     persistAuthResult(result);
-    return result.user;
+    return result;
 }
 
 export function logout() {
@@ -47,6 +47,14 @@ export async function getCurrentUser() {
     return user;
 }
 
+export async function verifyEmail(token) {
+    return authApi.verifyEmail(token);
+}
+
+export async function resendVerification(email) {
+    return authApi.resendVerification(email);
+}
+
 export function getStoredUser() {
     try {
         return JSON.parse(localStorage.getItem(USER_KEY)) || null;
@@ -57,6 +65,10 @@ export function getStoredUser() {
 }
 
 function persistAuthResult(result) {
+    if (!result?.token || !result?.user) {
+        return;
+    }
+
     setToken(result.token);
     setCurrentUser(result.user);
 }

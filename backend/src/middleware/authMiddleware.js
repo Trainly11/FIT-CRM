@@ -15,11 +15,15 @@ export async function authMiddleware(req, res, next) {
     const payload = jwt.verify(token, env.jwtSecret);
     const user = await prisma.user.findUnique({
       where: { id: Number(payload.userId) },
-      select: { id: true, email: true, name: true, createdAt: true, updatedAt: true }
+      select: { id: true, email: true, emailVerified: true, name: true, createdAt: true, updatedAt: true }
     });
 
     if (!user) {
       throw new AppError('User not found', 401, 'AUTH_USER_NOT_FOUND');
+    }
+
+    if (!user.emailVerified) {
+      throw new AppError('Email verification is required', 403, 'EMAIL_VERIFICATION_REQUIRED');
     }
 
     req.user = user;

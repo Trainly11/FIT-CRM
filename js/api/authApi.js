@@ -21,6 +21,20 @@ export async function getCurrentUser(token) {
     });
 }
 
+export async function verifyEmail(token) {
+    return request('/api/auth/verify-email', {
+        method: 'POST',
+        body: { token }
+    });
+}
+
+export async function resendVerification(email) {
+    return request('/api/auth/resend-verification', {
+        method: 'POST',
+        body: { email }
+    });
+}
+
 async function request(path, options = {}) {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
         method: options.method || 'GET',

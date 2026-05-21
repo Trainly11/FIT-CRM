@@ -27,6 +27,7 @@ export function createApp() {
   });
 
   app.use('/auth', authRoutes);
+  app.use('/api/auth', authRoutes);
   app.use('/api/feedback', feedbackRoutes);
   app.use('/backup', backupRoutes);
   app.use('/clients', clientRoutes);

@@ -475,3 +475,30 @@ PATCH /settings
 ```
 
 с `onboardingCompleted: true`, поэтому onboarding не появляется повторно после обновления страницы или нового входа. В `#settings` есть кнопка `Показать onboarding снова` для ручного повторного открытия.
+
+## Email verification
+
+Регистрация требует подтверждения email через Resend. Новый пользователь создаётся с `emailVerified: false`, получает письмо со ссылкой:
+
+```text
+https://mitunevich.ru/#verify-email?token=...
+```
+
+Пока email не подтверждён, backend не выдаёт JWT для полноценного входа в CRM. Существующие пользователи при migration помечаются как `emailVerified: true`, чтобы не заблокировать текущие аккаунты.
+
+Auth endpoints:
+
+```http
+POST /auth/register
+POST /auth/login
+POST /api/auth/verify-email
+POST /api/auth/resend-verification
+```
+
+Для Render нужны env:
+
+```env
+RESEND_API_KEY=
+EMAIL_FROM="Trainly <noreply@send.mitunevich.ru>"
+FRONTEND_URL="https://mitunevich.ru"
+```

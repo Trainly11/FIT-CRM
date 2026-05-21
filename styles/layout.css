@@ -211,6 +211,26 @@ body.auth-active .mobile-nav {
     font-size: var(--font-size-sm);
 }
 
+.auth-verification-notice {
+    display: grid;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid rgba(183, 255, 42, 0.18);
+    border-radius: var(--radius-lg);
+    background-color: rgba(183, 255, 42, 0.07);
+}
+
+.auth-verification-notice[hidden] {
+    display: none;
+}
+
+.auth-verification-notice p {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+}
+
 body.modal-open .mobile-nav {
     pointer-events: none;
 }

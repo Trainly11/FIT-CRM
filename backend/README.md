@@ -469,3 +469,35 @@ PATCH /api/feedback/:id/status
 ```
 
 Доступ есть только у авторизованного пользователя, чей `email` совпадает с `ADMIN_EMAIL`. `GET /api/feedback` возвращает обращения с данными пользователя (`email`, `name`) и сортирует их по `createdAt desc`. `PATCH /api/feedback/:id/status` принимает только статусы `new`, `reviewed`, `resolved`.
+
+## Email verification
+
+Email verification работает через Resend без дополнительной npm-зависимости: backend отправляет письмо через Resend REST API.
+
+Prisma:
+
+- `User.emailVerified Boolean @default(false)`
+- `EmailVerificationToken` с уникальным `token`, `expiresAt` и связью с `User`
+
+Migration помечает существующих пользователей как `emailVerified=true`, чтобы текущие аккаунты не были заблокированы после deploy.
+
+Endpoints:
+
+```http
+POST /auth/register
+POST /auth/login
+POST /api/auth/verify-email
+POST /api/auth/resend-verification
+```
+
+`POST /auth/register` создаёт пользователя с `emailVerified=false`, создаёт token на 24 часа и отправляет письмо. JWT не возвращается до подтверждения email.
+
+`POST /auth/login` при неподтверждённом email возвращает `emailVerificationRequired: true` без JWT.
+
+Render env:
+
+```env
+RESEND_API_KEY=
+EMAIL_FROM="Trainly <noreply@send.mitunevich.ru>"
+FRONTEND_URL="https://mitunevich.ru"
+```

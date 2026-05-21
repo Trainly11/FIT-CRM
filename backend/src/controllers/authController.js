@@ -25,3 +25,21 @@ export async function me(req, res, next) {
     next(error);
   }
 }
+
+export async function verifyEmail(req, res, next) {
+  try {
+    const result = await authService.verifyEmail(req.body?.token);
+    res.json({ data: result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resendVerification(req, res, next) {
+  try {
+    const result = await authService.resendVerificationEmail(req.body);
+    res.json({ data: result });
+  } catch (error) {
+    next(error);
+  }
+}

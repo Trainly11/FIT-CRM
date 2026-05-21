@@ -44,11 +44,30 @@
                 </label>
 
                 <p class="auth-form__error" id="auth-error" role="alert"></p>
+                <div class="auth-verification-notice" id="auth-verification-notice" hidden>
+                    <p id="auth-verification-message"></p>
+                    <button class="button button--secondary button--block" type="button" id="auth-resend-verification">
+                        Отправить письмо повторно
+                    </button>
+                    <p class="auth-form__error" id="auth-verification-error" role="alert"></p>
+                </div>
 
                 <button class="button button--primary button--block" type="submit" id="auth-submit">
                     Войти
                 </button>
             </form>
+        </div>
+    </section>
+
+    <section class="auth-screen" id="verify-email-screen" hidden>
+        <div class="auth-card">
+            <div class="auth-card__brand">
+                <span class="auth-card__logo">Trainly</span>
+                <p id="verify-email-status">Подтверждаем email...</p>
+            </div>
+            <button class="button button--primary button--block" type="button" id="verify-email-login-btn" hidden>
+                Перейти ко входу
+            </button>
         </div>
     </section>
 

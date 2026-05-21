@@ -9,7 +9,10 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || '*',
-  adminEmail: process.env.ADMIN_EMAIL || 'mtnvch@mail.ru'
+  adminEmail: process.env.ADMIN_EMAIL || 'mtnvch@mail.ru',
+  resendApiKey: process.env.RESEND_API_KEY,
+  emailFrom: process.env.EMAIL_FROM || 'Trainly <noreply@send.mitunevich.ru>',
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173'
 };
 
 export function validateEnv() {
@@ -29,6 +32,18 @@ export function validateEnv() {
 
     if (!env.corsOrigin || env.corsOrigin === '*') {
       throw new Error('CORS_ORIGIN must be set to the frontend production domain in production');
+    }
+
+    if (!env.resendApiKey) {
+      throw new Error('RESEND_API_KEY must be set in production');
+    }
+
+    if (!process.env.EMAIL_FROM) {
+      throw new Error('EMAIL_FROM must be set in production');
+    }
+
+    if (!process.env.FRONTEND_URL) {
+      throw new Error('FRONTEND_URL must be set in production');
     }
   }
 }
