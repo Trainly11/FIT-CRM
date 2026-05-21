@@ -18,6 +18,8 @@
             radial-gradient(circle at 24% 1rem, rgba(42, 255, 199, 0.13), transparent 17rem),
             radial-gradient(circle at 86% 10rem, rgba(183, 255, 42, 0.09), transparent 15rem),
             linear-gradient(180deg, #0a0a1f 0%, var(--mobile-bg) 48%, #020607 100%);
+        --mobile-keyboard-bg:
+            linear-gradient(180deg, rgba(2, 6, 7, 0), #020607 18%, #05070f 100%);
     }
 
     html {
@@ -31,6 +33,7 @@
         background-color: #05070f;
         background: var(--mobile-root-bg);
         background-attachment: fixed;
+        color-scheme: dark;
         overscroll-behavior: none;
     }
 
@@ -49,6 +52,7 @@
         background-color: #05070f;
         background: var(--mobile-root-bg);
         background-attachment: fixed;
+        color-scheme: dark;
         overscroll-behavior: none;
     }
 
@@ -78,9 +82,29 @@
         transform: translateZ(0);
     }
 
+    body::after {
+        content: "";
+        position: fixed;
+        right: 0;
+        bottom: -520px;
+        left: 0;
+        z-index: -1;
+        height: 680px;
+        pointer-events: none;
+        background-color: #05070f;
+        background: var(--mobile-keyboard-bg);
+        transform: translateZ(0);
+    }
+
+    body:focus-within::after {
+        bottom: -620px;
+        height: 820px;
+    }
+
     .auth-screen {
         inset: 0 0 -96px;
         min-height: 100vh;
+        min-height: 100svh;
         min-height: 100dvh;
         min-height: 100lvh;
         padding:
@@ -90,6 +114,7 @@
         background-color: #05070f;
         background: var(--mobile-root-bg);
         background-attachment: fixed;
+        color-scheme: dark;
     }
 
     .auth-card {
@@ -112,6 +137,7 @@
         background-color: #05070f;
         background: var(--mobile-app-bg);
         background-attachment: fixed;
+        color-scheme: dark;
     }
 
     .main-content,
@@ -134,6 +160,7 @@
         overflow-y: auto;
         background: var(--mobile-app-bg);
         background-attachment: fixed;
+        color-scheme: dark;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
         scroll-padding-top: var(--mobile-content-top);
@@ -175,6 +202,7 @@
 
     .modal-overlay {
         background-color: rgba(2, 4, 10, 0.76);
+        color-scheme: dark;
         overflow: hidden;
         overscroll-behavior: none;
     }
@@ -196,6 +224,7 @@
         max-height: calc(100lvh - env(safe-area-inset-top) - (var(--spacing-md) * 2));
         overflow: hidden;
         background-color: #0b1018;
+        color-scheme: dark;
     }
 
     .modal > .form {
@@ -338,6 +367,24 @@
         background: rgba(155, 124, 255, 0.1);
         color: rgba(230, 218, 255, 0.92);
         box-shadow: inset 0 0 0 1px rgba(155, 124, 255, 0.16);
+    }
+
+    .input-field,
+    select.input-field,
+    textarea.input-field {
+        color-scheme: dark;
+    }
+
+    .input-field:-webkit-autofill,
+    .input-field:-webkit-autofill:hover,
+    .input-field:-webkit-autofill:focus,
+    textarea.input-field:-webkit-autofill,
+    textarea.input-field:-webkit-autofill:hover,
+    textarea.input-field:-webkit-autofill:focus {
+        -webkit-text-fill-color: var(--color-text);
+        caret-color: var(--color-text);
+        box-shadow: 0 0 0 1000px rgba(18, 25, 36, 0.96) inset;
+        transition: background-color 9999s ease-out;
     }
 
     html,
