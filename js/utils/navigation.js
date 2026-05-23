@@ -19,6 +19,7 @@ import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 const DEFAULT_PAGE = 'dashboard';
 let currentClientProfileId = null;
 let currentClientProfileTab = 'overview';
+let currentRouteKey = null;
 
 const HASH_TO_PAGE = {
     dashboard: 'dashboard',
@@ -55,6 +56,8 @@ const MORE_NAV_PAGES = ['more', 'trainings', 'payments', 'statistics', 'reminder
 export function navigateToPage(pageName, options = {}) {
     const { updateHash = true } = options;
     const normalizedPage = normalizePageName(pageName);
+    const nextRouteKey = getRouteKey(normalizedPage);
+    const shouldResetScroll = currentRouteKey !== nextRouteKey;
     const pages = document.querySelectorAll('.page');
     const menuItems = document.querySelectorAll('.menu-item');
     const mobileNavItems = document.querySelectorAll('.mobile-nav__item[data-page]');
@@ -125,6 +128,11 @@ export function navigateToPage(pageName, options = {}) {
             break;
         default:
             console.warn(`Неизвестная страница: ${normalizedPage}`);
+    }
+
+    if (shouldResetScroll) {
+        currentRouteKey = nextRouteKey;
+        requestAnimationFrame(resetPageScroll);
     }
 }
 
@@ -198,6 +206,32 @@ function closeMobileMenu() {
     sidebar.classList.remove('sidebar--open');
     menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.setAttribute('aria-label', 'Открыть меню');
+}
+
+function resetPageScroll() {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.scrollTop = 0;
+        mainContent.scrollLeft = 0;
+    }
+
+    const activePage = document.querySelector('.page--active');
+    if (activePage) {
+        activePage.scrollTop = 0;
+        activePage.scrollLeft = 0;
+    }
+}
+
+function getRouteKey(pageName) {
+    if (pageName === 'client-profile' && currentClientProfileId) {
+        return `${pageName}:${currentClientProfileId}`;
+    }
+
+    return pageName;
 }
 
 function getPageFromHash() {
