@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS = {
   language: 'ru',
   onboardingCompleted: false
 };
+const PACKAGE_TYPES = ['sessions', 'period', 'sessions_period'];
 
 export async function exportBackup(userId) {
   const [
@@ -101,6 +102,7 @@ async function restoreClients(tx, userId, clients = []) {
         trainingsTotal: normalizeNonNegativeInteger(client.trainingsTotal),
         trainingsLeft: normalizeNonNegativeInteger(client.trainingsLeft),
         subscriptionEnd: normalizeDateOnly(client.subscriptionEnd),
+        ...normalizeClientPackageForRestore(client),
         archivedAt: normalizeDateTime(client.archivedAt)
       }
     });
@@ -361,6 +363,14 @@ function serializeClient(client) {
     trainingsTotal: client.trainingsTotal,
     trainingsLeft: client.trainingsLeft,
     subscriptionEnd: toDateOnly(client.subscriptionEnd),
+    packageType: client.packageType || 'sessions_period',
+    packageTitle: client.packageTitle || '',
+    totalSessions: client.totalSessions,
+    remainingSessions: client.remainingSessions,
+    packageStartDate: toDateOnly(client.packageStartDate),
+    packageEndDate: toDateOnly(client.packageEndDate),
+    packagePrice: client.packagePrice,
+    packageNotes: client.packageNotes || '',
     archivedAt: client.archivedAt,
     createdAt: client.createdAt,
     updatedAt: client.updatedAt
@@ -550,6 +560,15 @@ function normalizeNonNegativeInteger(value) {
   return Number.isFinite(normalized) && normalized > 0 ? Math.floor(normalized) : 0;
 }
 
+function normalizeNullableInteger(value) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  const normalized = Number(value);
+  return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : null;
+}
+
 function normalizeNullableText(value) {
   const normalized = normalizeText(value);
   return normalized || null;
@@ -557,6 +576,56 @@ function normalizeNullableText(value) {
 
 function normalizeText(value) {
   return String(value || '').trim();
+}
+
+function normalizeClientPackageForRestore(client = {}) {
+  const packageType = normalizePackageType(client.packageType || inferPackageType(client));
+  const hasSessions = packageType === 'sessions' || packageType === 'sessions_period';
+  const totalSessions = hasSessions ? normalizeNullableInteger(client.totalSessions ?? client.trainingsTotal) : null;
+  const remainingSessions = hasSessions
+    ? normalizeNullableInteger(client.remainingSessions ?? client.trainingsLeft ?? totalSessions)
+    : null;
+  const packageEndDate = normalizeDateOnly(client.packageEndDate ?? client.subscriptionEnd);
+  const packageTitle = normalizeNullableText(client.packageTitle ?? client.subscriptionTitle);
+
+  return {
+    packageType,
+    packageTitle,
+    totalSessions,
+    remainingSessions,
+    packageStartDate: normalizeDateOnly(client.packageStartDate),
+    packageEndDate,
+    packagePrice: normalizeNullableNumber(client.packagePrice),
+    packageNotes: normalizeNullableText(client.packageNotes),
+    subscriptionTitle: packageTitle,
+    trainingsTotal: totalSessions ?? 0,
+    trainingsLeft: remainingSessions ?? 0,
+    subscriptionEnd: packageEndDate
+  };
+}
+
+function normalizePackageType(value) {
+  const normalized = String(value || '').trim();
+  return PACKAGE_TYPES.includes(normalized) ? normalized : 'sessions_period';
+}
+
+function inferPackageType(client = {}) {
+  const totalSessions = normalizeNullableInteger(client.totalSessions ?? client.trainingsTotal);
+  const packageEndDate = normalizeDateOnly(client.packageEndDate ?? client.subscriptionEnd);
+
+  if (totalSessions && packageEndDate) {
+    return 'sessions_period';
+  }
+
+  if (totalSessions) {
+    return 'sessions';
+  }
+
+  if (packageEndDate) {
+    return 'period';
+  }
+
+  return 'sessions_period';
 }
 
 function toArray(value) {

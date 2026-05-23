@@ -122,6 +122,11 @@ GET /health
 }
 ```
 
+`packageType` может быть:
+- `sessions` — пакет по количеству тренировок, срок необязателен;
+- `period` — период сопровождения, `packageEndDate` обязателен, занятия не списываются;
+- `sessions_period` — пакет тренировок со сроком действия.
+
 ## Auth endpoints
 
 ### POST `/auth/register`
@@ -212,10 +217,14 @@ DELETE /clients/:id
   "phone": "+7 900 111-22-33",
   "goal": "weight loss",
   "notes": "Короткие интенсивные тренировки",
-  "subscriptionTitle": "Персональный",
-  "trainingsTotal": 12,
-  "trainingsLeft": 8,
-  "subscriptionEnd": "2026-06-15"
+  "packageType": "sessions_period",
+  "packageTitle": "Персональный",
+  "totalSessions": 12,
+  "remainingSessions": 8,
+  "packageStartDate": "2026-05-15",
+  "packageEndDate": "2026-06-15",
+  "packagePrice": 12000,
+  "packageNotes": "Пакет + срок"
 }
 ```
 

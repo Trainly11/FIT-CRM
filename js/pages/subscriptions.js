@@ -1,12 +1,20 @@
 /**
  * pages/subscriptions.js
  * ================================
- * Рабочий реестр абонементов на основе существующих данных клиентов.
+ * Рабочий реестр пакетов на основе существующих данных клиентов.
  */
 
 import * as clientStore from '../storage/clientStore.js';
 import { crmApi } from '../api/index.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
+import {
+    formatPackageSummary,
+    getPackageEndDate,
+    getPackageRemainingSessions,
+    getPackageTotalSessions,
+    packageHasDateLimit,
+    packageHasSessionLimit
+} from '../utils/packageUtils.js';
 
 const ENDING_SOON_DAYS = 7;
 
@@ -57,7 +65,7 @@ async function updateSubscriptionsList() {
         console.error('getSubscriptions failed:', error);
         list.innerHTML = `
             <div class="empty-state subscriptions-empty">
-                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить абонементы.'))}</p>
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить пакеты.'))}</p>
             </div>
         `;
         return;
@@ -66,19 +74,19 @@ async function updateSubscriptionsList() {
     if (clients.length === 0) {
         list.innerHTML = `
             <div class="empty-state subscriptions-empty">
-                <p class="empty-state__text">Абонементы не найдены</p>
+                <p class="empty-state__text">Пакеты не найдены</p>
             </div>
         `;
         return;
     }
 
     list.innerHTML = `
-        <div class="subscriptions-register" role="table" aria-label="Реестр абонементов">
+        <div class="subscriptions-register" role="table" aria-label="Реестр пакетов">
             <div class="subscriptions-register__header" role="row">
                 <span role="columnheader">Клиент</span>
+                <span role="columnheader">Пакет</span>
                 <span role="columnheader">Осталось</span>
-                <span role="columnheader">Всего</span>
-                <span role="columnheader">Дата окончания</span>
+                <span role="columnheader">Срок</span>
                 <span role="columnheader">Статус</span>
                 <span role="columnheader">Действие</span>
             </div>
@@ -103,15 +111,15 @@ function createSubscriptionRow(item) {
                 <span class="subscriptions-register__name">${escapeHtml(item.client.name)}</span>
                 ${item.endsSoon ? '<span class="subscriptions-register__hint">Скоро дата окончания</span>' : ''}
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left" role="cell" data-label="Осталось" data-total="${item.trainingsTotal}">
-                <strong>${item.trainingsLeft}</strong>
+            <div class="subscriptions-register__cell" role="cell" data-label="Пакет">
+                ${escapeHtml(item.summary)}
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--total" role="cell" data-label="Всего">
-                ${item.trainingsTotal}
+            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left ${item.hasSessions ? '' : 'subscriptions-register__metric--empty'}" role="cell" data-label="Осталось" data-total="${item.trainingsTotal}">
+                <strong>${item.hasSessions ? item.trainingsLeft : '—'}</strong>
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__date-cell" role="cell" data-label="Дата окончания">
+            <div class="subscriptions-register__cell subscriptions-register__date-cell" role="cell" data-label="Срок">
                 <span class="${item.endsSoon ? 'subscriptions-register__date subscriptions-register__date--warning' : 'subscriptions-register__date'}">
-                    ${formatDate(item.client.subscriptionEnd)}
+                    ${item.hasDate ? formatDate(item.endDate) : 'Без срока'}
                 </span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__status-cell" role="cell" data-label="Статус">
@@ -128,23 +136,30 @@ function createSubscriptionRow(item) {
 
 function getSubscriptionViewModel(client) {
     const status = clientStore.getClientSubscriptionStatus(client);
-    const trainingsLeft = Math.max(0, Number(client.trainingsLeft) || 0);
-    const trainingsTotal = Math.max(0, Number(client.trainingsTotal) || 0);
-    const endsSoon = isDateEndingSoon(client.subscriptionEnd);
+    const trainingsLeft = getPackageRemainingSessions(client) || 0;
+    const trainingsTotal = getPackageTotalSessions(client) || 0;
+    const endDate = getPackageEndDate(client);
+    const hasDate = packageHasDateLimit(client);
+    const hasSessions = packageHasSessionLimit(client);
+    const endsSoon = hasDate && isDateEndingSoon(endDate);
 
     return {
         client,
         status,
         trainingsLeft,
         trainingsTotal,
+        hasDate,
+        hasSessions,
+        endDate,
+        summary: formatPackageSummary(client),
         endsSoon,
         priority: getPriority(status.status, endsSoon),
-        endTime: getDateTime(client.subscriptionEnd)
+        endTime: getDateTime(endDate)
     };
 }
 
 function getPriority(status, endsSoon) {
-    if (status === 'expired' || status === 'none') {
+    if (status === 'expired' || status === 'no_sessions' || status === 'none') {
         return 'ended';
     }
 

@@ -116,7 +116,7 @@ function getTodayWorkoutStats(workouts) {
 
 function getClientStats(clients) {
     const statuses = clients.map(client => clientStore.getClientSubscriptionStatus(client).status);
-    const ended = statuses.filter(status => status === 'expired').length;
+    const ended = statuses.filter(status => status === 'expired' || status === 'no_sessions').length;
 
     return {
         total: clients.length,

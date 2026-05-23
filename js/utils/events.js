@@ -21,6 +21,20 @@ import * as validation from './validation.js';
 import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 import { getTodayDate } from './helpers.js';
 import { getFriendlyErrorMessage } from './messages.js';
+import {
+    getPackageEndDate,
+    getPackageNotes,
+    getPackagePrice,
+    getPackageRemainingSessions,
+    getPackageStartDate,
+    getPackageTitle,
+    getPackageTotalSessions,
+    normalizePackageFormData,
+    normalizePackageType,
+    packageHasDateLimit,
+    packageHasSessionLimit,
+    validatePackageData
+} from './packageUtils.js';
 
 let lockedScrollY = 0;
 let modalTouchStartY = 0;
@@ -126,27 +140,12 @@ async function openClientModal(clientId = null) {
                             </div>
 
                             <div class="form__group">
-                                <label class="form__label form__label--required" for="client-subscription-end">Абонемент до</label>
-                                <input class="input-field" id="client-subscription-end" name="subscriptionEnd" type="date" value="${escapeHtml(client?.subscriptionEnd || '')}" required>
-                            </div>
-
-                            <div class="form__group">
                                 <label class="form__label" for="client-phone">Телефон</label>
                                 <input class="input-field" id="client-phone" name="phone" type="tel" value="${escapeHtml(client?.phone || '')}">
                             </div>
                         </div>
 
-                        <div class="form__section form__section--columns">
-                            <div class="form__group">
-                                <label class="form__label form__label--required" for="client-trainings-total">Всего тренировок</label>
-                                <input class="input-field" id="client-trainings-total" name="trainingsTotal" type="number" min="1" step="1" value="${client?.trainingsTotal ?? 10}" required>
-                            </div>
-
-                            <div class="form__group">
-                                <label class="form__label" for="client-trainings-left">Осталось тренировок</label>
-                                <input class="input-field" id="client-trainings-left" name="trainingsLeft" type="number" min="0" step="1" value="${client?.trainingsLeft ?? 10}">
-                            </div>
-                        </div>
+                        ${createPackageFields(client, 'client-package')}
 
                         <div class="form__group">
                             <label class="form__label" for="client-notes">Заметки</label>
@@ -165,7 +164,9 @@ async function openClientModal(clientId = null) {
         </div>
     `);
 
-    document.getElementById('client-form').addEventListener('submit', (e) => {
+    const clientForm = document.getElementById('client-form');
+    setupPackageTypeFields(clientForm);
+    clientForm.addEventListener('submit', (e) => {
         e.preventDefault();
         saveClientForm(e.currentTarget, clientId);
     });
@@ -191,49 +192,29 @@ async function openRenewSubscriptionModal(clientId) {
         <div class="modal-overlay modal-overlay--active" data-modal-overlay>
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="subscription-modal-title">
                 <div class="modal__header">
-                    <h3 class="modal__title" id="subscription-modal-title">Продлить абонемент</h3>
+                    <h3 class="modal__title" id="subscription-modal-title">Продлить пакет</h3>
                     <button class="modal__close" type="button" data-modal-close aria-label="Закрыть">×</button>
                 </div>
 
                 <form class="form" id="subscription-form">
                     <div class="modal__body">
-                        <div class="form__section">
-                            <div class="form__group">
-                                <label class="form__label" for="subscription-title">Название абонемента</label>
-                                <input class="input-field" id="subscription-title" name="subscriptionTitle" type="text" value="Персональные тренировки" disabled>
-                            </div>
-
-                            <div class="form__section form__section--columns">
-                                <div class="form__group">
-                                    <label class="form__label form__label--required" for="subscription-total">Всего тренировок</label>
-                                    <input class="input-field" id="subscription-total" name="trainingsTotal" type="number" min="1" step="1" value="${client.trainingsTotal ?? 10}" required>
-                                </div>
-
-                                <div class="form__group">
-                                    <label class="form__label form__label--required" for="subscription-left">Осталось тренировок</label>
-                                    <input class="input-field" id="subscription-left" name="trainingsLeft" type="number" min="0" step="1" value="${client.trainingsLeft ?? client.trainingsTotal ?? 10}" required>
-                                </div>
-                            </div>
-
-                            <div class="form__group">
-                                <label class="form__label form__label--required" for="subscription-end">Дата окончания</label>
-                                <input class="input-field" id="subscription-end" name="subscriptionEnd" type="date" value="${escapeHtml(client.subscriptionEnd || getTodayDate())}" required>
-                            </div>
-                        </div>
+                        ${createPackageFields(client, 'subscription')}
 
                         <div class="form__error" id="subscription-form-error" hidden></div>
                     </div>
 
                     <div class="modal__footer">
                         <button class="button button--secondary" type="button" data-modal-close>Отмена</button>
-                        <button class="button button--primary" type="submit">Сохранить абонемент</button>
+                        <button class="button button--primary" type="submit">Сохранить пакет</button>
                     </div>
                 </form>
             </div>
         </div>
     `);
 
-    document.getElementById('subscription-form').addEventListener('submit', (e) => {
+    const subscriptionForm = document.getElementById('subscription-form');
+    setupPackageTypeFields(subscriptionForm);
+    subscriptionForm.addEventListener('submit', (e) => {
         e.preventDefault();
         saveSubscriptionForm(e.currentTarget, clientId);
     });
@@ -335,39 +316,140 @@ async function openTrainingModal() {
     });
 }
 
-async function saveSubscriptionForm(form, clientId) {
+function createPackageFields(client = {}, idPrefix = 'package') {
+    const type = normalizePackageType(client?.packageType);
+    const totalSessions = getPackageTotalSessions(client) ?? 10;
+    const remainingSessions = getPackageRemainingSessions(client) ?? totalSessions;
+    const startDate = getPackageStartDate(client);
+    const endDate = getPackageEndDate(client);
+    const price = getPackagePrice(client);
+    const title = getPackageTitle(client) === 'Пакет' ? 'Персональные тренировки' : getPackageTitle(client);
+    const notes = getPackageNotes(client);
+
+    return `
+        <div class="form__section" data-package-fields>
+            <div class="form__group">
+                <label class="form__label form__label--required" for="${idPrefix}-type">Тип пакета</label>
+                <select class="input-field" id="${idPrefix}-type" name="packageType" data-package-type required>
+                    <option value="sessions" ${type === 'sessions' ? 'selected' : ''}>Пакет тренировок</option>
+                    <option value="period" ${type === 'period' ? 'selected' : ''}>Период</option>
+                    <option value="sessions_period" ${type === 'sessions_period' ? 'selected' : ''}>Пакет + срок</option>
+                </select>
+            </div>
+
+            <div class="form__group">
+                <label class="form__label" for="${idPrefix}-title">Название пакета</label>
+                <input class="input-field" id="${idPrefix}-title" name="packageTitle" type="text" value="${escapeHtml(title)}" placeholder="Например, персональные тренировки">
+            </div>
+
+            <div class="form__section form__section--columns" data-package-session-fields>
+                <div class="form__group">
+                    <label class="form__label" for="${idPrefix}-total">Количество тренировок</label>
+                    <input class="input-field" id="${idPrefix}-total" name="totalSessions" type="number" min="1" step="1" value="${totalSessions ?? ''}">
+                </div>
+
+                <div class="form__group">
+                    <label class="form__label" for="${idPrefix}-remaining">Осталось тренировок</label>
+                    <input class="input-field" id="${idPrefix}-remaining" name="remainingSessions" type="number" min="0" step="1" value="${remainingSessions ?? ''}">
+                </div>
+            </div>
+
+            <div class="form__section form__section--columns">
+                <div class="form__group">
+                    <label class="form__label" for="${idPrefix}-start">Дата начала</label>
+                    <input class="input-field" id="${idPrefix}-start" name="packageStartDate" type="date" value="${escapeHtml(startDate || '')}">
+                </div>
+
+                <div class="form__group" data-package-end-field>
+                    <label class="form__label" for="${idPrefix}-end">Дата окончания</label>
+                    <input class="input-field" id="${idPrefix}-end" name="packageEndDate" type="date" value="${escapeHtml(endDate || '')}">
+                </div>
+            </div>
+
+            <div class="form__section form__section--columns">
+                <div class="form__group">
+                    <label class="form__label" for="${idPrefix}-price">Цена</label>
+                    <input class="input-field" id="${idPrefix}-price" name="packagePrice" type="number" min="0" step="0.01" value="${price ?? ''}">
+                </div>
+
+                <div class="form__group">
+                    <label class="form__label" for="${idPrefix}-notes">Заметки по пакету</label>
+                    <input class="input-field" id="${idPrefix}-notes" name="packageNotes" type="text" value="${escapeHtml(notes)}">
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function setupPackageTypeFields(form) {
+    const typeSelect = form.querySelector('[data-package-type]');
+
+    if (!typeSelect) {
+        return;
+    }
+
+    const updateVisibility = () => {
+        const type = normalizePackageType(typeSelect.value);
+        const sessionFields = form.querySelector('[data-package-session-fields]');
+        const totalInput = form.querySelector('[name="totalSessions"]');
+        const remainingInput = form.querySelector('[name="remainingSessions"]');
+        const endInput = form.querySelector('[name="packageEndDate"]');
+        const sessionRequired = packageHasSessionLimit(type);
+        const endRequired = packageHasDateLimit(type);
+
+        if (sessionFields) {
+            sessionFields.hidden = !sessionRequired;
+        }
+
+        if (totalInput) {
+            totalInput.required = sessionRequired;
+        }
+
+        if (remainingInput) {
+            remainingInput.required = sessionRequired;
+        }
+
+        if (endInput) {
+            endInput.required = endRequired;
+            endInput.closest('.form__group')?.querySelector('.form__label')?.classList.toggle('form__label--required', endRequired);
+        }
+    };
+
+    typeSelect.addEventListener('change', updateVisibility);
+    updateVisibility();
+}
+
+function readPackageFormData(form) {
     const formData = new FormData(form);
-    const trainingsTotal = Number(formData.get('trainingsTotal'));
-    const trainingsLeft = Number(formData.get('trainingsLeft'));
-    const subscriptionEnd = formData.get('subscriptionEnd');
+    return normalizePackageFormData({
+        packageType: formData.get('packageType'),
+        packageTitle: formData.get('packageTitle'),
+        totalSessions: formData.get('totalSessions'),
+        remainingSessions: formData.get('remainingSessions'),
+        packageStartDate: formData.get('packageStartDate'),
+        packageEndDate: formData.get('packageEndDate'),
+        packagePrice: formData.get('packagePrice'),
+        packageNotes: formData.get('packageNotes')
+    });
+}
 
-    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
-        showFormError('subscription-form-error', 'Количество тренировок должно быть положительным числом');
-        return;
-    }
+async function saveSubscriptionForm(form, clientId) {
+    const packageData = readPackageFormData(form);
+    const result = validatePackageData(packageData);
 
-    if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
-        showFormError('subscription-form-error', 'Оставшиеся тренировки должны быть от 0 до общего количества');
-        return;
-    }
-
-    if (!subscriptionEnd) {
-        showFormError('subscription-form-error', 'Укажите дату окончания абонемента');
+    if (!result.valid) {
+        showFormError('subscription-form-error', result.errors.join('. '));
         return;
     }
 
     try {
-        await crmApi.updateClient(clientId, {
-            trainingsTotal,
-            trainingsLeft,
-            subscriptionEnd
-        });
+        await crmApi.updateClient(clientId, packageData);
 
         closeModal();
         dispatchEvent('data-changed');
     } catch (error) {
         console.error('saveSubscriptionForm failed:', error);
-        showFormError('subscription-form-error', getFriendlyErrorMessage(error, 'Не удалось сохранить абонемент.'));
+        showFormError('subscription-form-error', getFriendlyErrorMessage(error, 'Не удалось сохранить пакет.'));
     }
 }
 
@@ -378,9 +460,7 @@ async function saveClientForm(form, clientId = null) {
         goal: formData.get('goal'),
         phone: formData.get('phone').trim(),
         notes: formData.get('notes').trim(),
-        subscriptionEnd: formData.get('subscriptionEnd'),
-        trainingsTotal: Number(formData.get('trainingsTotal')),
-        trainingsLeft: Number(formData.get('trainingsLeft') || formData.get('trainingsTotal'))
+        ...readPackageFormData(form)
     };
 
     const result = validation.validateClientData(clientData);

@@ -604,7 +604,7 @@ body.modal-open .mobile-nav {
 .subscriptions-register__header,
 .subscriptions-register__row {
     display: grid;
-    grid-template-columns: minmax(180px, 1.4fr) 0.7fr 0.7fr minmax(150px, 0.9fr) minmax(160px, 1fr) minmax(120px, 0.75fr);
+    grid-template-columns: minmax(180px, 1.2fr) minmax(220px, 1.3fr) 0.7fr minmax(150px, 0.8fr) minmax(140px, 0.9fr) minmax(120px, 0.75fr);
     align-items: center;
     gap: var(--spacing-md);
 }
@@ -621,6 +621,7 @@ body.modal-open .mobile-nav {
 
 .subscriptions-register__header span:nth-child(2),
 .subscriptions-register__header span:nth-child(3),
+.subscriptions-register__header span:nth-child(4),
 .subscriptions-register__header span:nth-child(5),
 .subscriptions-register__header span:nth-child(6) {
     text-align: center;
@@ -676,6 +677,7 @@ body.modal-open .mobile-nav {
 
 .subscriptions-register__row > .subscriptions-register__cell:nth-child(2),
 .subscriptions-register__row > .subscriptions-register__cell:nth-child(3),
+.subscriptions-register__row > .subscriptions-register__cell:nth-child(4),
 .subscriptions-register__row > .subscriptions-register__cell:nth-child(5),
 .subscriptions-register__row > .subscriptions-register__cell:nth-child(6) {
     justify-content: center;
@@ -2726,6 +2728,10 @@ body.modal-open .mobile-nav {
         color: var(--color-text-secondary);
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-medium);
+    }
+
+    .subscriptions-register__metric--empty::after {
+        content: "";
     }
 
     .subscriptions-register__metric--total {

@@ -11,8 +11,8 @@
  * - formatTrainingType(type)
  * - getGoalOptions()
  * - getTrainingTypeOptions()
- * - getStatusBadge(subscription)
- * - getDaysUntilExpiry(subscriptionEnd)
+ * - getStatusBadge(packageEnd)
+ * - getDaysUntilExpiry(packageEnd)
  */
 
 // Отформатировать дату для отображения (YYYY-MM-DD -> DD.MM.YYYY)
@@ -68,7 +68,7 @@ export function getTrainingTypeOptions() {
     ];
 }
 
-// Получить badge статуса абонемента
+// Получить badge статуса пакета
 export function getStatusBadge(subscriptionEnd) {
     const today = getTodayDate();
     const daysLeft = getDaysUntilExpiry(subscriptionEnd);

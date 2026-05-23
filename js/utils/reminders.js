@@ -2,6 +2,7 @@ import * as clientStore from '../storage/clientStore.js';
 import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import * as storage from '../storage/localStorage.js';
 import { addDaysToDateString, getTodayDate } from './helpers.js';
+import { getPackageEndDate, getPackageRemainingSessions, packageHasSessionLimit } from './packageUtils.js';
 
 const PRIORITY_WEIGHT = {
     high: 0,
@@ -50,38 +51,43 @@ export function clearReadReminderIds() {
 function getMembershipReminders(readIds, clients) {
     return clients.flatMap(client => {
         const status = clientStore.getClientSubscriptionStatus(client).status;
+        const packageEndDate = getPackageEndDate(client);
 
-        if (status === 'expired') {
+        if (status === 'expired' || status === 'no_sessions') {
             return [createReminder({
                 id: `membership-expired-${client.id}`,
                 type: 'membership-expired',
-                title: 'Абонемент закончился',
-                message: `${client.name}: нужно продлить абонемент или проверить дату окончания.`,
+                title: status === 'no_sessions' ? 'В пакете нет тренировок' : 'Пакет закончился',
+                message: `${client.name}: нужно продлить пакет или проверить условия.`,
                 priority: 'high',
                 clientId: client.id,
-                date: client.subscriptionEnd || null,
+                date: packageEndDate || null,
                 action: {
                     label: 'Открыть клиента',
                     hash: `#client-${client.id}?tab=overview`
                 },
-                createdAt: getReminderDateTime(client.subscriptionEnd)
+                createdAt: getReminderDateTime(packageEndDate)
             }, readIds)];
         }
 
-        if (status === 'ending') {
+        if (status === 'ending' || (status === 'active' && isDateEndingSoon(packageEndDate))) {
+            const endingMessage = packageHasSessionLimit(client)
+                ? `${client.name}: осталось ${formatTrainingsLeft(getPackageRemainingSessions(client))}.`
+                : `${client.name}: проверьте срок действия пакета.`;
+
             return [createReminder({
                 id: `membership-ending-${client.id}`,
                 type: 'membership-ending',
-                title: 'Абонемент скоро закончится',
-                message: `${client.name}: осталось ${formatTrainingsLeft(client.trainingsLeft)}.`,
+                title: 'Пакет скоро закончится',
+                message: endingMessage,
                 priority: 'medium',
                 clientId: client.id,
-                date: client.subscriptionEnd || null,
+                date: packageEndDate || null,
                 action: {
                     label: 'Открыть клиента',
                     hash: `#client-${client.id}?tab=overview`
                 },
-                createdAt: getReminderDateTime(client.subscriptionEnd)
+                createdAt: getReminderDateTime(packageEndDate)
             }, readIds)];
         }
 
@@ -89,8 +95,8 @@ function getMembershipReminders(readIds, clients) {
             return [createReminder({
                 id: `no-membership-${client.id}`,
                 type: 'no-membership',
-                title: 'Нет активного абонемента',
-                message: `${client.name}: добавьте абонемент, чтобы контролировать остаток занятий.`,
+                title: 'Нет активного пакета',
+                message: `${client.name}: добавьте пакет, чтобы контролировать занятия и срок.`,
                 priority: 'medium',
                 clientId: client.id,
                 date: null,
@@ -204,6 +210,16 @@ function getWorkoutDateTime(workout) {
 
 function getReminderDateTime(date) {
     return date ? `${date}T00:00:00` : new Date().toISOString();
+}
+
+function isDateEndingSoon(date) {
+    if (!date) {
+        return false;
+    }
+
+    const today = getTodayDate();
+    const sevenDaysLater = shiftDate(today, 7);
+    return date >= today && date <= sevenDaysLater;
 }
 
 function shiftDate(date, days) {

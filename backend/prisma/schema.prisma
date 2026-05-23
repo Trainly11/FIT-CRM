@@ -55,6 +55,14 @@ model Client {
   trainingsTotal       Int                   @default(0)
   trainingsLeft        Int                   @default(0)
   subscriptionEnd      DateTime?
+  packageType          String                @default("sessions_period")
+  packageTitle         String?
+  totalSessions        Int?
+  remainingSessions    Int?
+  packageStartDate     DateTime?
+  packageEndDate       DateTime?
+  packagePrice         Float?
+  packageNotes         String?
   scheduledWorkouts    ScheduledWorkout[]
   progressMeasurements ProgressMeasurement[]
   workoutLogs          WorkoutLog[]

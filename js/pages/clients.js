@@ -91,7 +91,7 @@ async function updateClientsList() {
         } else if (currentFilter === 'ending') {
             filteredClients = await filterClientsByStatus(filteredClients, 'ending');
         } else if (currentFilter === 'expired') {
-            filteredClients = await filterClientsByStatus(filteredClients, 'expired');
+            filteredClients = await filterClientsByStatus(filteredClients, ['expired', 'no_sessions']);
         } else if (currentFilter === 'none') {
             filteredClients = await filterClientsByStatus(filteredClients, 'none');
         }
@@ -122,13 +122,14 @@ async function updateClientsList() {
 
 // Обработчик поиска
 async function filterClientsByStatus(clients, status) {
+    const targetStatuses = Array.isArray(status) ? status : [status];
     const entries = await Promise.all(clients.map(async client => ({
         client,
         status: (await crmApi.getClientSubscriptionStatus(client)).status
     })));
 
     return entries
-        .filter(entry => entry.status === status)
+        .filter(entry => targetStatuses.includes(entry.status))
         .map(entry => entry.client);
 }
 

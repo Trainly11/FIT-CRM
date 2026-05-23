@@ -5,11 +5,15 @@
  */
 
 import { getClientSubscriptionStatus } from '../storage/clientStore.js';
+import {
+    formatPackageSummary,
+    getPackageEndDate,
+    getPackageProgress,
+    packageHasDateLimit
+} from '../utils/packageUtils.js';
 
 export function createClientCard(client, options = {}) {
-    const progress = client.trainingsTotal > 0
-        ? Math.round((client.trainingsLeft / client.trainingsTotal) * 100)
-        : 0;
+    const progress = getPackageProgress(client);
     const status = getClientSubscriptionStatus(client);
     const isArchived = Boolean(client.archivedAt) || options.view === 'archived';
 
@@ -30,18 +34,22 @@ export function createClientCard(client, options = {}) {
                 </div>
 
                 <div class="card__field">
-                    <span class="card__label">Тренировок осталось:</span>
-                    <span class="card__value">${client.trainingsLeft} из ${client.trainingsTotal}</span>
+                    <span class="card__label">Пакет:</span>
+                    <span class="card__value">${escapeHtml(formatPackageSummary(client))}</span>
                 </div>
 
-                <div class="card__progress">
-                    <div class="card__progress-bar" style="width: ${progress}%;"></div>
-                </div>
+                ${progress ? `
+                    <div class="card__progress">
+                        <div class="card__progress-bar" style="width: ${progress.percent}%;"></div>
+                    </div>
+                ` : ''}
 
-                <div class="card__field">
-                    <span class="card__label">Абонемент до:</span>
-                    <span class="card__value">${formatDate(client.subscriptionEnd)}</span>
-                </div>
+                ${packageHasDateLimit(client) ? `
+                    <div class="card__field">
+                        <span class="card__label">Действует до:</span>
+                        <span class="card__value">${formatDate(getPackageEndDate(client))}</span>
+                    </div>
+                ` : ''}
             </div>
 
             <div class="card__footer">
@@ -101,5 +109,5 @@ function formatGoal(goal) {
 
 function formatDate(dateStr) {
     const [year, month, day] = String(dateStr).split('-');
-    return `${day}.${month}.${year}`;
+    return year && month && day ? `${day}.${month}.${year}` : 'Не указано';
 }

@@ -12,6 +12,8 @@
  * - validateTime(timeString)
  */
 
+import { validatePackageData } from './packageUtils.js';
+
 // Валидировать данные клиента
 export function validateClientData(clientData) {
     const errors = [];
@@ -40,27 +42,8 @@ export function validateClientData(clientData) {
         errors.push('Заметки не должны быть длиннее 500 символов');
     }
 
-    // Проверить дату окончания абонемента
-    if (!clientData.subscriptionEnd) {
-        errors.push('Укажите дату окончания абонемента');
-    } else if (!validateDate(clientData.subscriptionEnd)) {
-        errors.push('Некорректная дата окончания абонемента');
-    }
-
-    // Проверить количество тренировок
-    const trainingsTotal = Number(clientData.trainingsTotal);
-    const trainingsLeft = Number(clientData.trainingsLeft);
-
-    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
-        errors.push('Количество тренировок должно быть положительным числом');
-    }
-
-    // Проверить осталось тренировок
-    if (clientData.trainingsLeft != null) {
-        if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
-            errors.push('Оставшиеся тренировки должны быть от 0 до общего количества');
-        }
-    }
+    const packageValidation = validatePackageData(clientData);
+    errors.push(...packageValidation.errors);
 
     return {
         valid: errors.length === 0,

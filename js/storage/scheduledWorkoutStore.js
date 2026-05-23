@@ -7,6 +7,7 @@
 import * as storage from './localStorage.js';
 import * as clientStore from './clientStore.js';
 import { getTodayDate } from '../utils/helpers.js';
+import { getPackageRemainingSessions, packageHasSessionLimit } from '../utils/packageUtils.js';
 
 const VALID_STATUSES = ['scheduled', 'completed', 'cancelled', 'missed'];
 const PENDING_SCHEDULED_WORKOUT_KEY = 'fitcrm_pending_scheduled_workout_id';
@@ -97,12 +98,14 @@ export function completeScheduledWorkout(workoutId) {
 
     if (workout.status !== 'completed') {
         const client = clientStore.getClientById(workout.clientId);
-        const trainingsLeft = Math.max(0, Number(client?.trainingsLeft) || 0);
+        const trainingsLeft = getPackageRemainingSessions(client) || 0;
 
-        if (client && trainingsLeft > 0) {
+        if (client && packageHasSessionLimit(client) && trainingsLeft > 0) {
             clientStore.decrementClientTraining(workout.clientId);
+        } else if (client && !packageHasSessionLimit(client)) {
+            // Period packages do not have a session counter.
         } else {
-            warning = 'Абонемент клиента закончился. Тренировка завершена без списания занятия.';
+            warning = 'В пакете клиента закончились тренировки. Тренировка завершена без списания занятия.';
         }
     }
 

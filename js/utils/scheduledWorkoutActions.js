@@ -33,7 +33,7 @@ export async function deleteScheduledWorkoutWithConfirm(workoutId) {
     let returnCompletedTraining = false;
 
     if (workout.status === 'completed') {
-        returnCompletedTraining = confirm('Тренировка уже завершена. Вернуть занятие в абонемент?');
+        returnCompletedTraining = confirm('Тренировка уже завершена. Вернуть занятие в пакет?');
     } else if (!confirm('Удалить тренировку из расписания?')) {
         return false;
     }

@@ -17,6 +17,14 @@
 
 import * as storage from './localStorage.js';
 import { getTodayDate } from '../utils/helpers.js';
+import {
+    createPackageAliases,
+    getPackageRemainingSessions,
+    getPackageStatus,
+    getPackageTotalSessions,
+    packageHasSessionLimit,
+    validatePackageData
+} from '../utils/packageUtils.js';
 
 // Получить всех клиентов
 export function getAllClients() {
@@ -38,18 +46,10 @@ export function addClient(clientData) {
     if (!clientData.goal) {
         throw new Error('Выберите цель клиента');
     }
-    if (!clientData.subscriptionEnd) {
-        throw new Error('Укажите дату окончания абонемента');
-    }
+    const packageValidation = validatePackageData(clientData);
 
-    const trainingsTotal = parseInt(clientData.trainingsTotal);
-    const trainingsLeft = parseInt(clientData.trainingsLeft ?? clientData.trainingsTotal);
-
-    if (!Number.isInteger(trainingsTotal) || trainingsTotal <= 0) {
-        throw new Error('Количество тренировок должно быть положительным числом');
-    }
-    if (!Number.isInteger(trainingsLeft) || trainingsLeft < 0 || trainingsLeft > trainingsTotal) {
-        throw new Error('Оставшиеся тренировки должны быть от 0 до общего количества');
+    if (!packageValidation.valid) {
+        throw new Error(packageValidation.errors[0]);
     }
 
     // Создать новый объект клиента
@@ -59,9 +59,7 @@ export function addClient(clientData) {
         goal: clientData.goal,
         phone: clientData.phone?.trim() || '',
         notes: clientData.notes?.trim() || '',
-        subscriptionEnd: clientData.subscriptionEnd,
-        trainingsTotal,
-        trainingsLeft,
+        ...createPackageAliases(clientData),
         trainingProgram: [],
         workoutLog: [],
         createdAt: new Date().toISOString()
@@ -99,21 +97,18 @@ export function updateClient(clientId, updatedData) {
     if (normalizedData.notes != null) {
         normalizedData.notes = normalizedData.notes.trim();
     }
-    if (normalizedData.trainingsTotal != null) {
-        normalizedData.trainingsTotal = parseInt(normalizedData.trainingsTotal);
-    }
-    if (normalizedData.trainingsLeft != null) {
-        normalizedData.trainingsLeft = parseInt(normalizedData.trainingsLeft);
-    }
+    const packageKeys = ['packageType', 'packageTitle', 'totalSessions', 'remainingSessions', 'packageStartDate', 'packageEndDate', 'packagePrice', 'packageNotes', 'subscriptionTitle', 'subscriptionEnd', 'trainingsTotal', 'trainingsLeft'];
 
-    const nextTrainingsTotal = normalizedData.trainingsTotal ?? clients[clientIndex].trainingsTotal;
-    const nextTrainingsLeft = normalizedData.trainingsLeft ?? clients[clientIndex].trainingsLeft;
+    if (packageKeys.some(key => normalizedData[key] !== undefined)) {
+        Object.assign(normalizedData, createPackageAliases({
+            ...clients[clientIndex],
+            ...normalizedData
+        }));
 
-    if (!Number.isInteger(nextTrainingsTotal) || nextTrainingsTotal <= 0) {
-        throw new Error('Количество тренировок должно быть положительным числом');
-    }
-    if (!Number.isInteger(nextTrainingsLeft) || nextTrainingsLeft < 0 || nextTrainingsLeft > nextTrainingsTotal) {
-        throw new Error('Оставшиеся тренировки должны быть от 0 до общего количества');
+        const packageValidation = validatePackageData(normalizedData);
+        if (!packageValidation.valid) {
+            throw new Error(packageValidation.errors[0]);
+        }
     }
 
     // Обновить только переданные поля (сохранить остальные)
@@ -173,64 +168,12 @@ export function getEndingSoonClients() {
 
 export function getEndedClients() {
     return getAllClients().filter(client =>
-        getClientSubscriptionStatus(client).status === 'expired'
+        ['expired', 'no_sessions'].includes(getClientSubscriptionStatus(client).status)
     );
 }
 
 export function getClientSubscriptionStatus(client) {
-    const trainingsLeft = Math.max(0, Number(client.trainingsLeft) || 0);
-    const trainingsTotal = Math.max(0, Number(client.trainingsTotal) || 0);
-    const endTime = getDateTime(client.subscriptionEnd);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (trainingsTotal <= 0 || !Number.isFinite(endTime)) {
-        return {
-            status: 'none',
-            className: 'card__status--none',
-            label: 'Нет абонемента'
-        };
-    }
-
-    if (trainingsLeft <= 0 || endTime < today.getTime()) {
-        return {
-            status: 'expired',
-            className: 'card__status--expired',
-            label: 'Просрочен'
-        };
-    }
-
-    if (trainingsLeft > 3) {
-        return {
-            status: 'active',
-            className: 'card__status--active',
-            label: 'Активен'
-        };
-    }
-
-    if (trainingsLeft > 0) {
-        return {
-            status: 'ending',
-            className: 'card__status--ending',
-            label: 'Скоро заканчивается'
-        };
-    }
-
-    return {
-        status: 'expired',
-        className: 'card__status--expired',
-        label: 'Просрочен'
-    };
-}
-
-function getDateTime(dateStr) {
-    const [year, month, day] = String(dateStr || '').split('-').map(Number);
-
-    if (!year || !month || !day) {
-        return Number.NaN;
-    }
-
-    return new Date(year, month - 1, day).getTime();
+    return getPackageStatus(client);
 }
 
 export function decrementClientTraining(clientId) {
@@ -240,8 +183,12 @@ export function decrementClientTraining(clientId) {
         throw new Error(`Клиент с ID ${clientId} не найден`);
     }
 
+    if (!packageHasSessionLimit(client)) {
+        return client;
+    }
+
     return updateClient(clientId, {
-        trainingsLeft: Math.max(0, Number(client.trainingsLeft) - 1)
+        remainingSessions: Math.max(0, (getPackageRemainingSessions(client) || 0) - 1)
     });
 }
 
@@ -252,8 +199,15 @@ export function incrementClientTraining(clientId) {
         throw new Error(`Клиент с ID ${clientId} не найден`);
     }
 
+    if (!packageHasSessionLimit(client)) {
+        return client;
+    }
+
     return updateClient(clientId, {
-        trainingsLeft: Math.min(Number(client.trainingsTotal), Number(client.trainingsLeft) + 1)
+        remainingSessions: Math.min(
+            getPackageTotalSessions(client) || 0,
+            (getPackageRemainingSessions(client) || 0) + 1
+        )
     });
 }
 

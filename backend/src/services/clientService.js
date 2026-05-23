@@ -1,6 +1,25 @@
 import { AppError } from '../middleware/errorMiddleware.js';
 import { prisma } from '../prisma/prismaClient.js';
 
+const PACKAGE_TYPES = ['sessions', 'period', 'sessions_period'];
+const DEFAULT_PACKAGE_TYPE = 'sessions_period';
+const SESSION_PACKAGE_TYPES = new Set(['sessions', 'sessions_period']);
+const DATE_PACKAGE_TYPES = new Set(['period', 'sessions_period']);
+const PACKAGE_FIELDS = [
+  'packageType',
+  'packageTitle',
+  'totalSessions',
+  'remainingSessions',
+  'packageStartDate',
+  'packageEndDate',
+  'packagePrice',
+  'packageNotes',
+  'subscriptionTitle',
+  'trainingsTotal',
+  'trainingsLeft',
+  'subscriptionEnd'
+];
+
 export async function getClients(userId, filters = {}) {
   const status = normalizeClientStatus(filters.status || (filters.includeArchived === 'true' ? 'all' : 'active'));
   const where = { userId };
@@ -50,9 +69,9 @@ export async function createClient(userId, data) {
 }
 
 export async function updateClient(userId, clientId, updates) {
-  await getClientById(userId, clientId);
+  const currentClient = await getClientById(userId, clientId);
 
-  const normalized = normalizeClientData(updates, { partial: true });
+  const normalized = normalizeClientData(updates, { partial: true, currentClient });
 
   return prisma.client.update({
     where: { id: Number(clientId) },
@@ -95,6 +114,7 @@ export async function unarchiveClient(userId, clientId) {
 function normalizeClientData(data = {}, options = {}) {
   const normalized = {};
   const isPartial = Boolean(options.partial);
+  const currentClient = options.currentClient || {};
 
   if (!isPartial || data.name !== undefined) {
     normalized.name = normalizeText(data.name);
@@ -112,20 +132,8 @@ function normalizeClientData(data = {}, options = {}) {
     normalized.notes = normalizeNullableText(data.notes);
   }
 
-  if (!isPartial || data.subscriptionTitle !== undefined) {
-    normalized.subscriptionTitle = normalizeNullableText(data.subscriptionTitle);
-  }
-
-  if (!isPartial || data.trainingsTotal !== undefined) {
-    normalized.trainingsTotal = normalizeNonNegativeInteger(data.trainingsTotal);
-  }
-
-  if (!isPartial || data.trainingsLeft !== undefined) {
-    normalized.trainingsLeft = normalizeNonNegativeInteger(data.trainingsLeft);
-  }
-
-  if (!isPartial || data.subscriptionEnd !== undefined) {
-    normalized.subscriptionEnd = normalizeDateOnly(data.subscriptionEnd);
+  if (!isPartial || hasPackageUpdates(data)) {
+    Object.assign(normalized, normalizePackageData(data, currentClient));
   }
 
   return normalized;
@@ -156,9 +164,22 @@ function normalizeNullableText(value) {
   return normalized || null;
 }
 
-function normalizeNonNegativeInteger(value) {
+function normalizeNullableInteger(value) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
   const normalized = Number(value);
-  return Number.isFinite(normalized) && normalized > 0 ? Math.floor(normalized) : 0;
+  return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : null;
+}
+
+function normalizeNullableNumber(value) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  const normalized = Number(String(value).replace(',', '.'));
+  return Number.isFinite(normalized) ? normalized : null;
 }
 
 function normalizeDateOnly(value) {
@@ -173,4 +194,120 @@ function normalizeDateOnly(value) {
   }
 
   return new Date(`${normalized}T00:00:00.000Z`);
+}
+
+function hasPackageUpdates(data = {}) {
+  return PACKAGE_FIELDS.some(field => data[field] !== undefined);
+}
+
+function normalizePackageData(data = {}, currentClient = {}) {
+  const rawPackageType = pickValue(data, currentClient, 'packageType') ?? inferPackageType(data);
+  const packageType = normalizePackageType(rawPackageType);
+  const hasSessions = SESSION_PACKAGE_TYPES.has(packageType);
+  const packageTitle = normalizeNullableText(pickValue(data, currentClient, 'packageTitle', 'subscriptionTitle'));
+  const packageStartDate = normalizeDateOnly(pickValue(data, currentClient, 'packageStartDate'));
+  const packageEndDate = normalizeDateOnly(pickValue(data, currentClient, 'packageEndDate', 'subscriptionEnd'));
+  const packagePrice = normalizeNullableNumber(pickValue(data, currentClient, 'packagePrice'));
+  const packageNotes = normalizeNullableText(pickValue(data, currentClient, 'packageNotes'));
+  let totalSessions = normalizeNullableInteger(pickValue(data, currentClient, 'totalSessions', 'trainingsTotal'));
+  let remainingSessions = normalizeNullableInteger(
+    pickValue(data, currentClient, 'remainingSessions', 'trainingsLeft')
+    ?? totalSessions
+  );
+
+  if (!hasSessions) {
+    totalSessions = null;
+    remainingSessions = null;
+  }
+
+  validatePackageData({
+    packageType,
+    totalSessions,
+    remainingSessions,
+    packageEndDate
+  });
+
+  return {
+    packageType,
+    packageTitle,
+    totalSessions,
+    remainingSessions,
+    packageStartDate,
+    packageEndDate,
+    packagePrice,
+    packageNotes,
+    subscriptionTitle: packageTitle,
+    trainingsTotal: hasSessions ? totalSessions ?? 0 : 0,
+    trainingsLeft: hasSessions ? remainingSessions ?? 0 : 0,
+    subscriptionEnd: packageEndDate
+  };
+}
+
+function normalizePackageType(value) {
+  const normalized = String(value || '').trim();
+
+  if (normalized && !PACKAGE_TYPES.includes(normalized)) {
+    throw new AppError('Package type is invalid', 400, 'PACKAGE_TYPE_INVALID');
+  }
+
+  return PACKAGE_TYPES.includes(normalized) ? normalized : DEFAULT_PACKAGE_TYPE;
+}
+
+function validatePackageData(packageData) {
+  const { packageType, totalSessions, remainingSessions, packageEndDate } = packageData;
+  const hasSessions = SESSION_PACKAGE_TYPES.has(packageType);
+  const hasRequiredEndDate = DATE_PACKAGE_TYPES.has(packageType);
+
+  if (hasSessions) {
+    if (!Number.isInteger(totalSessions) || totalSessions <= 0) {
+      throw new AppError('Package sessions count is required', 400, 'PACKAGE_SESSIONS_REQUIRED');
+    }
+
+    if (!Number.isInteger(remainingSessions) || remainingSessions < 0 || remainingSessions > totalSessions) {
+      throw new AppError('Remaining sessions must be between 0 and total sessions', 400, 'PACKAGE_REMAINING_INVALID');
+    }
+  }
+
+  if (hasRequiredEndDate && !packageEndDate) {
+    throw new AppError('Package end date is required', 400, 'PACKAGE_END_DATE_REQUIRED');
+  }
+}
+
+function pickValue(data, currentClient, primaryKey, legacyKey = primaryKey) {
+  if (data[primaryKey] !== undefined) {
+    return data[primaryKey];
+  }
+
+  if (legacyKey !== primaryKey && data[legacyKey] !== undefined) {
+    return data[legacyKey];
+  }
+
+  if (currentClient[primaryKey] !== undefined) {
+    return currentClient[primaryKey];
+  }
+
+  if (legacyKey !== primaryKey && currentClient[legacyKey] !== undefined) {
+    return currentClient[legacyKey];
+  }
+
+  return undefined;
+}
+
+function inferPackageType(data = {}) {
+  const totalSessions = normalizeNullableInteger(data.totalSessions ?? data.trainingsTotal);
+  const endDate = normalizeDateOnly(data.packageEndDate ?? data.subscriptionEnd);
+
+  if (totalSessions && endDate) {
+    return 'sessions_period';
+  }
+
+  if (totalSessions) {
+    return 'sessions';
+  }
+
+  if (endDate) {
+    return 'period';
+  }
+
+  return DEFAULT_PACKAGE_TYPE;
 }

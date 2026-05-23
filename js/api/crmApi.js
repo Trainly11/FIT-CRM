@@ -3,6 +3,12 @@ import * as storage from '../storage/localStorage.js';
 import * as reminders from '../utils/reminders.js';
 import * as backup from '../utils/backup.js';
 import * as auth from '../utils/auth.js';
+import {
+    createPackageAliases,
+    getPackageRemainingSessions,
+    getPackageTotalSessions,
+    packageHasSessionLimit
+} from '../utils/packageUtils.js';
 
 const DEFAULT_API_BASE_URL = 'https://fit-crm.onrender.com';
 
@@ -124,15 +130,17 @@ async function completeScheduledWorkout(id) {
 
     if (workout.status !== 'completed') {
         const client = await getClientById(workout.clientId);
-        const trainingsLeft = Math.max(0, Number(client?.trainingsLeft) || 0);
+        const trainingsLeft = getPackageRemainingSessions(client) || 0;
 
-        if (client && trainingsLeft > 0) {
+        if (client && packageHasSessionLimit(client) && trainingsLeft > 0) {
             await updateClient(workout.clientId, {
-                trainingsLeft: trainingsLeft - 1
+                remainingSessions: trainingsLeft - 1
             });
             chargedSubscription = true;
+        } else if (client && !packageHasSessionLimit(client)) {
+            chargedSubscription = false;
         } else {
-            warning = 'Абонемент клиента закончился. Тренировка завершена без списания занятия.';
+            warning = 'В пакете клиента закончились тренировки. Тренировка завершена без списания занятия.';
         }
     }
 
@@ -553,7 +561,7 @@ function toBackendExercisePayload(data = {}) {
 }
 
 function normalizeBackendClient(client) {
-    return {
+    return createPackageAliases({
         id: Number(client.id),
         name: client.name || '',
         goal: client.goal || '',
@@ -563,11 +571,19 @@ function normalizeBackendClient(client) {
         subscriptionEnd: toDateOnly(client.subscriptionEnd),
         trainingsTotal: Number(client.trainingsTotal) || 0,
         trainingsLeft: Number(client.trainingsLeft) || 0,
+        packageType: client.packageType || 'sessions_period',
+        packageTitle: client.packageTitle || client.subscriptionTitle || '',
+        totalSessions: normalizeNullableInteger(client.totalSessions ?? client.trainingsTotal),
+        remainingSessions: normalizeNullableInteger(client.remainingSessions ?? client.trainingsLeft),
+        packageStartDate: toDateOnly(client.packageStartDate),
+        packageEndDate: toDateOnly(client.packageEndDate ?? client.subscriptionEnd),
+        packagePrice: normalizeNullableNumber(client.packagePrice),
+        packageNotes: client.packageNotes || '',
         archivedAt: client.archivedAt || null,
         trainingProgram: [],
         workoutLog: [],
         createdAt: client.createdAt || new Date().toISOString()
-    };
+    });
 }
 
 function toBackendClientPayload(data = {}, options = {}) {
@@ -580,6 +596,11 @@ function toBackendClientPayload(data = {}, options = {}) {
     assign(payload, data, 'notes', isPartial);
     assign(payload, data, 'subscriptionTitle', isPartial);
     assign(payload, data, 'subscriptionEnd', isPartial);
+    assign(payload, data, 'packageType', isPartial);
+    assign(payload, data, 'packageTitle', isPartial);
+    assign(payload, data, 'packageStartDate', isPartial);
+    assign(payload, data, 'packageEndDate', isPartial);
+    assign(payload, data, 'packageNotes', isPartial);
 
     if (!isPartial || data.trainingsTotal !== undefined) {
         payload.trainingsTotal = Number(data.trainingsTotal) || 0;
@@ -587,6 +608,18 @@ function toBackendClientPayload(data = {}, options = {}) {
 
     if (!isPartial || data.trainingsLeft !== undefined) {
         payload.trainingsLeft = Number(data.trainingsLeft) || 0;
+    }
+
+    if (!isPartial || data.totalSessions !== undefined) {
+        payload.totalSessions = normalizeNullableInteger(data.totalSessions);
+    }
+
+    if (!isPartial || data.remainingSessions !== undefined) {
+        payload.remainingSessions = normalizeNullableInteger(data.remainingSessions);
+    }
+
+    if (!isPartial || data.packagePrice !== undefined) {
+        payload.packagePrice = normalizeNullableNumber(data.packagePrice);
     }
 
     return payload;
@@ -1201,16 +1234,25 @@ function sortWorkoutLogs(first, second) {
 async function returnClientTraining(clientId) {
     const client = await getClientById(clientId);
 
-    if (!client) {
+    if (!client || !packageHasSessionLimit(client)) {
         return;
     }
 
     await updateClient(clientId, {
-        trainingsLeft: Math.min(
-            Number(client.trainingsTotal) || 0,
-            (Number(client.trainingsLeft) || 0) + 1
+        remainingSessions: Math.min(
+            getPackageTotalSessions(client) || 0,
+            (getPackageRemainingSessions(client) || 0) + 1
         )
     });
+}
+
+function normalizeNullableInteger(value) {
+    if (value === '' || value === null || value === undefined) {
+        return null;
+    }
+
+    const normalized = Number(value);
+    return Number.isFinite(normalized) ? Math.max(0, Math.floor(normalized)) : null;
 }
 
 function toDateOnly(value) {

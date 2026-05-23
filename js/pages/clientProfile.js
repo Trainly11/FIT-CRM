@@ -15,6 +15,15 @@ import {
 import { formatScheduledWorkoutDateTime, getTodayDate } from '../utils/helpers.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 import { attachExerciseAutocomplete } from '../utils/exerciseAutocomplete.js';
+import {
+    formatPackageSummary,
+    getPackageEndDate,
+    getPackageProgress,
+    getPackageRemainingSessions,
+    getPackageTotalSessions,
+    packageHasDateLimit,
+    packageHasSessionLimit
+} from '../utils/packageUtils.js';
 
 let currentClientId = null;
 let activeProfileTab = 'overview';
@@ -670,6 +679,7 @@ async function createProfileTabContent(client, dashboard) {
 async function createOverviewTab(client, dashboard) {
     const nextWorkout = await getNextScheduledWorkout(client.id);
     const status = dashboard.status;
+    const packageProgress = getPackageProgress(client);
 
     return `
         <section class="client-profile__tab-panel">
@@ -684,16 +694,22 @@ async function createOverviewTab(client, dashboard) {
                 </section>
 
                 <section class="client-profile__panel">
-                    <h3 class="client-profile__section-title">Абонемент</h3>
-                    <div class="client-profile__metrics">
-                        ${createMetric('Осталось', client.trainingsLeft)}
-                        ${createMetric('Всего', client.trainingsTotal)}
-                    </div>
+                    <h3 class="client-profile__section-title">Пакет</h3>
+                    ${packageProgress ? `
+                        <div class="client-profile__metrics">
+                            ${createMetric('Осталось', packageProgress.remaining)}
+                            ${createMetric('Всего', packageProgress.total)}
+                        </div>
+                        <div class="card__progress">
+                            <div class="card__progress-bar" style="width: ${packageProgress.percent}%;"></div>
+                        </div>
+                    ` : ''}
                     <div class="client-profile__fields">
-                        ${createField('Дата окончания', formatDate(client.subscriptionEnd))}
+                        ${createField('Описание', formatPackageSummary(client))}
+                        ${packageHasDateLimit(client) ? createField('Дата окончания', formatDate(getPackageEndDate(client))) : ''}
                         ${createField('Статус', status.label)}
                     </div>
-                    ${status.status === 'none' ? createInlineEmptyState('Абонемент не заполнен', 'Добавьте количество тренировок и дату окончания.', 'Добавить абонемент', 'renew-subscription') : ''}
+                    ${status.status === 'none' ? createInlineEmptyState('Пакет не заполнен', 'Выберите тип пакета и заполните нужные поля.', 'Добавить пакет', 'renew-subscription') : ''}
                 </section>
 
                 <section class="client-profile__panel">
@@ -1004,10 +1020,21 @@ function createClientHero(client, dashboard) {
 }
 
 function createQuickMetrics(client, dashboard) {
+    const hasSessions = packageHasSessionLimit(client);
+    const packageEndDate = getPackageEndDate(client);
+    const packageMetricLabel = hasSessions ? 'Осталось' : 'Пакет';
+    const packageMetricValue = hasSessions
+        ? `${getPackageRemainingSessions(client) ?? 0} из ${getPackageTotalSessions(client) ?? 0}`
+        : formatPackageSummary(client);
+    const packageDateLabel = packageHasDateLimit(client) ? 'Пакет до' : 'Тип пакета';
+    const packageDateValue = packageHasDateLimit(client)
+        ? (packageEndDate ? formatDate(packageEndDate) : 'Не указано')
+        : 'Без срока';
+
     return `
         <section class="client-profile__quick-metrics" aria-label="Быстрые метрики клиента">
-            ${createQuickMetric('Осталось тренировок', dashboard.trainingsLeft)}
-            ${createQuickMetric('Абонемент до', client.subscriptionEnd ? formatDate(client.subscriptionEnd) : 'Не указано')}
+            ${createQuickMetric(packageMetricLabel, packageMetricValue)}
+            ${createQuickMetric(packageDateLabel, packageDateValue)}
             ${createQuickMetric('Последняя тренировка', dashboard.lastTrainingDate ? formatDate(dashboard.lastTrainingDate) : 'Нет записей')}
             ${createQuickMetric('Записей в журнале', dashboard.workoutLogCount)}
         </section>

@@ -1,5 +1,6 @@
 import * as storage from '../storage/localStorage.js';
 import { formatLocalDateInput, getTodayDate } from './helpers.js';
+import { createPackageAliases } from './packageUtils.js';
 
 const NUMERIC_PROGRESS_FIELDS = ['weight', 'chest', 'waist', 'hips', 'arm', 'thigh', 'bodyFat'];
 const VALID_SCHEDULED_STATUSES = ['scheduled', 'completed', 'cancelled', 'missed'];
@@ -19,14 +20,14 @@ export function normalizeClients() {
     const normalized = clients.map((client, index) => {
         const clientId = normalizeId(client.id, fallbackIds.next());
 
-        return {
+        return createPackageAliases({
             ...client,
             id: clientId,
             subscriptionEnd: normalizeDateOnly(client.subscriptionEnd, client.subscriptionEnd || ''),
             trainingProgram: normalizeTrainingProgram(client.trainingProgram, index),
             workoutLog: normalizeWorkoutLog(client.workoutLog, clientId),
             createdAt: normalizeIsoDate(client.createdAt)
-        };
+        });
     });
 
     saveIfChanged(clients, normalized, storage.saveClients);

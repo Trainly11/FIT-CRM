@@ -228,9 +228,9 @@ function getPriorityMeta(priority) {
 
 function getTypeLabel(type) {
     const labels = {
-        'membership-expired': 'Абонемент',
-        'membership-ending': 'Абонемент',
-        'no-membership': 'Абонемент',
+        'membership-expired': 'Пакет',
+        'membership-ending': 'Пакет',
+        'no-membership': 'Пакет',
         'today-workout': 'Сегодня',
         'missed-workout': 'Пропуск',
         'cancelled-workout': 'Отмена'
