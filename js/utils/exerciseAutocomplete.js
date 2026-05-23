@@ -1,15 +1,15 @@
 import { crmApi } from '../api/index.js';
 
-let exerciseCache = null;
-let exerciseCachePromise = null;
+const exerciseSearchCache = new Map();
+const exerciseSearchPromises = new Map();
 
 export function attachExerciseAutocomplete(root = document) {
     root.querySelectorAll('[data-exercise-autocomplete]').forEach(setupExerciseInput);
 }
 
 export function resetExerciseAutocompleteCache() {
-    exerciseCache = null;
-    exerciseCachePromise = null;
+    exerciseSearchCache.clear();
+    exerciseSearchPromises.clear();
 }
 
 function setupExerciseInput(input) {
@@ -50,19 +50,16 @@ function setupExerciseInput(input) {
 }
 
 async function updateSuggestions(input, suggestions) {
-    const query = String(input.value || '').trim().toLocaleLowerCase('ru-RU');
+    const query = normalizeSearchQuery(input.value);
 
     if (!suggestions || query.length < 2) {
         hideSuggestions(suggestions);
         return;
     }
 
-    const exercises = await loadExercises();
-    const matches = exercises
-        .filter(exercise => exercise.name.toLocaleLowerCase('ru-RU').includes(query))
-        .slice(0, 8);
+    const matches = (await searchExercises(query)).slice(0, 8);
 
-    if (document.activeElement !== input || matches.length === 0) {
+    if (document.activeElement !== input || normalizeSearchQuery(input.value) !== query || matches.length === 0) {
         hideSuggestions(suggestions);
         return;
     }
@@ -71,25 +68,38 @@ async function updateSuggestions(input, suggestions) {
     suggestions.hidden = false;
 }
 
-async function loadExercises() {
-    if (exerciseCache) {
-        return exerciseCache;
+async function searchExercises(query) {
+    if (exerciseSearchCache.has(query)) {
+        return exerciseSearchCache.get(query);
     }
 
-    if (!exerciseCachePromise) {
-        exerciseCachePromise = crmApi.getExercises()
+    if (!exerciseSearchPromises.has(query)) {
+        const request = crmApi.getExercises({ search: query })
             .then(exercises => {
-                exerciseCache = Array.isArray(exercises) ? exercises : [];
-                return exerciseCache;
+                const normalizedExercises = Array.isArray(exercises) ? exercises : [];
+                exerciseSearchCache.set(query, normalizedExercises);
+                exerciseSearchPromises.delete(query);
+                return normalizedExercises;
             })
             .catch(error => {
                 console.warn('getExercises for autocomplete failed:', error);
-                exerciseCache = [];
-                return exerciseCache;
+                exerciseSearchPromises.delete(query);
+                exerciseSearchCache.set(query, []);
+                return [];
             });
+
+        exerciseSearchPromises.set(query, request);
     }
 
-    return exerciseCachePromise;
+    return exerciseSearchPromises.get(query);
+}
+
+function normalizeSearchQuery(value) {
+    return String(value || '')
+        .trim()
+        .toLocaleLowerCase('ru-RU')
+        .replace(/ё/g, 'е')
+        .replace(/\s+/g, ' ');
 }
 
 function hideSuggestions(suggestions) {

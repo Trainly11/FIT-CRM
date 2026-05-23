@@ -54,6 +54,16 @@ const SYSTEM_EXERCISES = [
   { name: 'Растяжка грудных мышц', muscleGroup: 'Растяжка', category: 'Растяжка', equipment: 'Без оборудования', difficulty: 'Новичок' }
 ];
 
+const EXERCISE_ALIASES = new Map([
+  ['Жим лёжа', ['жим штанги лежа', 'жим штанги лёжа', 'bench press']],
+  ['Ягодичный мост', ['хип траст', 'hip thrust', 'мост']],
+  ['Хип-траст', ['hip thrust', 'ягодичный мост']],
+  ['Румынская тяга', ['рдл', 'румынка', 'тяга на прямых ногах']],
+  ['Тяга верхнего блока', ['вертикальная тяга', 'верхний блок']],
+  ['Горизонтальная тяга', ['тяга сидя', 'тяга блока сидя']],
+  ['Разведения гантелей в стороны', ['махи в стороны', 'отведения гантелей']]
+].map(([name, aliases]) => [normalizeNameKey(name), aliases]));
+
 let systemExercisesSeeded = false;
 
 export async function getExercises(userId, filters = {}) {
@@ -79,7 +89,9 @@ export async function getExercises(userId, filters = {}) {
     ]
   });
 
-  return exercises.map(serializeExercise);
+  return exercises
+    .filter(exercise => matchesExerciseSearch(exercise, filters.search))
+    .map(serializeExercise);
 }
 
 export async function createExercise(userId, data = {}) {
@@ -160,18 +172,8 @@ async function ensureSystemExercises() {
 
 function createFilterConditions(filters = {}) {
   const conditions = [];
-  const search = normalizeText(filters.search);
   const muscleGroup = normalizeText(filters.muscleGroup);
   const category = normalizeText(filters.category);
-
-  if (search) {
-    conditions.push({
-      name: {
-        contains: search,
-        mode: 'insensitive'
-      }
-    });
-  }
 
   if (muscleGroup) {
     conditions.push({ muscleGroup });
@@ -204,7 +206,50 @@ function normalizeNullableText(value) {
 }
 
 function normalizeNameKey(value) {
-  return normalizeText(value).toLocaleLowerCase('ru-RU');
+  return normalizeForSearch(value);
+}
+
+function normalizeForSearch(value) {
+  return normalizeText(value)
+    .toLocaleLowerCase('ru-RU')
+    .replace(/ё/g, 'е')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zа-я0-9]+/giu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getSearchTokens(value) {
+  return normalizeForSearch(value)
+    .split(' ')
+    .filter(Boolean);
+}
+
+function matchesExerciseSearch(exercise, search) {
+  const normalizedSearch = normalizeForSearch(search);
+
+  if (!normalizedSearch) {
+    return true;
+  }
+
+  const searchableText = getExerciseSearchText(exercise);
+
+  if (searchableText.includes(normalizedSearch)) {
+    return true;
+  }
+
+  const searchTokens = getSearchTokens(search);
+  return searchTokens.length > 0
+    && searchTokens.every(token => searchableText.includes(token));
+}
+
+function getExerciseSearchText(exercise) {
+  const aliases = EXERCISE_ALIASES.get(normalizeNameKey(exercise.name)) || [];
+  return normalizeForSearch([
+    exercise.name,
+    ...aliases
+  ].filter(Boolean).join(' '));
 }
 
 function serializeExercise(exercise) {
