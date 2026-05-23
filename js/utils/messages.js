@@ -10,6 +10,14 @@ const TECHNICAL_ERROR_MAP = [
         message: 'Неверный email или пароль.'
     },
     {
+        pattern: /exercise already exists|exercise.*duplicate|exercises.*duplicate/i,
+        message: 'Такое упражнение уже есть.'
+    },
+    {
+        pattern: /exercise name is required/i,
+        message: 'Введите название упражнения.'
+    },
+    {
         pattern: /already.*(exists|registered)|email.*(exists|registered)/i,
         message: 'Этот email уже зарегистрирован.'
     },

@@ -304,6 +304,8 @@ data/
 - `DELETE /reminders/read`
 - `GET /settings`
 - `PATCH /settings`
+- `GET /api/exercises`
+- `POST /api/exercises`
 - `GET /backup/export`
 - `POST /backup/import`
 
@@ -338,7 +340,20 @@ localStorage.setItem('crm_api_base_url', 'http://localhost:4000')
 localStorage.removeItem('crm_api_base_url')
 ```
 
-После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс, журнал тренировок, read-state уведомлений, пользовательские настройки и резервные копии хранятся/обрабатываются через backend PostgreSQL.
+После запуска backend откройте frontend через `open-crm.cmd` или статический сервер. Клиенты, расписание, программы тренировок, прогресс, журнал тренировок, справочник упражнений, read-state уведомлений, пользовательские настройки и резервные копии хранятся/обрабатываются через backend PostgreSQL.
+
+## Справочник упражнений
+
+В разделе `#trainings` есть MVP-справочник упражнений: поиск, фильтры по мышечной группе и типу, список базовых и пользовательских упражнений, форма добавления своего упражнения.
+
+Backend хранит упражнения в модели `Exercise`:
+
+- `isSystem=true`, `userId=null` — базовые системные упражнения;
+- `isSystem=false`, `userId=<currentUser.id>` — упражнения конкретного тренера.
+
+Frontend получает системные упражнения и custom упражнения текущего пользователя через `GET /api/exercises`. Создание своего упражнения идёт через `POST /api/exercises`. Custom упражнения других пользователей не возвращаются.
+
+Автоподсказки подключены к полю названия упражнения в программе тренировок клиента. Ручной ввод остаётся рабочим: если тренер не выбрал подсказку, форма сохраняет введённую строку как раньше.
 
 ## Production / Deploy preparation
 
@@ -352,7 +367,7 @@ Frontend подготовлен для установки на экран тел
 
 - `manifest.webmanifest` описывает FIT-CRM как standalone-приложение;
 - `sw.js` не кеширует API-запросы к `https://fit-crm.onrender.com` и не закрепляет старые JS-файлы;
-- backend остаётся источником данных для auth, clients, scheduledWorkouts, programs, workoutLogs, progress, read-state уведомлений и пользовательских настроек;
+- backend остаётся источником данных для auth, clients, scheduledWorkouts, programs, workoutLogs, progress, exercise directory, read-state уведомлений и пользовательских настроек;
 - `localStorage` используется для JWT, текущего пользователя, UI-настроек и compatibility-cache, но не должен быть основным источником read-state уведомлений.
 
 По умолчанию frontend использует production backend:

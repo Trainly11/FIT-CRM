@@ -22,6 +22,7 @@ model User {
   readReminders        ReadReminder[]
   settings             UserSettings?
   feedback             Feedback[]
+  exercises            Exercise[]
   emailVerificationTokens EmailVerificationToken[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
@@ -209,4 +210,22 @@ model Feedback {
   @@index([userId, createdAt])
   @@index([status])
   @@map("feedback")
+}
+
+model Exercise {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  muscleGroup String?
+  category    String?
+  equipment   String?
+  difficulty  String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, name])
+  @@index([isSystem, name])
+  @@map("exercises")
 }

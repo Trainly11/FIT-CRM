@@ -14,6 +14,7 @@ import {
 } from '../utils/workoutLog.js';
 import { formatScheduledWorkoutDateTime, getTodayDate } from '../utils/helpers.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
+import { attachExerciseAutocomplete } from '../utils/exerciseAutocomplete.js';
 
 let currentClientId = null;
 let activeProfileTab = 'overview';
@@ -114,6 +115,7 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
     }
 
     bindProfileActions(root);
+    attachExerciseAutocomplete(root);
 }
 
 function bindProfileActions(root) {
@@ -1365,7 +1367,7 @@ function createExerciseForm(day) {
             <div class="program-form__grid">
                 <label class="form__group">
                     <span class="form__label">Упражнение</span>
-                    <input class="input-field" name="name" type="text" value="${escapeAttribute(exercise?.name || '')}" required>
+                    <input class="input-field" name="name" type="text" value="${escapeAttribute(exercise?.name || '')}" data-exercise-autocomplete required>
                 </label>
                 <label class="form__group">
                     <span class="form__label">Подходы</span>

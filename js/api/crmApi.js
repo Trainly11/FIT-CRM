@@ -408,6 +408,21 @@ async function updateFeedbackStatus(id, status) {
     });
 }
 
+async function getExercises(params = {}) {
+    const query = createQueryString(params);
+    const exercises = await request(`/api/exercises${query}`);
+    return Array.isArray(exercises) ? exercises.map(normalizeExercise) : [];
+}
+
+async function createExercise(data = {}) {
+    const exercise = await request('/api/exercises', {
+        method: 'POST',
+        body: toBackendExercisePayload(data)
+    });
+
+    return normalizeExercise(exercise);
+}
+
 async function exportBackup() {
     return backup.exportBackendBackup(async () => request('/backup/export'));
 }
@@ -475,6 +490,45 @@ function getApiBaseUrl() {
         || DEFAULT_API_BASE_URL;
 
     return String(configuredUrl).replace(/\/+$/, '');
+}
+
+function createQueryString(params = {}) {
+    const searchParams = new URLSearchParams();
+
+    Object.entries(params).forEach(([key, value]) => {
+        const normalizedValue = String(value || '').trim();
+        if (normalizedValue) {
+            searchParams.set(key, normalizedValue);
+        }
+    });
+
+    const query = searchParams.toString();
+    return query ? `?${query}` : '';
+}
+
+function normalizeExercise(exercise = {}) {
+    return {
+        id: Number(exercise.id),
+        userId: exercise.userId === null || exercise.userId === undefined ? null : Number(exercise.userId),
+        name: String(exercise.name || ''),
+        muscleGroup: String(exercise.muscleGroup || ''),
+        category: String(exercise.category || ''),
+        equipment: String(exercise.equipment || ''),
+        difficulty: String(exercise.difficulty || ''),
+        isSystem: Boolean(exercise.isSystem),
+        createdAt: exercise.createdAt || null,
+        updatedAt: exercise.updatedAt || null
+    };
+}
+
+function toBackendExercisePayload(data = {}) {
+    return {
+        name: String(data.name || '').trim(),
+        muscleGroup: String(data.muscleGroup || '').trim(),
+        category: String(data.category || '').trim(),
+        equipment: String(data.equipment || '').trim(),
+        difficulty: String(data.difficulty || '').trim()
+    };
 }
 
 function normalizeBackendClient(client) {
@@ -1195,6 +1249,8 @@ export const crmApi = {
     createFeedback,
     getFeedback,
     updateFeedbackStatus,
+    getExercises,
+    createExercise,
     exportBackup,
     importBackup
 };

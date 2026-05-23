@@ -376,6 +376,181 @@ body.modal-open .mobile-nav {
     min-width: 260px;
 }
 
+.exercise-directory {
+    display: grid;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+    padding: var(--spacing-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: rgba(8, 13, 14, 0.62);
+}
+
+.exercise-directory__header {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+}
+
+.exercise-directory__title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-lg);
+}
+
+.exercise-directory__subtitle {
+    margin: var(--spacing-xs) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.exercise-directory__filters,
+.exercise-directory__form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.exercise-directory__actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.exercise-directory__status {
+    min-height: 1.4em;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.exercise-directory__status--success {
+    color: var(--color-success);
+}
+
+.exercise-directory__status--error {
+    color: var(--color-danger);
+}
+
+.exercise-directory__status--loading,
+.exercise-directory__status--info {
+    color: var(--color-text-secondary);
+}
+
+.exercise-directory__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.exercise-card {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid rgba(181, 223, 255, 0.12);
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.exercise-card__title {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-base);
+}
+
+.exercise-card__meta {
+    margin: var(--spacing-xs) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
+}
+
+.exercise-card__badge {
+    align-self: flex-start;
+    flex-shrink: 0;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.exercise-card__badge--system {
+    color: var(--color-primary);
+    background-color: rgba(183, 255, 42, 0.12);
+}
+
+.exercise-card__badge--custom {
+    color: var(--color-secondary);
+    background-color: rgba(0, 212, 255, 0.12);
+}
+
+.form__group--autocomplete {
+    position: relative;
+}
+
+.exercise-autocomplete {
+    position: absolute;
+    right: 0;
+    left: 0;
+    top: calc(100% + 4px);
+    z-index: var(--z-dropdown);
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid rgba(181, 223, 255, 0.2);
+    border-radius: var(--radius-md);
+    background-color: rgba(6, 11, 13, 0.98);
+    box-shadow: var(--shadow-lg);
+}
+
+.exercise-autocomplete[hidden] {
+    display: none;
+}
+
+.exercise-autocomplete__option {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 0;
+    border-bottom: 1px solid rgba(181, 223, 255, 0.08);
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    display: grid;
+    gap: 0.15rem;
+    text-align: left;
+    font: inherit;
+}
+
+.exercise-autocomplete__option:hover,
+.exercise-autocomplete__option:focus-visible {
+    background-color: rgba(183, 255, 42, 0.1);
+}
+
+.exercise-autocomplete__option small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+@media (max-width: 768px) {
+    .exercise-directory {
+        padding: var(--spacing-md);
+    }
+
+    .exercise-directory__header,
+    .exercise-directory__actions {
+        display: grid;
+        justify-content: stretch;
+    }
+
+    .exercise-directory__filters,
+    .exercise-directory__form-grid,
+    .exercise-directory__list {
+        grid-template-columns: 1fr;
+    }
+}
+
 .filter-group {
     display: flex;
     flex: 0 1 auto;
