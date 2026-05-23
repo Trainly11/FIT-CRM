@@ -12,6 +12,7 @@ import {
     startScheduledWorkout
 } from '../utils/scheduledWorkoutActions.js';
 import { addDaysToDateString, getTodayDate } from '../utils/helpers.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let isInitialized = false;
 let formState = null;
@@ -56,8 +57,16 @@ export async function updateCalendar() {
         return;
     }
 
-    formRoot.innerHTML = formState ? await createScheduleForm() : '';
-    listRoot.innerHTML = await createScheduleList();
+    try {
+        formRoot.innerHTML = formState ? await createScheduleForm() : '';
+        listRoot.innerHTML = await createScheduleList();
+    } catch (error) {
+        console.error('updateCalendar failed:', error);
+        if (formState) {
+            formRoot.innerHTML = '';
+        }
+        listRoot.innerHTML = createInlineError(getFriendlyErrorMessage(error, 'Не удалось загрузить календарь.'));
+    }
 }
 
 async function handleFormSubmit(event) {
@@ -100,7 +109,11 @@ async function handleFormSubmit(event) {
         formState = { ...formState, isSubmitting: false };
         form.dataset.submitting = 'false';
         setFormSubmitting(form, false);
-        showFormError(error.message);
+        console.error('saveScheduledWorkout failed:', error);
+        const fallback = formState?.mode === 'edit'
+            ? 'Не удалось сохранить тренировку.'
+            : 'Не удалось создать тренировку.';
+        showFormError(getFriendlyErrorMessage(error, fallback));
     }
 }
 
@@ -151,16 +164,16 @@ async function handleScheduleClick(event) {
         return;
     }
 
-    const workoutId = Number(actionButton.dataset.workoutId);
-    const action = actionButton.dataset.calendarAction;
-    const workout = await crmApi.getScheduledWorkoutById(workoutId);
-
-    if (!workout) {
-        alert('Тренировка не найдена');
-        return;
-    }
-
     try {
+        const workoutId = Number(actionButton.dataset.workoutId);
+        const action = actionButton.dataset.calendarAction;
+        const workout = await crmApi.getScheduledWorkoutById(workoutId);
+
+        if (!workout) {
+            alert('Тренировка не найдена');
+            return;
+        }
+
         if (action === 'start') {
             await startScheduledWorkout(workoutId);
             return;
@@ -193,7 +206,8 @@ async function handleScheduleClick(event) {
 
         updateCalendar();
     } catch (error) {
-        alert(error.message);
+        console.error('calendar action failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось обновить тренировку.'));
     }
 }
 
@@ -372,6 +386,14 @@ function showFormError(message) {
 
     error.textContent = message;
     error.hidden = false;
+}
+
+function createInlineError(message) {
+    return `
+        <div class="empty-state empty-state--inline">
+            <p class="empty-state__text">${escapeHtml(message)}</p>
+        </div>
+    `;
 }
 
 function setFormSubmitting(form, isSubmitting) {

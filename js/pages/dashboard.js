@@ -12,6 +12,7 @@ import * as clientStore from '../storage/clientStore.js';
 import * as widgets from '../components/dashboardWidget.js';
 import { getTodayDate } from '../utils/helpers.js';
 import { crmApi } from '../api/index.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 // Отрендерить Dashboard страницу
 export async function renderDashboard() {
@@ -21,15 +22,30 @@ export async function renderDashboard() {
         return;
     }
     
-    // Получить данные
-    const today = getTodayDate();
-    const todayTrainings = (await crmApi.getScheduledWorkouts())
-        .filter(workout => workout.date === today)
-        .sort((first, second) => String(first.time).localeCompare(String(second.time)));
+    let todayTrainings = [];
+    let allClients = [];
+    let reminders = [];
+
+    try {
+        // Получить данные
+        const today = getTodayDate();
+        todayTrainings = (await crmApi.getScheduledWorkouts())
+            .filter(workout => workout.date === today)
+            .sort((first, second) => String(first.time).localeCompare(String(second.time)));
+        allClients = await crmApi.getClients();
+        reminders = await crmApi.getReminders();
+    } catch (error) {
+        console.error('renderDashboard failed:', error);
+        dashboardContainer.innerHTML = `
+            <div class="empty-state empty-state--inline">
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить главную.'))}</p>
+            </div>
+        `;
+        return;
+    }
+
     const todayStats = getTodayWorkoutStats(todayTrainings);
-    const allClients = await crmApi.getClients();
     const clientStats = getClientStats(allClients);
-    const reminders = await crmApi.getReminders();
     const reminderStats = {
         unread: reminders.filter(reminder => !reminder.isRead).length,
         high: reminders.filter(reminder => reminder.priority === 'high').length
@@ -109,4 +125,16 @@ function getClientStats(clients) {
         ended,
         inactive: ended
     };
+}
+
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+
+    return String(text || '').replace(/[&<>"']/g, char => map[char]);
 }

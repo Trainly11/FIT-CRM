@@ -12,6 +12,7 @@ import {
     startScheduledWorkout
 } from '../utils/scheduledWorkoutActions.js';
 import { getTodayDate } from '../utils/helpers.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let isTrainingsPageInitialized = false;
 let formState = null;
@@ -49,8 +50,16 @@ export async function updateTrainings() {
         return;
     }
 
-    formRoot.innerHTML = formState ? await createTodayTrainingForm() : '';
-    trainingsList.innerHTML = await createTodayTrainingsList();
+    try {
+        formRoot.innerHTML = formState ? await createTodayTrainingForm() : '';
+        trainingsList.innerHTML = await createTodayTrainingsList();
+    } catch (error) {
+        console.error('updateTrainings failed:', error);
+        if (formState) {
+            formRoot.innerHTML = '';
+        }
+        trainingsList.innerHTML = createInlineError(getFriendlyErrorMessage(error, 'Не удалось загрузить тренировки.'));
+    }
 }
 
 async function handleTodayTrainingFormSubmit(event) {
@@ -93,7 +102,11 @@ async function handleTodayTrainingFormSubmit(event) {
         formState = { ...formState, isSubmitting: false };
         form.dataset.submitting = 'false';
         setTodayTrainingFormSubmitting(form, false);
-        showTodayTrainingFormError(error.message);
+        console.error('saveTodayTraining failed:', error);
+        const fallback = formState?.mode === 'edit'
+            ? 'Не удалось сохранить тренировку.'
+            : 'Не удалось создать тренировку.';
+        showTodayTrainingFormError(getFriendlyErrorMessage(error, fallback));
     }
 }
 
@@ -180,7 +193,8 @@ async function handleTodayTrainingActions(event) {
 
         updateTrainings();
     } catch (error) {
-        alert(error.message);
+        console.error('today training action failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось обновить тренировку.'));
     }
 }
 
@@ -326,6 +340,14 @@ function showTodayTrainingFormError(message) {
 
     error.textContent = message;
     error.hidden = false;
+}
+
+function createInlineError(message) {
+    return `
+        <div class="empty-state empty-state--inline">
+            <p class="empty-state__text">${escapeHtml(message)}</p>
+        </div>
+    `;
 }
 
 function setTodayTrainingFormSubmitting(form, isSubmitting) {

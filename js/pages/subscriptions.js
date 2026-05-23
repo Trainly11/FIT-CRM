@@ -6,6 +6,7 @@
 
 import * as clientStore from '../storage/clientStore.js';
 import { crmApi } from '../api/index.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 const ENDING_SOON_DAYS = 7;
 
@@ -48,7 +49,19 @@ async function updateSubscriptionsList() {
         return;
     }
 
-    const clients = await getFilteredClients();
+    let clients = [];
+
+    try {
+        clients = await getFilteredClients();
+    } catch (error) {
+        console.error('getSubscriptions failed:', error);
+        list.innerHTML = `
+            <div class="empty-state subscriptions-empty">
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить абонементы.'))}</p>
+            </div>
+        `;
+        return;
+    }
 
     if (clients.length === 0) {
         list.innerHTML = `

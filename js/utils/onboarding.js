@@ -1,4 +1,5 @@
 import { crmApi } from '../api/index.js';
+import { getFriendlyErrorMessage } from './messages.js';
 
 const ONBOARDING_STEPS = [
     {
@@ -106,9 +107,10 @@ async function completeOnboarding() {
         await crmApi.updateSettings({ onboardingCompleted: true });
         closeOnboarding();
     } catch (error) {
+        console.error('completeOnboarding failed:', error);
         isSubmitting = false;
         setOnboardingBusy(false);
-        setOnboardingError(error.message || 'Не удалось сохранить onboarding. Попробуйте ещё раз.');
+        setOnboardingError(getFriendlyErrorMessage(error, 'Не удалось сохранить настройки. Попробуйте ещё раз.'));
     }
 }
 

@@ -11,6 +11,7 @@
 
 import { crmApi } from '../api/index.js';
 import * as clientCard from '../components/clientCard.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let currentFilter = 'all';
 let currentSearch = '';
@@ -64,40 +65,50 @@ export function renderClients() {
 // Обновить список клиентов (применить поиск и фильтр)
 async function updateClientsList() {
     const clientsList = document.getElementById('clients-list');
-    let filteredClients = await crmApi.getClients();
 
-    // Применить поиск
-    if (currentSearch.trim()) {
-        const search = currentSearch.trim().toLowerCase();
-        filteredClients = filteredClients.filter(client =>
-            String(client.name || '').toLowerCase().includes(search)
-        );
-    }
+    try {
+        let filteredClients = await crmApi.getClients();
 
-    // Применить фильтр
-    if (currentFilter === 'active') {
-        filteredClients = await filterClientsByStatus(filteredClients, 'active');
-    } else if (currentFilter === 'ending') {
-        filteredClients = await filterClientsByStatus(filteredClients, 'ending');
-    } else if (currentFilter === 'expired') {
-        filteredClients = await filterClientsByStatus(filteredClients, 'expired');
-    } else if (currentFilter === 'none') {
-        filteredClients = await filterClientsByStatus(filteredClients, 'none');
-    }
+        // Применить поиск
+        if (currentSearch.trim()) {
+            const search = currentSearch.trim().toLowerCase();
+            filteredClients = filteredClients.filter(client =>
+                String(client.name || '').toLowerCase().includes(search)
+            );
+        }
 
-    // Отрендерить карточки
-    clientsList.innerHTML = '';
-    if (filteredClients.length === 0) {
+        // Применить фильтр
+        if (currentFilter === 'active') {
+            filteredClients = await filterClientsByStatus(filteredClients, 'active');
+        } else if (currentFilter === 'ending') {
+            filteredClients = await filterClientsByStatus(filteredClients, 'ending');
+        } else if (currentFilter === 'expired') {
+            filteredClients = await filterClientsByStatus(filteredClients, 'expired');
+        } else if (currentFilter === 'none') {
+            filteredClients = await filterClientsByStatus(filteredClients, 'none');
+        }
+
+        // Отрендерить карточки
+        clientsList.innerHTML = '';
+        if (filteredClients.length === 0) {
+            clientsList.innerHTML = `
+                <div class="empty-state empty-state--inline">
+                    <p class="empty-state__text">Клиенты не найдены</p>
+                </div>
+            `;
+        } else {
+            filteredClients.forEach(client => {
+                const cardHtml = clientCard.createClientCard(client);
+                clientsList.innerHTML += cardHtml;
+            });
+        }
+    } catch (error) {
+        console.error('getClients failed:', error);
         clientsList.innerHTML = `
             <div class="empty-state empty-state--inline">
-                <p class="empty-state__text">Клиенты не найдены</p>
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить клиентов.'))}</p>
             </div>
         `;
-    } else {
-        filteredClients.forEach(client => {
-            const cardHtml = clientCard.createClientCard(client);
-            clientsList.innerHTML += cardHtml;
-        });
     }
 }
 
@@ -163,7 +174,8 @@ async function handleClientCardActions(e) {
                 const event = new CustomEvent('data-changed');
                 document.dispatchEvent(event);
             } catch (error) {
-                alert('Ошибка при удалении клиента: ' + error.message);
+                console.error('deleteClient failed:', error);
+                alert(getFriendlyErrorMessage(error, 'Не удалось удалить клиента.'));
             }
         }
     }
@@ -172,4 +184,16 @@ async function handleClientCardActions(e) {
 // Обновить список (вызвать при изменении данных)
 export function updateClients() {
     return updateClientsList();
+}
+
+function escapeHtml(value) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+
+    return String(value).replace(/[&<>"']/g, m => map[m]);
 }

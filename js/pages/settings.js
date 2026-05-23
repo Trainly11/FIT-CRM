@@ -1,6 +1,7 @@
 import { crmApi } from '../api/index.js';
 import { getStoredUser } from '../utils/auth.js';
 import { showOnboarding } from '../utils/onboarding.js';
+import { getFriendlyErrorMessage, setStatusMessage } from '../utils/messages.js';
 
 let listenersAttached = false;
 const ADMIN_EMAIL = 'mtnvch@mail.ru';
@@ -30,7 +31,8 @@ export async function renderSettings() {
         try {
             adminFeedback = await crmApi.getFeedback();
         } catch (error) {
-            adminFeedbackError = error.message || 'Не удалось загрузить обратную связь пользователей.';
+            console.error('getFeedback failed:', error);
+            adminFeedbackError = getFriendlyErrorMessage(error, 'Не удалось загрузить обратную связь пользователей.');
         }
     }
 
@@ -95,7 +97,7 @@ export async function renderSettings() {
 
             <article class="settings-backup__card">
                 <h4>Аккаунт</h4>
-                <p>Выйдите из текущей сессии на этом устройстве. Данные аккаунта останутся на backend и будут доступны после повторного входа.</p>
+                <p>Выйдите из текущей сессии на этом устройстве. Данные аккаунта останутся на сервере и будут доступны после повторного входа.</p>
                 <button class="button button--secondary" type="button" data-onboarding-open>
                     Показать onboarding снова
                 </button>
@@ -127,8 +129,11 @@ function attachSettingsEvents(root) {
 
         if (exportButton) {
             crmApi.exportBackup()
-                .then(() => showStatus('Резервная копия скачана.'))
-                .catch(error => showStatus(error.message || 'Не удалось скачать резервную копию.', true));
+                .then(() => showStatus('Данные экспортированы.', 'success'))
+                .catch(error => {
+                    console.error('exportBackup failed:', error);
+                    showStatus(getFriendlyErrorMessage(error, 'Не удалось экспортировать данные.'), 'error');
+                });
         }
 
         if (event.target.closest('[data-onboarding-open]')) {
@@ -170,7 +175,8 @@ function attachSettingsEvents(root) {
             form.reset();
             showFeedbackStatus(form, 'Спасибо, обратная связь отправлена.');
         } catch (error) {
-            showFeedbackStatus(form, error.message || 'Не удалось отправить обратную связь.', true);
+            console.error('createFeedback failed:', error);
+            showFeedbackStatus(form, getFriendlyErrorMessage(error, 'Не удалось отправить обратную связь. Попробуйте позже.'), 'error');
         } finally {
             setFeedbackSubmitting(form, false);
         }
@@ -190,10 +196,11 @@ function attachSettingsEvents(root) {
             try {
                 const updatedFeedback = await crmApi.updateFeedbackStatus(feedbackId, statusSelect.value);
                 statusSelect.dataset.currentStatus = updatedFeedback.status;
-                setAdminFeedbackStatus(card, 'Статус обновлён.');
+                setAdminFeedbackStatus(card, 'Статус обновлён.', 'success');
             } catch (error) {
+                console.error('updateFeedbackStatus failed:', error);
                 statusSelect.value = previousStatus;
-                setAdminFeedbackStatus(card, error.message || 'Не удалось обновить статус.', true);
+                setAdminFeedbackStatus(card, getFriendlyErrorMessage(error, 'Не удалось обновить статус.'), 'error');
             } finally {
                 statusSelect.disabled = false;
             }
@@ -221,10 +228,11 @@ function attachSettingsEvents(root) {
             }
 
             await crmApi.importBackup(file);
-            showStatus('Данные восстановлены. Страница будет перезагружена.');
+            showStatus('Данные импортированы. Страница будет перезагружена.', 'success');
             setTimeout(() => window.location.reload(), 350);
         } catch (error) {
-            showStatus(error.message || 'Не удалось импортировать резервную копию.', true);
+            console.error('importBackup failed:', error);
+            showStatus(getFriendlyErrorMessage(error, 'Не удалось импортировать данные.'), 'error');
         }
     });
 
@@ -308,37 +316,34 @@ function normalizeFeedbackStatus(status) {
     return FEEDBACK_STATUS_LABELS[status] ? status : 'new';
 }
 
-function setAdminFeedbackStatus(card, message, isError = false) {
+function setAdminFeedbackStatus(card, message, type = 'success') {
     const status = card?.querySelector('[data-admin-feedback-status]');
 
     if (!status) {
         return;
     }
 
-    status.textContent = message;
-    status.classList.toggle('settings-backup__status--error', isError);
+    setStatusMessage(status, message, normalizeStatusType(type), 'settings-backup__status');
 }
 
-function showStatus(message, isError = false) {
+function showStatus(message, type = 'success') {
     const status = document.querySelector('[data-backup-status]');
 
     if (!status) {
         return;
     }
 
-    status.textContent = message;
-    status.classList.toggle('settings-backup__status--error', isError);
+    setStatusMessage(status, message, normalizeStatusType(type), 'settings-backup__status');
 }
 
-function showFeedbackStatus(form, message, isError = false) {
+function showFeedbackStatus(form, message, type = 'success') {
     const status = form.querySelector('[data-feedback-status]');
 
     if (!status) {
         return;
     }
 
-    status.textContent = message;
-    status.classList.toggle('settings-backup__status--error', isError);
+    setStatusMessage(status, message, normalizeStatusType(type), 'settings-backup__status');
 }
 
 function setFeedbackSubmitting(form, isSubmitting) {
@@ -373,6 +378,14 @@ function formatDateTime(value) {
         hour: '2-digit',
         minute: '2-digit'
     }).format(date);
+}
+
+function normalizeStatusType(type) {
+    if (typeof type === 'boolean') {
+        return type ? 'error' : 'success';
+    }
+
+    return type;
 }
 
 function escapeHtml(value) {

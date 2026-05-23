@@ -13,6 +13,7 @@ import {
     getPreviousWorkoutForDay
 } from '../utils/workoutLog.js';
 import { formatScheduledWorkoutDateTime, getTodayDate } from '../utils/helpers.js';
+import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let currentClientId = null;
 let activeProfileTab = 'overview';
@@ -40,15 +41,33 @@ document.addEventListener('data-changed', () => {
 
 export async function renderClientProfile(clientId, tab = activeProfileTab) {
     const root = document.getElementById('client-profile-root');
-    const client = await getClientProfileData(Number(clientId));
-    currentClientId = Number(clientId);
-    const normalizedTab = normalizeProfileTab(tab);
-    const shouldNormalizeHash = tab !== normalizedTab;
-    activeProfileTab = normalizedTab;
 
     if (!root) {
         return;
     }
+
+    let client = null;
+
+    try {
+        client = await getClientProfileData(Number(clientId));
+    } catch (error) {
+        console.error('getClientProfileData failed:', error);
+        root.innerHTML = `
+            <div class="empty-state">
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'))}</p>
+                <button class="button button--secondary" type="button" data-client-profile-back>
+                    Вернуться к клиентам
+                </button>
+            </div>
+        `;
+        bindProfileActions(root);
+        return;
+    }
+
+    currentClientId = Number(clientId);
+    const normalizedTab = normalizeProfileTab(tab);
+    const shouldNormalizeHash = tab !== normalizedTab;
+    activeProfileTab = normalizedTab;
 
     if (!client) {
         root.innerHTML = `
@@ -63,24 +82,36 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         return;
     }
 
-    if (shouldNormalizeHash) {
-        updateProfileHash();
+    try {
+        if (shouldNormalizeHash) {
+            updateProfileHash();
+        }
+
+        await hydratePendingScheduledWorkout(client);
+
+        const dashboard = getClientDashboard(client);
+        const tabContent = await createProfileTabContent(client, dashboard);
+
+        root.innerHTML = `
+            <div class="client-profile">
+                ${createClientHero(client, dashboard)}
+                ${createQuickMetrics(client, dashboard)}
+                ${createQuickActions(dashboard)}
+                ${createProfileTabs(activeProfileTab)}
+                ${tabContent}
+            </div>
+        `;
+    } catch (error) {
+        console.error('renderClientProfile failed:', error);
+        root.innerHTML = `
+            <div class="empty-state">
+                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'))}</p>
+                <button class="button button--secondary" type="button" data-client-profile-back>
+                    Вернуться к клиентам
+                </button>
+            </div>
+        `;
     }
-
-    await hydratePendingScheduledWorkout(client);
-
-    const dashboard = getClientDashboard(client);
-    const tabContent = await createProfileTabContent(client, dashboard);
-
-    root.innerHTML = `
-        <div class="client-profile">
-            ${createClientHero(client, dashboard)}
-            ${createQuickMetrics(client, dashboard)}
-            ${createQuickActions(dashboard)}
-            ${createProfileTabs(activeProfileTab)}
-            ${tabContent}
-        </div>
-    `;
 
     bindProfileActions(root);
 }
@@ -135,14 +166,19 @@ async function handleProfileClick(event) {
     const exerciseId = Number(actionElement.dataset.exerciseId);
 
     if (action === 'add-day') {
-        const client = await getClientProfileData(currentClientId);
-        const trainingDays = getTrainingProgram(client);
-        const newDay = await crmApi.createTrainingDay(currentClientId, {
-            name: getDefaultTrainingDayName(trainingDays)
-        });
-        exerciseFormState = { mode: 'add', dayId: newDay.id };
-        activeProfileTab = 'program';
-        await renderClientProfile(currentClientId, activeProfileTab);
+        try {
+            const client = await getClientProfileData(currentClientId);
+            const trainingDays = getTrainingProgram(client);
+            const newDay = await crmApi.createTrainingDay(currentClientId, {
+                name: getDefaultTrainingDayName(trainingDays)
+            });
+            exerciseFormState = { mode: 'add', dayId: newDay.id };
+            activeProfileTab = 'program';
+            await renderClientProfile(currentClientId, activeProfileTab);
+        } catch (error) {
+            console.error('createTrainingDay failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось сохранить программу.'));
+        }
         return;
     }
 
@@ -151,16 +187,26 @@ async function handleProfileClick(event) {
         const nextName = prompt('Название дня', currentName);
 
         if (nextName && nextName.trim()) {
-            await crmApi.updateTrainingDay(dayId, { name: nextName });
-            renderClientProfile(currentClientId);
+            try {
+                await crmApi.updateTrainingDay(dayId, { name: nextName });
+                renderClientProfile(currentClientId);
+            } catch (error) {
+                console.error('updateTrainingDay failed:', error);
+                alert(getFriendlyErrorMessage(error, 'Не удалось сохранить программу.'));
+            }
         }
         return;
     }
 
     if (action === 'delete-day' && confirm('Удалить тренировочный день?')) {
-        await crmApi.deleteTrainingDay(dayId);
-        exerciseFormState = null;
-        renderClientProfile(currentClientId);
+        try {
+            await crmApi.deleteTrainingDay(dayId);
+            exerciseFormState = null;
+            renderClientProfile(currentClientId);
+        } catch (error) {
+            console.error('deleteTrainingDay failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось сохранить программу.'));
+        }
         return;
     }
 
@@ -177,9 +223,14 @@ async function handleProfileClick(event) {
     }
 
     if (action === 'delete-exercise' && confirm('Удалить упражнение?')) {
-        await crmApi.deleteProgramExercise(exerciseId);
-        exerciseFormState = null;
-        renderClientProfile(currentClientId);
+        try {
+            await crmApi.deleteProgramExercise(exerciseId);
+            exerciseFormState = null;
+            renderClientProfile(currentClientId);
+        } catch (error) {
+            console.error('deleteProgramExercise failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось сохранить программу.'));
+        }
         return;
     }
 
@@ -191,7 +242,16 @@ async function handleProfileClick(event) {
 
 async function handleProfileAction(actionElement) {
     const action = actionElement.dataset.profileAction;
-    const client = await getClientProfileData(currentClientId);
+    let client = null;
+
+    try {
+        client = await getClientProfileData(currentClientId);
+    } catch (error) {
+        console.error('getClientProfileData failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'));
+        return;
+    }
+
     const firstDay = getTrainingProgram(client)[0];
     const firstDayWithExercises = getFirstDayWithExercises(client);
 
@@ -215,9 +275,15 @@ async function handleProfileAction(actionElement) {
         activeProfileTab = 'program';
         updateProfileHash();
         if (!firstDay) {
-            const newDay = await crmApi.createTrainingDay(currentClientId);
-            exerciseFormState = { mode: 'add', dayId: newDay.id };
-            renderClientProfile(currentClientId, activeProfileTab);
+            try {
+                const newDay = await crmApi.createTrainingDay(currentClientId);
+                exerciseFormState = { mode: 'add', dayId: newDay.id };
+                renderClientProfile(currentClientId, activeProfileTab);
+            } catch (error) {
+                console.error('createTrainingDay failed:', error);
+                alert(getFriendlyErrorMessage(error, 'Не удалось сохранить программу.'));
+                return;
+            }
         }
         scrollToProfileSection('program');
         return;
@@ -289,14 +355,19 @@ async function handleProgramFormSubmit(event) {
         return;
     }
 
-    if (exerciseId) {
-        await crmApi.updateProgramExercise(exerciseId, exerciseData);
-    } else {
-        await crmApi.createProgramExercise(dayId, exerciseData);
-    }
+    try {
+        if (exerciseId) {
+            await crmApi.updateProgramExercise(exerciseId, exerciseData);
+        } else {
+            await crmApi.createProgramExercise(dayId, exerciseData);
+        }
 
-    exerciseFormState = null;
-    renderClientProfile(currentClientId);
+        exerciseFormState = null;
+        renderClientProfile(currentClientId);
+    } catch (error) {
+        console.error('saveProgramExercise failed:', error);
+        form.querySelector('[data-program-form-error]').textContent = getFriendlyErrorMessage(error, 'Не удалось сохранить программу.');
+    }
 }
 
 function handleProfileChange(event) {
@@ -313,7 +384,16 @@ function handleProfileChange(event) {
 async function handleWorkoutLogAction(actionElement) {
     const action = actionElement.dataset.logAction;
     const entryId = Number(actionElement.dataset.entryId);
-    const client = await getClientProfileData(currentClientId);
+    let client = null;
+
+    try {
+        client = await getClientProfileData(currentClientId);
+    } catch (error) {
+        console.error('getClientProfileData failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'));
+        return;
+    }
+
     const firstDay = getFirstDayWithExercises(client) || getTrainingProgram(client)[0];
 
     if (action === 'show-add-log') {
@@ -337,10 +417,15 @@ async function handleWorkoutLogAction(actionElement) {
     }
 
     if (action === 'delete-log' && confirm('Удалить запись тренировки?')) {
-        await crmApi.deleteWorkoutLog(entryId);
-        workoutLogFormState = null;
-        renderClientProfile(currentClientId);
-        document.dispatchEvent(new CustomEvent('data-changed'));
+        try {
+            await crmApi.deleteWorkoutLog(entryId);
+            workoutLogFormState = null;
+            renderClientProfile(currentClientId);
+            document.dispatchEvent(new CustomEvent('data-changed'));
+        } catch (error) {
+            console.error('deleteWorkoutLog failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось удалить запись тренировки.'));
+        }
         return;
     }
 
@@ -364,7 +449,16 @@ async function handleWorkoutLogFormSubmit(event) {
     event.preventDefault();
 
     const form = event.target;
-    const client = await getClientProfileData(currentClientId);
+    let client = null;
+
+    try {
+        client = await getClientProfileData(currentClientId);
+    } catch (error) {
+        console.error('getClientProfileData failed:', error);
+        form.querySelector('[data-log-form-error]').textContent = getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.');
+        return;
+    }
+
     const scheduledWorkoutId = workoutLogFormState?.scheduledWorkoutId || null;
     const formData = new FormData(form);
     const dayId = Number(formData.get('dayId'));
@@ -390,23 +484,28 @@ async function handleWorkoutLogFormSubmit(event) {
         }))
     };
 
-    if (workoutLogFormState?.mode === 'edit') {
-        await crmApi.updateWorkoutLog(workoutLogFormState.entryId, entryData);
-    } else {
-        await crmApi.createWorkoutLog(currentClientId, entryData);
+    try {
+        if (workoutLogFormState?.mode === 'edit') {
+            await crmApi.updateWorkoutLog(workoutLogFormState.entryId, entryData);
+        } else {
+            await crmApi.createWorkoutLog(currentClientId, entryData);
 
-        if (scheduledWorkoutId) {
-            const result = await crmApi.completeScheduledWorkout(scheduledWorkoutId);
+            if (scheduledWorkoutId) {
+                const result = await crmApi.completeScheduledWorkout(scheduledWorkoutId);
 
-            if (result.warning) {
-                alert(result.warning);
+                if (result.warning) {
+                    alert(result.warning);
+                }
             }
         }
-    }
 
-    workoutLogFormState = null;
-    renderClientProfile(currentClientId);
-    document.dispatchEvent(new CustomEvent('data-changed'));
+        workoutLogFormState = null;
+        renderClientProfile(currentClientId);
+        document.dispatchEvent(new CustomEvent('data-changed'));
+    } catch (error) {
+        console.error('saveWorkoutLog failed:', error);
+        form.querySelector('[data-log-form-error]').textContent = getFriendlyErrorMessage(error, 'Не удалось сохранить запись тренировки.');
+    }
 }
 
 async function handleProgressAction(actionElement) {
@@ -432,7 +531,8 @@ async function handleProgressAction(actionElement) {
             renderClientProfile(currentClientId, 'progress');
             document.dispatchEvent(new CustomEvent('data-changed'));
         } catch (error) {
-            alert(error.message);
+            console.error('deleteProgressMeasurement failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось удалить замер.'));
         }
         return;
     }
@@ -472,7 +572,8 @@ async function handleProgressFormSubmit(event) {
         renderClientProfile(currentClientId, 'progress');
         document.dispatchEvent(new CustomEvent('data-changed'));
     } catch (error) {
-        form.querySelector('[data-progress-form-error]').textContent = error.message;
+        console.error('saveProgressMeasurement failed:', error);
+        form.querySelector('[data-progress-form-error]').textContent = getFriendlyErrorMessage(error, 'Не удалось сохранить замер.');
     }
 }
 

@@ -20,6 +20,7 @@ import * as trainingStore from '../storage/trainingStore.js';
 import * as validation from './validation.js';
 import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 import { getTodayDate } from './helpers.js';
+import { getFriendlyErrorMessage } from './messages.js';
 
 let lockedScrollY = 0;
 let modalTouchStartY = 0;
@@ -75,7 +76,15 @@ export function dispatchEvent(eventName, detail = {}) {
 
 async function openClientModal(clientId = null) {
     const isEditing = clientId !== null;
-    const client = isEditing ? await crmApi.getClientById(clientId) : null;
+    let client = null;
+
+    try {
+        client = isEditing ? await crmApi.getClientById(clientId) : null;
+    } catch (error) {
+        console.error('openClientModal failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось загрузить клиента.'));
+        return;
+    }
 
     if (isEditing && !client) {
         alert('Клиент не найден');
@@ -163,7 +172,15 @@ async function openClientModal(clientId = null) {
 }
 
 async function openRenewSubscriptionModal(clientId) {
-    const client = await crmApi.getClientById(clientId);
+    let client = null;
+
+    try {
+        client = await crmApi.getClientById(clientId);
+    } catch (error) {
+        console.error('openRenewSubscriptionModal failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось загрузить клиента.'));
+        return;
+    }
 
     if (!client) {
         alert('Клиент не найден');
@@ -223,7 +240,15 @@ async function openRenewSubscriptionModal(clientId) {
 }
 
 async function openTrainingModal() {
-    const clientsList = await crmApi.getClients();
+    let clientsList = [];
+
+    try {
+        clientsList = await crmApi.getClients();
+    } catch (error) {
+        console.error('openTrainingModal failed:', error);
+        alert(getFriendlyErrorMessage(error, 'Не удалось загрузить клиентов.'));
+        return;
+    }
 
     if (clientsList.length === 0) {
         alert('Сначала добавьте клиента, затем создайте тренировку');
@@ -341,7 +366,8 @@ async function saveSubscriptionForm(form, clientId) {
         closeModal();
         dispatchEvent('data-changed');
     } catch (error) {
-        showFormError('subscription-form-error', error.message);
+        console.error('saveSubscriptionForm failed:', error);
+        showFormError('subscription-form-error', getFriendlyErrorMessage(error, 'Не удалось сохранить абонемент.'));
     }
 }
 
@@ -373,7 +399,8 @@ async function saveClientForm(form, clientId = null) {
         closeModal();
         dispatchEvent('data-changed');
     } catch (error) {
-        showFormError('client-form-error', error.message);
+        console.error('saveClientForm failed:', error);
+        showFormError('client-form-error', getFriendlyErrorMessage(error, 'Не удалось сохранить клиента.'));
     }
 }
 
@@ -398,7 +425,8 @@ function saveTrainingForm(form) {
         closeModal();
         dispatchEvent('data-changed');
     } catch (error) {
-        showFormError('training-form-error', error.message);
+        console.error('saveTrainingForm failed:', error);
+        showFormError('training-form-error', getFriendlyErrorMessage(error, 'Не удалось создать тренировку.'));
     }
 }
 

@@ -10,6 +10,7 @@ import * as auth from './utils/auth.js';
 import { crmApi } from './api/index.js';
 import { initReminderReadStateSync, refreshReminderReadState } from './utils/reminderSync.js';
 import { maybeShowOnboarding } from './utils/onboarding.js';
+import { getFriendlyErrorMessage, setStatusMessage } from './utils/messages.js';
 
 let crmInitialized = false;
 let authMode = 'login';
@@ -88,7 +89,7 @@ function bindAuthScreen() {
     document.getElementById('auth-resend-verification')?.addEventListener('click', handleResendVerification);
     document.getElementById('verify-email-login-btn')?.addEventListener('click', () => {
         history.replaceState(null, '', '#dashboard');
-        showAuthScreen('Email подтверждён. Теперь войдите в аккаунт.');
+        showAuthScreen('Email успешно подтверждён. Теперь можно войти.', 'success');
     });
 }
 
@@ -116,7 +117,10 @@ async function handleAuthSubmit(event) {
 
         if (result?.emailVerificationRequired) {
             pendingVerificationEmail = result.email || String(formData.get('email') || '').trim();
-            showVerificationNotice(result.message || 'Подтвердите email, чтобы войти в CRM.');
+            const message = authMode === 'register'
+                ? 'Мы отправили письмо для подтверждения email.'
+                : 'Подтвердите email, чтобы войти.';
+            showVerificationNotice(message, 'info');
             form.reset();
             return;
         }
@@ -130,7 +134,18 @@ async function handleAuthSubmit(event) {
         refreshReminderReadState({ force: true });
         maybeShowOnboarding(settings);
     } catch (error) {
-        setAuthError(error.message || 'Не удалось выполнить вход');
+        console.error('Auth submit failed:', error);
+        const fallback = authMode === 'register'
+            ? 'Не удалось зарегистрироваться. Проверьте данные и попробуйте ещё раз.'
+            : 'Неверный email или пароль.';
+        const friendlyMessage = getFriendlyErrorMessage(error, fallback);
+
+        if (friendlyMessage === 'Подтвердите email, чтобы войти.') {
+            pendingVerificationEmail = String(formData.get('email') || '').trim();
+            showVerificationNotice(friendlyMessage, 'info');
+        } else {
+            setAuthError(friendlyMessage);
+        }
     } finally {
         submitButton.disabled = false;
     }
@@ -138,7 +153,7 @@ async function handleAuthSubmit(event) {
 
 async function handleResendVerification() {
     if (!pendingVerificationEmail) {
-        showVerificationNotice('Введите email и пароль ещё раз, чтобы повторно отправить письмо.', true);
+        showVerificationNotice('Введите email и пароль ещё раз, чтобы повторно отправить письмо.', 'error');
         return;
     }
 
@@ -155,10 +170,11 @@ async function handleResendVerification() {
     }
 
     try {
-        const result = await auth.resendVerification(pendingVerificationEmail);
-        showVerificationNotice(result.message || 'Письмо отправлено повторно.');
+        await auth.resendVerification(pendingVerificationEmail);
+        showVerificationNotice('Письмо отправлено повторно.', 'success');
     } catch (error) {
-        showVerificationNotice(error.message || 'Не удалось отправить письмо повторно.', true);
+        console.error('Resend verification failed:', error);
+        showVerificationNotice(getFriendlyErrorMessage(error, 'Не удалось отправить письмо. Попробуйте позже.'), 'error');
     } finally {
         if (button) {
             button.disabled = false;
@@ -250,7 +266,7 @@ function showCrm() {
     document.getElementById('mobile-nav')?.removeAttribute('hidden');
 }
 
-function showAuthScreen(message = '') {
+function showAuthScreen(message = '', messageType = 'error') {
     setAuthUiState(false);
     closeTransientUi();
     resetCrmViewState();
@@ -260,7 +276,7 @@ function showAuthScreen(message = '') {
     document.getElementById('auth-screen')?.removeAttribute('hidden');
     document.getElementById('auth-form')?.reset();
     setAuthMode('login');
-    setAuthError(message);
+    setAuthMessage(message, messageType);
 }
 
 function setAuthUiState(isAuthenticated) {
@@ -296,10 +312,14 @@ function resetCrmViewState() {
 }
 
 function setAuthError(message) {
+    setAuthMessage(message, 'error');
+}
+
+function setAuthMessage(message, type = 'error') {
     const errorElement = document.getElementById('auth-error');
 
     if (errorElement) {
-        errorElement.textContent = message;
+        setStatusMessage(errorElement, message, type, 'auth-form__status');
     }
 }
 
@@ -321,18 +341,19 @@ async function handleVerifyEmailRoute() {
     document.getElementById('mobile-nav')?.setAttribute('hidden', '');
     document.getElementById('auth-screen')?.setAttribute('hidden', '');
     document.getElementById('verify-email-screen')?.removeAttribute('hidden');
-    setVerifyEmailStatus('Подтверждаем email...', false, false);
+    setVerifyEmailStatus('Подтверждаем email...', 'loading', false);
 
     if (!token) {
-        setVerifyEmailStatus('Ссылка подтверждения некорректна или устарела.', true);
+        setVerifyEmailStatus('Ссылка подтверждения недействительна или устарела.', 'error');
         return;
     }
 
     try {
-        const result = await auth.verifyEmail(token);
-        setVerifyEmailStatus(result.message || 'Email подтверждён. Теперь вы можете войти.', false);
+        await auth.verifyEmail(token);
+        setVerifyEmailStatus('Email успешно подтверждён. Теперь можно войти.', 'success');
     } catch (error) {
-        setVerifyEmailStatus(error.message || 'Не удалось подтвердить email.', true);
+        console.error('Verify email failed:', error);
+        setVerifyEmailStatus(getFriendlyErrorMessage(error, 'Ссылка подтверждения недействительна или устарела.'), 'error');
     }
 }
 
@@ -346,13 +367,12 @@ function getVerifyEmailToken() {
     return new URLSearchParams(query).get('token') || '';
 }
 
-function setVerifyEmailStatus(message, isError = false, showButton = true) {
+function setVerifyEmailStatus(message, type = 'info', showButton = true) {
     const status = document.getElementById('verify-email-status');
     const button = document.getElementById('verify-email-login-btn');
 
     if (status) {
-        status.textContent = message;
-        status.classList.toggle('auth-form__error', isError);
+        setStatusMessage(status, message, type, 'auth-form__status');
     }
 
     if (button) {
@@ -360,13 +380,17 @@ function setVerifyEmailStatus(message, isError = false, showButton = true) {
     }
 }
 
-function showVerificationNotice(message, isError = false) {
+function showVerificationNotice(message, type = 'info') {
     const notice = document.getElementById('auth-verification-notice');
     const messageElement = document.getElementById('auth-verification-message');
     const errorElement = document.getElementById('auth-verification-error');
+    const isError = type === 'error';
 
     if (notice) {
         notice.hidden = false;
+        notice.classList.toggle('auth-verification-notice--success', type === 'success');
+        notice.classList.toggle('auth-verification-notice--error', isError);
+        notice.classList.toggle('auth-verification-notice--info', type === 'info' || type === 'loading');
     }
 
     if (messageElement) {
@@ -382,7 +406,13 @@ function showVerificationNotice(message, isError = false) {
 
 function hideVerificationNotice() {
     pendingVerificationEmail = '';
-    document.getElementById('auth-verification-notice')?.setAttribute('hidden', '');
+    const notice = document.getElementById('auth-verification-notice');
+    notice?.setAttribute('hidden', '');
+    notice?.classList.remove(
+        'auth-verification-notice--success',
+        'auth-verification-notice--error',
+        'auth-verification-notice--info'
+    );
     const errorElement = document.getElementById('auth-verification-error');
 
     if (errorElement) {
