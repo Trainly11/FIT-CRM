@@ -31,6 +31,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/exercises', exerciseRoutes);
   app.use('/api/feedback', feedbackRoutes);
+  app.use('/api/clients', clientRoutes);
   app.use('/backup', backupRoutes);
   app.use('/clients', clientRoutes);
   app.use('/progress', progressRoutes);

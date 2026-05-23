@@ -171,12 +171,21 @@
                             placeholder="Найти клиента по имени..."
                         >
                         
+                        <div class="filter-group clients-status-toggle" aria-label="Фильтр архива клиентов">
+                            <button class="button button--filter button--filter--active" data-client-status="active">
+                                Активные
+                            </button>
+                            <button class="button button--filter" data-client-status="archived">
+                                Архив
+                            </button>
+                        </div>
+
                         <div class="filter-group">
                             <button class="button button--filter button--filter--active" data-filter="all">
                                 Все
                             </button>
                             <button class="button button--filter" data-filter="active">
-                                Активные
+                                Абонемент активен
                             </button>
                             <button class="button button--filter" data-filter="ending">
                                 Заканчивается абонемент

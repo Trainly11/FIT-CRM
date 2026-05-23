@@ -18,6 +18,8 @@ router.post('/:clientId/program/days', programController.createTrainingDay);
 router.get('/', clientController.getClients);
 router.get('/:id', clientController.getClientById);
 router.post('/', clientController.createClient);
+router.patch('/:id/archive', clientController.archiveClient);
+router.patch('/:id/unarchive', clientController.unarchiveClient);
 router.patch('/:id', clientController.updateClient);
 router.delete('/:id', clientController.deleteClient);
 

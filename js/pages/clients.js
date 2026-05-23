@@ -14,11 +14,13 @@ import * as clientCard from '../components/clientCard.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let currentFilter = 'all';
+let currentClientStatus = 'active';
 let currentSearch = '';
 let isClientsPageInitialized = false;
 
 document.addEventListener('crm-state-reset', () => {
     currentFilter = 'all';
+    currentClientStatus = 'active';
     currentSearch = '';
     const searchInput = document.getElementById('search-clients-input');
 
@@ -33,10 +35,12 @@ export function renderClients() {
     const clientsList = document.getElementById('clients-list');
     const searchInput = document.getElementById('search-clients-input');
     const filterButtons = page.querySelectorAll('[data-filter]');
+    const statusButtons = page.querySelectorAll('[data-client-status]');
     const addClientBtn = document.getElementById('add-client-btn');
 
     // Отчистить список
     clientsList.innerHTML = '';
+    syncClientStatusButtons(statusButtons);
 
     // Загрузить и отфильтровать клиентов
     updateClientsList();
@@ -50,6 +54,10 @@ export function renderClients() {
     
     filterButtons.forEach(btn => {
         btn.addEventListener('click', (e) => handleFilterChange(e, filterButtons));
+    });
+
+    statusButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => handleClientStatusChange(e, statusButtons));
     });
 
     addClientBtn.addEventListener('click', () => {
@@ -67,7 +75,7 @@ async function updateClientsList() {
     const clientsList = document.getElementById('clients-list');
 
     try {
-        let filteredClients = await crmApi.getClients();
+        let filteredClients = await crmApi.getClients({ status: currentClientStatus });
 
         // Применить поиск
         if (currentSearch.trim()) {
@@ -93,12 +101,12 @@ async function updateClientsList() {
         if (filteredClients.length === 0) {
             clientsList.innerHTML = `
                 <div class="empty-state empty-state--inline">
-                    <p class="empty-state__text">Клиенты не найдены</p>
+                    <p class="empty-state__text">${currentClientStatus === 'archived' ? 'В архиве пока нет клиентов' : 'Клиенты не найдены'}</p>
                 </div>
             `;
         } else {
             filteredClients.forEach(client => {
-                const cardHtml = clientCard.createClientCard(client);
+                const cardHtml = clientCard.createClientCard(client, { view: currentClientStatus });
                 clientsList.innerHTML += cardHtml;
             });
         }
@@ -146,10 +154,25 @@ function handleFilterChange(e, filterButtons) {
     updateClientsList();
 }
 
+function handleClientStatusChange(e, statusButtons) {
+    const nextStatus = e.target.getAttribute('data-client-status') === 'archived' ? 'archived' : 'active';
+
+    currentClientStatus = nextStatus;
+    syncClientStatusButtons(statusButtons);
+    updateClientsList();
+}
+
+function syncClientStatusButtons(statusButtons) {
+    statusButtons.forEach(btn => {
+        btn.classList.toggle('button--filter--active', btn.getAttribute('data-client-status') === currentClientStatus);
+    });
+}
+
 // Обработчик кнопок действий в карточках
 async function handleClientCardActions(e) {
-    const action = e.target.getAttribute('data-action');
-    const clientId = parseInt(e.target.getAttribute('data-client-id'));
+    const actionButton = e.target.closest('[data-action]');
+    const action = actionButton?.getAttribute('data-action');
+    const clientId = parseInt(actionButton?.getAttribute('data-client-id') || '', 10);
 
     if (!action) {
         const card = e.target.closest('[data-client-id]');
@@ -166,8 +189,32 @@ async function handleClientCardActions(e) {
             detail: { type: 'edit-client', clientId } 
         });
         document.dispatchEvent(event);
+    } else if (action === 'archive-client') {
+        if (confirm('Отправить клиента в архив? Данные клиента сохранятся.')) {
+            try {
+                await crmApi.archiveClient(clientId);
+                await updateClientsList();
+                alert('Клиент отправлен в архив.');
+                const event = new CustomEvent('data-changed');
+                document.dispatchEvent(event);
+            } catch (error) {
+                console.error('archiveClient failed:', error);
+                alert(getFriendlyErrorMessage(error, 'Не удалось отправить клиента в архив.'));
+            }
+        }
+    } else if (action === 'unarchive-client') {
+        try {
+            await crmApi.unarchiveClient(clientId);
+            await updateClientsList();
+            alert('Клиент возвращён из архива.');
+            const event = new CustomEvent('data-changed');
+            document.dispatchEvent(event);
+        } catch (error) {
+            console.error('unarchiveClient failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось вернуть клиента из архива.'));
+        }
     } else if (action === 'delete-client') {
-        if (confirm('Удалить этого клиента?')) {
+        if (confirm('Удаление безвозвратно удалит клиента и связанные данные. Продолжить?')) {
             try {
                 await crmApi.deleteClient(clientId);
                 await updateClientsList();

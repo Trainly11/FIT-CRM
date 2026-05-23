@@ -6,17 +6,21 @@
 
 import { getClientSubscriptionStatus } from '../storage/clientStore.js';
 
-export function createClientCard(client) {
+export function createClientCard(client, options = {}) {
     const progress = client.trainingsTotal > 0
         ? Math.round((client.trainingsLeft / client.trainingsTotal) * 100)
         : 0;
     const status = getClientSubscriptionStatus(client);
+    const isArchived = Boolean(client.archivedAt) || options.view === 'archived';
 
     return `
-        <div class="card card--client" data-client-id="${client.id}">
+        <div class="card card--client ${isArchived ? 'card--archived' : ''}" data-client-id="${client.id}">
             <div class="card__header">
                 <h3 class="card__title">${escapeHtml(client.name)}</h3>
-                <span class="card__status ${status.className}">${status.label}</span>
+                <div class="card__status-group">
+                    <span class="card__status ${status.className}">${status.label}</span>
+                    ${isArchived ? '<span class="card__status card__status--archived">В архиве</span>' : ''}
+                </div>
             </div>
 
             <div class="card__body">
@@ -41,14 +45,37 @@ export function createClientCard(client) {
             </div>
 
             <div class="card__footer">
-                <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
-                    Изменить
-                </button>
-                <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
-                    Удалить
-                </button>
+                ${isArchived ? createArchivedActions(client) : createActiveActions(client)}
             </div>
         </div>
+    `;
+}
+
+function createActiveActions(client) {
+    return `
+        <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
+            Изменить
+        </button>
+        <button class="button button--secondary" data-action="archive-client" data-client-id="${client.id}">
+            В архив
+        </button>
+        <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
+            Удалить
+        </button>
+    `;
+}
+
+function createArchivedActions(client) {
+    return `
+        <button class="button button--primary" data-action="unarchive-client" data-client-id="${client.id}">
+            Вернуть
+        </button>
+        <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
+            Изменить
+        </button>
+        <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
+            Удалить
+        </button>
     `;
 }
 

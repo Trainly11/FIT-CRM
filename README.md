@@ -226,7 +226,7 @@ data/
 
 Основные сущности разделены на backend-модели и связаны через стабильные `id`.
 
-- `clients` — клиенты CRM хранятся в backend. У клиента есть `id` и данные абонемента.
+- `clients` — клиенты CRM хранятся в backend. У клиента есть `id`, данные абонемента и `archivedAt`: `null` для активного клиента, дата для клиента в архиве.
 - `trainingPrograms` — тренировочные дни и упражнения хранятся в backend. Для совместимости со старыми `Date.now()` id используется `legacyId`, чтобы связи `trainingDayId` и `programExerciseId` в расписании и журнале не ломались.
 - `scheduledWorkouts` — расписание тренировок хранится в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, время, статус, тренировочный день и `createdAt`.
 - `progressMeasurements` — замеры прогресса клиента хранятся в backend. Каждая запись имеет `id`, `clientId`, дату `YYYY-MM-DD`, числовые показатели или `null`, заметки и `createdAt`.
@@ -273,9 +273,12 @@ data/
 - `POST /auth/login`
 - `GET /auth/me`
 - `GET /clients`
+- `GET /clients?status=active|archived|all`
 - `GET /clients/:id`
 - `POST /clients`
 - `PATCH /clients/:id`
+- `PATCH /clients/:id/archive`
+- `PATCH /clients/:id/unarchive`
 - `DELETE /clients/:id`
 - `GET /scheduled-workouts`
 - `GET /scheduled-workouts/:id`
@@ -310,6 +313,8 @@ data/
 - `POST /backup/import`
 
 JWT сохраняется в `localStorage` под ключом `crm_auth_token`, текущий пользователь — в `crm_current_user`.
+
+Архив клиентов: `GET /clients` по умолчанию возвращает активных клиентов (`archivedAt = null`). Для архива используется `GET /clients?status=archived`, для полного списка — `GET /clients?status=all`. Архивация через `PATCH /clients/:id/archive` не удаляет программы, журнал, замеры, расписание и заметки; восстановление через `PATCH /clients/:id/unarchive` очищает `archivedAt`.
 
 Запуск backend:
 

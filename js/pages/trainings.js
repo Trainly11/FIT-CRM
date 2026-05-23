@@ -221,7 +221,10 @@ async function createTodayTrainingsList() {
 }
 
 async function createTodayTrainingForm() {
-    const clients = await hydrateClientsWithPrograms(await crmApi.getClients());
+    const editingWorkout = formState?.mode === 'edit'
+        ? await crmApi.getScheduledWorkoutById(formState.workoutId)
+        : null;
+    const clients = await getTodayTrainingFormClients(editingWorkout);
 
     if (clients.length === 0) {
         return `
@@ -238,9 +241,6 @@ async function createTodayTrainingForm() {
         `;
     }
 
-    const editingWorkout = formState?.mode === 'edit'
-        ? await crmApi.getScheduledWorkoutById(formState.workoutId)
-        : null;
     const selectedClientId = Number(formState?.clientId || editingWorkout?.clientId || clients[0]?.id);
     const selectedClient = clients.find(client => Number(client.id) === selectedClientId) || clients[0];
     const days = getClientTrainingDays(selectedClient);
@@ -263,7 +263,7 @@ async function createTodayTrainingForm() {
                     <span class="form__label">Клиент</span>
                     <select class="input-field" name="clientId" data-today-training-client-select required>
                         ${clients.map(client => `
-                            <option value="${client.id}" ${client.id === selectedClient.id ? 'selected' : ''}>${escapeHtml(client.name)}</option>
+                            <option value="${client.id}" ${client.id === selectedClient.id ? 'selected' : ''}>${escapeHtml(client.name)}${client.archivedAt ? ' (в архиве)' : ''}</option>
                         `).join('')}
                     </select>
                 </label>
@@ -304,6 +304,25 @@ async function createTodayTrainingForm() {
             </div>
         </form>
     `;
+}
+
+async function getTodayTrainingFormClients(editingWorkout = null) {
+    let clients = await hydrateClientsWithPrograms(await crmApi.getClients());
+
+    if (!editingWorkout || clients.some(client => Number(client.id) === Number(editingWorkout.clientId))) {
+        return clients;
+    }
+
+    try {
+        const archivedClient = await crmApi.getClientById(editingWorkout.clientId);
+        if (archivedClient) {
+            clients = await hydrateClientsWithPrograms([...clients, archivedClient]);
+        }
+    } catch (error) {
+        console.warn('get archived client for today training form failed:', error);
+    }
+
+    return clients;
 }
 
 function createNoProgramState(client) {

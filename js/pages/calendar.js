@@ -212,7 +212,10 @@ async function handleScheduleClick(event) {
 }
 
 async function createScheduleForm() {
-    const clients = await hydrateClientsWithPrograms(await crmApi.getClients());
+    const editingWorkout = formState?.mode === 'edit'
+        ? await crmApi.getScheduledWorkoutById(formState.workoutId)
+        : null;
+    const clients = await getScheduleFormClients(editingWorkout);
 
     if (clients.length === 0) {
         return `
@@ -229,9 +232,6 @@ async function createScheduleForm() {
         `;
     }
 
-    const editingWorkout = formState?.mode === 'edit'
-        ? await crmApi.getScheduledWorkoutById(formState.workoutId)
-        : null;
     const selectedClientId = Number(formState?.clientId || editingWorkout?.clientId || clients[0]?.id);
     const selectedClient = clients.find(client => Number(client.id) === selectedClientId) || clients[0];
     const days = getClientTrainingDays(selectedClient);
@@ -254,7 +254,7 @@ async function createScheduleForm() {
                     <span class="form__label">Клиент</span>
                     <select class="input-field" name="clientId" data-calendar-client-select required>
                         ${clients.map(client => `
-                            <option value="${client.id}" ${client.id === selectedClient.id ? 'selected' : ''}>${escapeHtml(client.name)}</option>
+                            <option value="${client.id}" ${client.id === selectedClient.id ? 'selected' : ''}>${escapeHtml(client.name)}${client.archivedAt ? ' (в архиве)' : ''}</option>
                         `).join('')}
                     </select>
                 </label>
@@ -295,6 +295,25 @@ async function createScheduleForm() {
             </div>
         </form>
     `;
+}
+
+async function getScheduleFormClients(editingWorkout = null) {
+    let clients = await hydrateClientsWithPrograms(await crmApi.getClients());
+
+    if (!editingWorkout || clients.some(client => Number(client.id) === Number(editingWorkout.clientId))) {
+        return clients;
+    }
+
+    try {
+        const archivedClient = await crmApi.getClientById(editingWorkout.clientId);
+        if (archivedClient) {
+            clients = await hydrateClientsWithPrograms([...clients, archivedClient]);
+        }
+    } catch (error) {
+        console.warn('get archived client for schedule form failed:', error);
+    }
+
+    return clients;
 }
 
 async function createScheduleList() {

@@ -47,6 +47,13 @@
     white-space: nowrap;
 }
 
+.card__status-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+}
+
 .card__status--active {
     background-color: #ECFDF5;
     color: #047857;
@@ -69,6 +76,11 @@
 
 .card__status--none {
     background-color: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+}
+
+.card__status--archived {
+    background-color: rgba(148, 163, 184, 0.16);
     color: #cbd5e1;
 }
 
@@ -163,6 +175,16 @@
     overflow: visible;
     min-width: 0;
     cursor: pointer;
+}
+
+.card--client.card--archived {
+    border-color: rgba(148, 163, 184, 0.2);
+    background: linear-gradient(135deg, rgba(17, 24, 28, 0.9), rgba(8, 13, 14, 0.92));
+}
+
+.card--client.card--archived .card__title,
+.card--client.card--archived .card__value {
+    color: rgba(255, 255, 255, 0.82);
 }
 
 .card--client:hover {

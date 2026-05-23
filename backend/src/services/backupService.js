@@ -100,7 +100,8 @@ async function restoreClients(tx, userId, clients = []) {
         subscriptionTitle: normalizeNullableText(client.subscriptionTitle),
         trainingsTotal: normalizeNonNegativeInteger(client.trainingsTotal),
         trainingsLeft: normalizeNonNegativeInteger(client.trainingsLeft),
-        subscriptionEnd: normalizeDateOnly(client.subscriptionEnd)
+        subscriptionEnd: normalizeDateOnly(client.subscriptionEnd),
+        archivedAt: normalizeDateTime(client.archivedAt)
       }
     });
 
@@ -360,6 +361,7 @@ function serializeClient(client) {
     trainingsTotal: client.trainingsTotal,
     trainingsLeft: client.trainingsLeft,
     subscriptionEnd: toDateOnly(client.subscriptionEnd),
+    archivedAt: client.archivedAt,
     createdAt: client.createdAt,
     updatedAt: client.updatedAt
   };

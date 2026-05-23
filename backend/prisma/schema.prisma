@@ -59,10 +59,12 @@ model Client {
   progressMeasurements ProgressMeasurement[]
   workoutLogs          WorkoutLog[]
   trainingDays         TrainingDay[]
+  archivedAt           DateTime?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
   @@index([userId])
+  @@index([userId, archivedAt])
   @@map("clients")
 }
 

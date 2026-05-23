@@ -6,10 +6,12 @@ import * as auth from '../utils/auth.js';
 
 const DEFAULT_API_BASE_URL = 'https://fit-crm.onrender.com';
 
-async function getClients() {
-    const clients = await request('/clients');
+async function getClients(params = {}) {
+    const query = createQueryString(params);
+    const status = normalizeClientListStatus(params.status);
+    const clients = await request(`/clients${query}`);
     const normalizedClients = clients.map(normalizeBackendClient);
-    syncClientCache(normalizedClients, { replace: true });
+    syncClientCache(normalizedClients, { replace: status === 'active' });
     return normalizedClients;
 }
 
@@ -44,6 +46,20 @@ async function deleteClient(clientId) {
     await request(`/clients/${Number(clientId)}`, { method: 'DELETE' });
     removeClientFromCache(Number(clientId));
     return true;
+}
+
+async function archiveClient(clientId) {
+    const client = await request(`/clients/${Number(clientId)}/archive`, { method: 'PATCH' });
+    const normalizedClient = normalizeBackendClient(client);
+    removeClientFromCache(Number(clientId));
+    return normalizedClient;
+}
+
+async function unarchiveClient(clientId) {
+    const client = await request(`/clients/${Number(clientId)}/unarchive`, { method: 'PATCH' });
+    const normalizedClient = normalizeBackendClient(client);
+    syncClientCache([normalizedClient]);
+    return normalizedClient;
 }
 
 async function getClientSubscriptionStatus(client) {
@@ -521,6 +537,11 @@ function normalizeExercise(exercise = {}) {
     };
 }
 
+function normalizeClientListStatus(status) {
+    const normalized = String(status || 'active').trim().toLowerCase();
+    return ['active', 'archived', 'all'].includes(normalized) ? normalized : 'active';
+}
+
 function toBackendExercisePayload(data = {}) {
     return {
         name: String(data.name || '').trim(),
@@ -542,6 +563,7 @@ function normalizeBackendClient(client) {
         subscriptionEnd: toDateOnly(client.subscriptionEnd),
         trainingsTotal: Number(client.trainingsTotal) || 0,
         trainingsLeft: Number(client.trainingsLeft) || 0,
+        archivedAt: client.archivedAt || null,
         trainingProgram: [],
         workoutLog: [],
         createdAt: client.createdAt || new Date().toISOString()
@@ -1214,6 +1236,8 @@ export const crmApi = {
     createClient,
     updateClient,
     deleteClient,
+    archiveClient,
+    unarchiveClient,
     getClientSubscriptionStatus,
     getScheduledWorkouts,
     getScheduledWorkoutById,

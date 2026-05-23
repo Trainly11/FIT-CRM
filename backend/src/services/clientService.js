@@ -1,10 +1,21 @@
 import { AppError } from '../middleware/errorMiddleware.js';
 import { prisma } from '../prisma/prismaClient.js';
 
-export async function getClients(userId) {
+export async function getClients(userId, filters = {}) {
+  const status = normalizeClientStatus(filters.status || (filters.includeArchived === 'true' ? 'all' : 'active'));
+  const where = { userId };
+
+  if (status === 'active') {
+    where.archivedAt = null;
+  }
+
+  if (status === 'archived') {
+    where.archivedAt = { not: null };
+  }
+
   return prisma.client.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' }
+    where,
+    orderBy: getClientsOrderBy(status)
   });
 }
 
@@ -59,6 +70,28 @@ export async function deleteClient(userId, clientId) {
   return true;
 }
 
+export async function archiveClient(userId, clientId) {
+  await getClientById(userId, clientId);
+
+  return prisma.client.update({
+    where: { id: Number(clientId) },
+    data: {
+      archivedAt: new Date()
+    }
+  });
+}
+
+export async function unarchiveClient(userId, clientId) {
+  await getClientById(userId, clientId);
+
+  return prisma.client.update({
+    where: { id: Number(clientId) },
+    data: {
+      archivedAt: null
+    }
+  });
+}
+
 function normalizeClientData(data = {}, options = {}) {
   const normalized = {};
   const isPartial = Boolean(options.partial);
@@ -96,6 +129,22 @@ function normalizeClientData(data = {}, options = {}) {
   }
 
   return normalized;
+}
+
+function normalizeClientStatus(value) {
+  const status = String(value || 'active').trim().toLowerCase();
+  return ['active', 'archived', 'all'].includes(status) ? status : 'active';
+}
+
+function getClientsOrderBy(status) {
+  if (status === 'archived') {
+    return [
+      { archivedAt: 'desc' },
+      { createdAt: 'desc' }
+    ];
+  }
+
+  return { createdAt: 'desc' };
 }
 
 function normalizeText(value) {

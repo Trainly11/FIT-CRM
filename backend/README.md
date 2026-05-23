@@ -193,11 +193,16 @@ Request:
 
 ```http
 GET /clients
+GET /clients?status=active|archived|all
 GET /clients/:id
 POST /clients
 PATCH /clients/:id
+PATCH /clients/:id/archive
+PATCH /clients/:id/unarchive
 DELETE /clients/:id
 ```
+
+`GET /clients` по умолчанию возвращает только активных клиентов (`archivedAt = null`). Архивные клиенты доступны через `status=archived`, полный список — через `status=all`. Архивация ставит `archivedAt = now`, восстановление очищает `archivedAt`; связанные программы, журнал, замеры, расписание и заметки не удаляются.
 
 Пример создания клиента:
 
@@ -437,8 +442,8 @@ Settings связаны с `userId`; у пользователя может бы
 Backup export/import всегда работает в рамках текущего `userId`; импорт не может записать данные в чужой аккаунт.
 
 - Каждый клиент связан с `userId`.
-- `GET /clients` возвращает только клиентов текущего пользователя.
-- `GET /clients/:id`, `PATCH /clients/:id`, `DELETE /clients/:id` ищут клиента по `id` и `userId`.
+- `GET /clients` возвращает только активных клиентов текущего пользователя; `status=archived` возвращает архив текущего пользователя.
+- `GET /clients/:id`, `PATCH /clients/:id`, `PATCH /clients/:id/archive`, `PATCH /clients/:id/unarchive`, `DELETE /clients/:id` ищут клиента по `id` и `userId`.
 - Получить или изменить чужого клиента нельзя.
 
 ## Реализовано на первом этапе

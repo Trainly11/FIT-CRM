@@ -97,7 +97,7 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
             <div class="client-profile">
                 ${createClientHero(client, dashboard)}
                 ${createQuickMetrics(client, dashboard)}
-                ${createQuickActions(dashboard)}
+                ${createQuickActions(client, dashboard)}
                 ${createProfileTabs(activeProfileTab)}
                 ${tabContent}
             </div>
@@ -256,6 +256,36 @@ async function handleProfileAction(actionElement) {
 
     const firstDay = getTrainingProgram(client)[0];
     const firstDayWithExercises = getFirstDayWithExercises(client);
+
+    if (action === 'archive-client') {
+        if (!confirm('Отправить клиента в архив? Данные клиента сохранятся.')) {
+            return;
+        }
+
+        try {
+            await crmApi.archiveClient(currentClientId);
+            alert('Клиент отправлен в архив.');
+            document.dispatchEvent(new CustomEvent('data-changed'));
+            renderClientProfile(currentClientId, activeProfileTab);
+        } catch (error) {
+            console.error('archiveClient failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось отправить клиента в архив.'));
+        }
+        return;
+    }
+
+    if (action === 'unarchive-client') {
+        try {
+            await crmApi.unarchiveClient(currentClientId);
+            alert('Клиент возвращён из архива.');
+            document.dispatchEvent(new CustomEvent('data-changed'));
+            renderClientProfile(currentClientId, activeProfileTab);
+        } catch (error) {
+            console.error('unarchiveClient failed:', error);
+            alert(getFriendlyErrorMessage(error, 'Не удалось вернуть клиента из архива.'));
+        }
+        return;
+    }
 
     if (action === 'record-workout') {
         if (firstDayWithExercises) {
@@ -965,6 +995,7 @@ function createClientHero(client, dashboard) {
                         ${client.goal ? `<span class="client-profile__tag">${escapeHtml(formatGoal(client.goal))}</span>` : ''}
                         ${client.phone ? `<span class="client-profile__tag">${escapeHtml(client.phone)}</span>` : ''}
                         <span class="card__status ${dashboard.status.className}">${dashboard.status.label}</span>
+                        ${client.archivedAt ? '<span class="client-profile__tag client-profile__tag--archived">В архиве</span>' : ''}
                     </div>
                 </div>
             </div>
@@ -993,7 +1024,20 @@ function createQuickMetric(label, value, hint = '') {
     `;
 }
 
-function createQuickActions(dashboard) {
+function createQuickActions(client, dashboard) {
+    if (client.archivedAt) {
+        return `
+            <section class="client-profile__quick-actions" aria-label="Быстрые действия">
+                <button class="button button--primary" type="button" data-profile-action="unarchive-client">
+                    Вернуть из архива
+                </button>
+                <button class="button button--secondary" type="button" data-profile-action="edit-client">
+                    Редакт.
+                </button>
+            </section>
+        `;
+    }
+
     return `
         <section class="client-profile__quick-actions" aria-label="Быстрые действия">
             <button class="button button--primary" type="button" data-profile-action="schedule-training">
@@ -1007,6 +1051,9 @@ function createQuickActions(dashboard) {
             </button>
             <button class="button button--secondary" type="button" data-profile-action="edit-client">
                 Редакт.
+            </button>
+            <button class="button button--secondary" type="button" data-profile-action="archive-client">
+                В архив
             </button>
         </section>
     `;

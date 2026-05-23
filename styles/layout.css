@@ -1055,6 +1055,12 @@ body.modal-open .mobile-nav {
     font-weight: var(--font-weight-semibold);
 }
 
+.client-profile__tag--archived {
+    border-color: rgba(148, 163, 184, 0.28);
+    background-color: rgba(148, 163, 184, 0.12);
+    color: #cbd5e1;
+}
+
 .client-profile__summary {
     align-self: end;
     margin: 0;
@@ -1105,7 +1111,7 @@ body.modal-open .mobile-nav {
 
 .client-profile__quick-actions {
     display: grid;
-    grid-template-columns: minmax(220px, 1.45fr) repeat(3, minmax(92px, 0.75fr));
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
     gap: var(--spacing-sm);
     padding: var(--spacing-sm);
     border: 1px solid rgba(255, 255, 255, 0.09);
