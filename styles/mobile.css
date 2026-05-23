@@ -302,6 +302,82 @@
         padding-top: var(--spacing-md);
     }
 
+    .page--clients,
+    .page--client-profile,
+    .clients-toolbar,
+    .clients-list,
+    .card--client,
+    .client-profile,
+    .client-profile__quick-actions {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page--clients,
+    .page--client-profile {
+        overflow-x: hidden;
+    }
+
+    .clients-status-toggle {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: visible;
+    }
+
+    .clients-status-toggle .button {
+        width: 100%;
+        min-width: 0;
+        padding-right: var(--spacing-sm);
+        padding-left: var(--spacing-sm);
+    }
+
+    .card--client {
+        overflow: hidden;
+    }
+
+    .card--client .card__header,
+    .card--client .card__field,
+    .card--client .card__status-group {
+        min-width: 0;
+    }
+
+    .card--client .card__title,
+    .card--client .card__value {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .card--client .card__footer {
+        flex-wrap: wrap;
+        justify-content: stretch;
+    }
+
+    .card--client .card__footer .button {
+        flex: 1 1 calc(50% - var(--spacing-sm));
+        min-width: 0;
+        max-width: 100%;
+        padding-right: var(--spacing-sm);
+        padding-left: var(--spacing-sm);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .client-profile__quick-actions {
+        overflow: hidden;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+    }
+
+    .client-profile__quick-actions .button {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .client-profile__quick-actions .button:nth-child(2):last-child {
+        grid-column: 1 / -1;
+    }
+
     .widget__list-item {
         border-bottom: 0;
     }
