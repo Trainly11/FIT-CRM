@@ -191,6 +191,59 @@
     transform: translateY(-2px);
 }
 
+.card__info-row,
+.card__package-main {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.card__info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--color-primary);
+}
+
+.card__info-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.15rem;
+}
+
+.card__package-summary {
+    display: grid;
+    min-width: 0;
+    gap: var(--spacing-sm);
+    padding-top: var(--spacing-xs);
+}
+
+.card__package-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.card__package-meta span {
+    min-width: 0;
+    padding: 0.28rem 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+}
+
 /* .card--training - Training card */
 .card--training {
     position: relative;

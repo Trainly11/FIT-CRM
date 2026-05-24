@@ -8,13 +8,13 @@ import * as clientStore from '../storage/clientStore.js';
 import { crmApi } from '../api/index.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 import {
-    formatPackageSummary,
     getPackageEndDate,
     getPackageRemainingSessions,
     getPackageTotalSessions,
     packageHasDateLimit,
     packageHasSessionLimit
 } from '../utils/packageUtils.js';
+import { createIcon } from '../utils/uiIcons.js';
 
 const ENDING_SOON_DAYS = 7;
 
@@ -111,15 +111,23 @@ function createSubscriptionRow(item) {
                 <span class="subscriptions-register__name">${escapeHtml(item.client.name)}</span>
                 ${item.endsSoon ? '<span class="subscriptions-register__hint">Скоро дата окончания</span>' : ''}
             </div>
-            <div class="subscriptions-register__cell" role="cell" data-label="Пакет">
-                ${escapeHtml(item.summary)}
+            <div class="subscriptions-register__cell subscriptions-register__package-cell" role="cell" data-label="Пакет">
+                <span class="subscriptions-register__icon">${createIcon('package')}</span>
+                <span class="subscriptions-register__stack">
+                    <strong>${escapeHtml(item.packageTypeLabel)}</strong>
+                    <span>${escapeHtml(item.packageCaption)}</span>
+                </span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left ${item.hasSessions ? '' : 'subscriptions-register__metric--empty'}" role="cell" data-label="Осталось" data-total="${item.trainingsTotal}">
-                <strong>${item.hasSessions ? item.trainingsLeft : '—'}</strong>
+                <span class="subscriptions-register__stack">
+                    <span>${item.metricLabel}</span>
+                    <strong>${escapeHtml(item.metricValue)}</strong>
+                </span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__date-cell" role="cell" data-label="Срок">
+                <span class="subscriptions-register__icon">${createIcon('calendar')}</span>
                 <span class="${item.endsSoon ? 'subscriptions-register__date subscriptions-register__date--warning' : 'subscriptions-register__date'}">
-                    ${item.hasDate ? formatDate(item.endDate) : 'Без срока'}
+                    ${escapeHtml(item.dateText)}
                 </span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__status-cell" role="cell" data-label="Статус">
@@ -127,7 +135,7 @@ function createSubscriptionRow(item) {
             </div>
             <div class="subscriptions-register__cell subscriptions-register__actions" role="cell" data-label="Действие">
                 <button class="button button--secondary button--sm" type="button" data-action="edit-subscription" data-client-id="${item.client.id}">
-                    ${actionText}
+                    ${createIcon('edit')}<span>${actionText}</span>
                 </button>
             </div>
         </div>
@@ -151,11 +159,39 @@ function getSubscriptionViewModel(client) {
         hasDate,
         hasSessions,
         endDate,
-        summary: formatPackageSummary(client),
+        packageTypeLabel: getPackageTypeTitle(client.packageType),
+        packageCaption: getPackageCaption(hasSessions, hasDate, trainingsTotal, endDate),
+        metricLabel: hasSessions ? 'Осталось' : 'Лимит занятий',
+        metricValue: hasSessions ? `${trainingsLeft} из ${trainingsTotal}` : 'Не ограничен',
+        dateText: getDateText(client, hasDate, endDate),
         endsSoon,
         priority: getPriority(status.status, endsSoon),
         endTime: getDateTime(endDate)
     };
+}
+
+function getPackageTypeTitle(type) {
+    return type === 'period' ? 'Период' : 'Пакет тренировок';
+}
+
+function getPackageCaption(hasSessions, hasDate, totalSessions, endDate) {
+    if (hasSessions && totalSessions) {
+        return `${totalSessions} ${getTrainingWord(totalSessions)}`;
+    }
+
+    if (hasDate && endDate) {
+        return `Действует до ${formatDate(endDate)}`;
+    }
+
+    return 'Без лимита занятий';
+}
+
+function getDateText(client, hasDate, endDate) {
+    if (hasDate && endDate) {
+        return `${client.packageType === 'period' ? 'Действует до' : 'до'} ${formatDate(endDate)}`;
+    }
+
+    return 'Без срока';
 }
 
 function getPriority(status, endsSoon) {
@@ -233,6 +269,21 @@ function formatDate(dateStr) {
     }
 
     return `${day}.${month}.${year}`;
+}
+
+function getTrainingWord(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+
+    if (mod10 === 1 && mod100 !== 11) {
+        return 'тренировка';
+    }
+
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+        return 'тренировки';
+    }
+
+    return 'тренировок';
 }
 
 function escapeHtml(text) {

@@ -420,6 +420,39 @@
         justify-content: stretch;
     }
 
+    .program-template-day {
+        gap: var(--spacing-md);
+        padding: var(--spacing-md);
+    }
+
+    .program-template-day__header,
+    .program-template-day__tools,
+    .program-template-exercise__header {
+        align-items: flex-start;
+    }
+
+    .program-template-day__header {
+        flex-direction: column;
+    }
+
+    .program-template-day__delete {
+        align-self: flex-start;
+    }
+
+    .program-template-day__tools .button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .program-template-exercises {
+        gap: var(--spacing-sm);
+    }
+
+    .program-template-exercise {
+        padding: var(--spacing-md);
+        border-radius: 18px;
+    }
+
     .card--client {
         overflow: hidden;
     }
@@ -433,7 +466,7 @@
 
     .card--client .card__body {
         display: grid;
-        gap: var(--spacing-sm);
+        gap: var(--spacing-md);
         padding-top: 0;
     }
 
@@ -462,6 +495,21 @@
         gap: 0.25rem;
     }
 
+    .card--client .card__info-row,
+    .card--client .card__package-main {
+        align-items: flex-start;
+    }
+
+    .card--client .card__package-summary {
+        gap: var(--spacing-sm);
+        padding: var(--spacing-sm) 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card--client .card__package-meta {
+        gap: 0.35rem;
+    }
+
     .card--client .card__label {
         flex: 0 0 auto;
     }
@@ -475,6 +523,9 @@
     }
 
     .card--client .card__footer .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         width: 100%;
         height: 40px;
         min-width: 0;
@@ -550,6 +601,33 @@
 
     .subscriptions-register__cell {
         flex-wrap: wrap;
+    }
+
+    .subscriptions-register__package-cell,
+    .subscriptions-register__date-cell {
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .subscriptions-register__package-cell::before,
+    .subscriptions-register__date-cell::before {
+        width: 100%;
+    }
+
+    .subscriptions-register__metric--left {
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .subscriptions-register__metric--left strong {
+        font-size: 1.1rem;
+        line-height: 1.2;
+    }
+
+    .subscriptions-register__metric--left::after {
+        content: "";
     }
 
     .subscriptions-register .card__status {

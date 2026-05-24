@@ -1,6 +1,7 @@
 import { crmApi } from '../api/index.js';
 import { attachExerciseAutocomplete } from '../utils/exerciseAutocomplete.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
+import { createIcon } from '../utils/uiIcons.js';
 
 let templates = [];
 let formState = null;
@@ -179,7 +180,7 @@ function renderTemplatesRoot(root) {
                     <h3 class="program-templates__title">Готовые шаблоны</h3>
                 </div>
                 <button class="button button--primary" type="button" data-template-action="create">
-                    Создать шаблон
+                    ${createIcon('plus')}<span>Создать шаблон</span>
                 </button>
             </div>
             ${statusMessage ? `<p class="program-templates__status program-templates__status--${statusType}">${escapeHtml(statusMessage)}</p>` : ''}
@@ -208,10 +209,10 @@ function createTemplateCard(template) {
             </div>
             <div class="program-template-card__actions">
                 <button class="button button--secondary button--sm" type="button" data-template-action="edit" data-template-id="${template.id}">
-                    Редактировать
+                    ${createIcon('edit')}<span>Редактировать</span>
                 </button>
                 <button class="button button--text button--sm program-action--danger" type="button" data-template-action="delete" data-template-id="${template.id}">
-                    Удалить
+                    ${createIcon('trash')}<span>Удалить</span>
                 </button>
             </div>
         </article>
@@ -249,7 +250,7 @@ function createTemplateForm(state) {
             </div>
             <div class="program-form__actions">
                 <button class="button button--secondary" type="button" data-template-action="add-day">
-                    Добавить день
+                    ${createIcon('plus')}<span>Добавить день</span>
                 </button>
                 <button class="button button--primary" type="submit">
                     ${state.id ? 'Сохранить шаблон' : 'Создать шаблон'}
@@ -262,26 +263,30 @@ function createTemplateForm(state) {
 function createTemplateDayForm(day, dayIndex) {
     return `
         <section class="program-day program-template-day" data-template-day-index="${dayIndex}">
-            <header class="program-day__header">
-                <div class="program-template-day__title-fields">
-                    <label class="form__group">
-                        <span class="form__label">Название дня</span>
-                        <input class="input-field" name="day-title-${dayIndex}" type="text" value="${escapeAttribute(day.title)}" maxlength="100">
-                    </label>
-                    <label class="form__group">
-                        <span class="form__label">Заметки дня</span>
-                        <input class="input-field" name="day-notes-${dayIndex}" type="text" value="${escapeAttribute(day.notes)}" maxlength="300">
-                    </label>
+            <header class="program-template-day__header">
+                <div class="program-template-day__heading">
+                    <span class="program-template-day__badge">${createIcon('day')}<span>День ${dayIndex + 1}</span></span>
+                    <strong>${escapeHtml(day.title || `День ${dayIndex + 1}`)}</strong>
                 </div>
-                <div class="program-day__actions">
-                    <button class="button button--secondary button--sm" type="button" data-template-action="add-exercise" data-day-index="${dayIndex}">
-                        + Упражнение
-                    </button>
-                    <button class="button button--text button--sm program-action--danger" type="button" data-template-action="delete-day" data-day-index="${dayIndex}">
-                        Удалить день
-                    </button>
-                </div>
+                <button class="button button--text button--sm program-action--danger program-template-day__delete" type="button" data-template-action="delete-day" data-day-index="${dayIndex}">
+                    ${createIcon('trash')}<span>Удалить день</span>
+                </button>
             </header>
+            <div class="program-template-day__title-fields">
+                <label class="form__group">
+                    <span class="form__label">Название дня</span>
+                    <input class="input-field" name="day-title-${dayIndex}" type="text" value="${escapeAttribute(day.title)}" maxlength="100">
+                </label>
+                <label class="form__group">
+                    <span class="form__label">Заметки дня</span>
+                    <input class="input-field" name="day-notes-${dayIndex}" type="text" value="${escapeAttribute(day.notes)}" maxlength="300">
+                </label>
+            </div>
+            <div class="program-template-day__tools">
+                <button class="button button--secondary button--sm" type="button" data-template-action="add-exercise" data-day-index="${dayIndex}">
+                    ${createIcon('plus')}<span>Упражнение</span>
+                </button>
+            </div>
             <div class="program-template-exercises">
                 ${day.exercises.length === 0 ? '<p class="program-day__empty">Упражнений пока нет.</p>' : day.exercises.map((exercise, exerciseIndex) => createTemplateExerciseForm(exercise, dayIndex, exerciseIndex)).join('')}
             </div>
@@ -294,6 +299,13 @@ function createTemplateExerciseForm(exercise, dayIndex, exerciseIndex) {
 
     return `
         <article class="program-exercise program-template-exercise" data-template-exercise-index="${exerciseIndex}">
+            <header class="program-template-exercise__header">
+                <span class="program-template-exercise__badge">${exerciseIndex + 1}</span>
+                <div>
+                    <strong>${escapeHtml(exercise.name || 'Новое упражнение')}</strong>
+                    <span>Упражнение дня</span>
+                </div>
+            </header>
             <div class="program-form__grid program-template-exercise__grid">
                 <label class="form__group">
                     <span class="form__label">Упражнение</span>
@@ -322,7 +334,7 @@ function createTemplateExerciseForm(exercise, dayIndex, exerciseIndex) {
             </label>
             <div class="program-template-exercise__actions">
                 <button class="button button--text button--sm program-action--danger" type="button" data-template-action="delete-exercise" data-day-index="${dayIndex}" data-exercise-index="${exerciseIndex}">
-                    Удалить упражнение
+                    ${createIcon('trash')}<span>Удалить упражнение</span>
                 </button>
             </div>
         </article>
