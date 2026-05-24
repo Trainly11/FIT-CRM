@@ -4,6 +4,7 @@ import * as clientController from '../controllers/clientController.js';
 import * as progressController from '../controllers/progressController.js';
 import * as workoutLogController from '../controllers/workoutLogController.js';
 import * as programController from '../controllers/programController.js';
+import * as programTemplateController from '../controllers/programTemplateController.js';
 
 const router = Router();
 
@@ -15,6 +16,7 @@ router.get('/:clientId/workout-logs', workoutLogController.getClientWorkoutLogs)
 router.post('/:clientId/workout-logs', workoutLogController.createWorkoutLog);
 router.get('/:clientId/program', programController.getClientProgram);
 router.post('/:clientId/program/days', programController.createTrainingDay);
+router.post('/:clientId/programs/from-template', programTemplateController.applyProgramTemplateToClient);
 router.get('/', clientController.getClients);
 router.get('/:id', clientController.getClientById);
 router.post('/', clientController.createClient);

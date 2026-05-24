@@ -270,6 +270,49 @@ async function deleteProgramExercise(exerciseId) {
     return true;
 }
 
+async function getProgramTemplates() {
+    const templates = await request('/api/program-templates');
+    return Array.isArray(templates) ? templates.map(normalizeProgramTemplate) : [];
+}
+
+async function getProgramTemplate(id) {
+    const template = await request(`/api/program-templates/${Number(id)}`);
+    return normalizeProgramTemplate(template);
+}
+
+async function createProgramTemplate(data = {}) {
+    const template = await request('/api/program-templates', {
+        method: 'POST',
+        body: toBackendProgramTemplatePayload(data)
+    });
+    return normalizeProgramTemplate(template);
+}
+
+async function updateProgramTemplate(id, data = {}) {
+    const template = await request(`/api/program-templates/${Number(id)}`, {
+        method: 'PATCH',
+        body: toBackendProgramTemplatePayload(data)
+    });
+    return normalizeProgramTemplate(template);
+}
+
+async function deleteProgramTemplate(id) {
+    await request(`/api/program-templates/${Number(id)}`, { method: 'DELETE' });
+    return true;
+}
+
+async function applyProgramTemplateToClient(clientId, templateId) {
+    const days = await request(`/api/clients/${Number(clientId)}/programs/from-template`, {
+        method: 'POST',
+        body: {
+            templateId: Number(templateId)
+        }
+    });
+    const normalizedDays = Array.isArray(days) ? days.map(normalizeBackendTrainingDay) : [];
+    syncTrainingProgramCache(Number(clientId), normalizedDays);
+    return normalizedDays;
+}
+
 async function getWorkoutLogs(clientId) {
     const logs = await request(`/clients/${Number(clientId)}/workout-logs`);
     let normalizedLogs = logs.map(normalizeBackendWorkoutLog);
@@ -880,6 +923,84 @@ function toBackendProgramExercisePayload(data = {}, options = {}) {
     return payload;
 }
 
+function normalizeProgramTemplate(template = {}) {
+    const days = Array.isArray(template.days)
+        ? template.days.map(normalizeProgramTemplateDay).sort(sortProgramItems)
+        : [];
+
+    return {
+        id: Number(template.id) || null,
+        title: String(template.title || ''),
+        category: String(template.category || ''),
+        notes: String(template.notes || ''),
+        days,
+        dayCount: Number(template.dayCount) || days.length,
+        exerciseCount: Number(template.exerciseCount) || days.reduce((sum, day) => sum + day.exercises.length, 0),
+        createdAt: template.createdAt || null,
+        updatedAt: template.updatedAt || null
+    };
+}
+
+function normalizeProgramTemplateDay(day = {}) {
+    const exercises = Array.isArray(day.exercises)
+        ? day.exercises.map(normalizeProgramTemplateExercise).sort(sortProgramItems)
+        : [];
+
+    return {
+        id: Number(day.id) || null,
+        templateId: Number(day.templateId) || null,
+        title: String(day.title || day.name || ''),
+        name: String(day.name || day.title || ''),
+        notes: String(day.notes || ''),
+        order: Number(day.order) || 0,
+        exercises,
+        createdAt: day.createdAt || null,
+        updatedAt: day.updatedAt || null
+    };
+}
+
+function normalizeProgramTemplateExercise(exercise = {}) {
+    return {
+        id: Number(exercise.id) || null,
+        templateDayId: Number(exercise.templateDayId) || null,
+        name: String(exercise.name || ''),
+        sets: Number(exercise.sets) || 0,
+        reps: String(exercise.reps || ''),
+        weight: String(exercise.weight || ''),
+        rest: String(exercise.rest || ''),
+        notes: String(exercise.notes || ''),
+        order: Number(exercise.order) || 0,
+        createdAt: exercise.createdAt || null,
+        updatedAt: exercise.updatedAt || null
+    };
+}
+
+function toBackendProgramTemplatePayload(data = {}) {
+    return {
+        title: String(data.title || '').trim(),
+        category: String(data.category || '').trim(),
+        notes: String(data.notes || '').trim(),
+        days: Array.isArray(data.days)
+            ? data.days.map((day, dayIndex) => ({
+                title: String(day.title || day.name || '').trim(),
+                notes: String(day.notes || '').trim(),
+                order: Number(day.order ?? dayIndex) || 0,
+                exercises: Array.isArray(day.exercises)
+                    ? day.exercises.map((exercise, exerciseIndex) => ({
+                        name: String(exercise.name || '').trim(),
+                        sets: Number(exercise.sets) || 0,
+                        reps: String(exercise.reps || '').trim(),
+                        weight: String(exercise.weight || '').trim(),
+                        rest: String(exercise.rest || '').trim(),
+                        notes: String(exercise.notes || '').trim(),
+                        order: Number(exercise.order ?? exerciseIndex) || 0
+                    }))
+                    : []
+            }))
+            : []
+    };
+}
+
 function syncTrainingProgramCache(clientId, days, options = {}) {
     const clients = storage.getClients();
     const nextClients = clients.map(client => {
@@ -1299,6 +1420,12 @@ export const crmApi = {
     createProgramExercise,
     updateProgramExercise,
     deleteProgramExercise,
+    getProgramTemplates,
+    getProgramTemplate,
+    createProgramTemplate,
+    updateProgramTemplate,
+    deleteProgramTemplate,
+    applyProgramTemplateToClient,
     getWorkoutLogs,
     getWorkoutLogById,
     createWorkoutLog,

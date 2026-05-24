@@ -30,6 +30,7 @@ let activeProfileTab = 'overview';
 let exerciseFormState = null;
 let workoutLogFormState = null;
 let progressFormState = null;
+let programTemplatePickerState = null;
 
 const PROFILE_TABS = ['overview', 'program', 'journal', 'payments', 'progress'];
 
@@ -39,6 +40,7 @@ document.addEventListener('crm-state-reset', () => {
     exerciseFormState = null;
     workoutLogFormState = null;
     progressFormState = null;
+    programTemplatePickerState = null;
 });
 
 document.addEventListener('data-changed', () => {
@@ -72,6 +74,10 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         `;
         bindProfileActions(root);
         return;
+    }
+
+    if (currentClientId && Number(clientId) !== currentClientId) {
+        programTemplatePickerState = null;
     }
 
     currentClientId = Number(clientId);
@@ -175,6 +181,57 @@ async function handleProfileClick(event) {
     const action = actionElement.dataset.programAction;
     const dayId = Number(actionElement.dataset.dayId);
     const exerciseId = Number(actionElement.dataset.exerciseId);
+    const templateId = Number(actionElement.dataset.templateId);
+
+    if (action === 'show-template-picker') {
+        try {
+            const templates = await crmApi.getProgramTemplates();
+            programTemplatePickerState = { templates, error: '' };
+            activeProfileTab = 'program';
+            await renderClientProfile(currentClientId, activeProfileTab);
+        } catch (error) {
+            console.error('getProgramTemplates failed:', error);
+            programTemplatePickerState = {
+                templates: [],
+                error: getFriendlyErrorMessage(error, 'Не удалось загрузить шаблоны программ.')
+            };
+            await renderClientProfile(currentClientId, 'program');
+        }
+        return;
+    }
+
+    if (action === 'cancel-template-picker') {
+        programTemplatePickerState = null;
+        renderClientProfile(currentClientId, 'program');
+        return;
+    }
+
+    if (action === 'apply-template') {
+        if (!templateId) {
+            return;
+        }
+
+        if (!confirm('Шаблон будет добавлен в программу клиента. Уже существующие дни не удалятся.')) {
+            return;
+        }
+
+        try {
+            await crmApi.applyProgramTemplateToClient(currentClientId, templateId);
+            programTemplatePickerState = null;
+            exerciseFormState = null;
+            alert('Шаблон добавлен в программу клиента.');
+            await renderClientProfile(currentClientId, 'program');
+            document.dispatchEvent(new CustomEvent('data-changed'));
+        } catch (error) {
+            console.error('applyProgramTemplateToClient failed:', error);
+            programTemplatePickerState = {
+                ...programTemplatePickerState,
+                error: getFriendlyErrorMessage(error, 'Не удалось добавить шаблон в программу клиента.')
+            };
+            await renderClientProfile(currentClientId, 'program');
+        }
+        return;
+    }
 
     if (action === 'add-day') {
         try {
@@ -1105,12 +1162,85 @@ function createTrainingProgramSection(client) {
                     <h3 class="client-profile__section-title">Программа тренировок</h3>
                     <p class="program-section__subtitle">Дни и упражнения клиента</p>
                 </div>
-                <button class="button button--secondary button--sm" type="button" data-program-action="add-day">
-                    Добавить день
-                </button>
+                <div class="program-section__actions">
+                    <button class="button button--secondary button--sm" type="button" data-program-action="show-template-picker">
+                        Вставить из шаблона
+                    </button>
+                    <button class="button button--secondary button--sm" type="button" data-program-action="add-day">
+                        Добавить день
+                    </button>
+                </div>
             </div>
+            ${createProgramTemplatePicker()}
             ${days.length === 0 ? createProgramEmptyState() : createTrainingDays(days)}
         </section>
+    `;
+}
+
+function createProgramTemplatePicker() {
+    if (!programTemplatePickerState) {
+        return '';
+    }
+
+    const templates = Array.isArray(programTemplatePickerState.templates)
+        ? programTemplatePickerState.templates
+        : [];
+
+    if (programTemplatePickerState.error) {
+        return `
+            <div class="program-template-picker">
+                <p class="form__error">${escapeHtml(programTemplatePickerState.error)}</p>
+                <div class="program-form__actions">
+                    <button class="button button--secondary button--sm" type="button" data-program-action="cancel-template-picker">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    if (templates.length === 0) {
+        return `
+            <div class="program-template-picker">
+                <div>
+                    <strong>Шаблонов пока нет</strong>
+                    <p>Создайте шаблон в разделе “Ещё”, затем вернитесь к клиенту.</p>
+                </div>
+                <div class="program-form__actions">
+                    <a class="button button--secondary button--sm" href="#program-templates">Открыть шаблоны</a>
+                    <button class="button button--text button--sm" type="button" data-program-action="cancel-template-picker">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="program-template-picker">
+            <div>
+                <strong>Выберите шаблон</strong>
+                <p>Дни из шаблона добавятся к текущей программе клиента.</p>
+            </div>
+            <div class="program-template-picker__list">
+                ${templates.map(template => `
+                    <article class="program-template-picker__item">
+                        <div>
+                            <strong>${escapeHtml(template.title)}</strong>
+                            <span>${escapeHtml(createTemplateMeta(template))}</span>
+                        </div>
+                        <button class="button button--primary button--sm" type="button" data-program-action="apply-template" data-template-id="${template.id}">
+                            Вставить
+                        </button>
+                    </article>
+                `).join('')}
+            </div>
+            <div class="program-form__actions">
+                <button class="button button--text button--sm" type="button" data-program-action="cancel-template-picker">
+                    Закрыть
+                </button>
+            </div>
+        </div>
     `;
 }
 
@@ -1594,6 +1724,16 @@ function getPlural(number, one, few, many) {
         return few;
     }
     return many;
+}
+
+function createTemplateMeta(template) {
+    const days = Array.isArray(template.days) ? template.days : [];
+    const dayCount = Number(template.dayCount) || days.length;
+    const exerciseCount = Number(template.exerciseCount)
+        || days.reduce((sum, day) => sum + (Array.isArray(day.exercises) ? day.exercises.length : 0), 0);
+    const meta = `${dayCount} ${getPlural(dayCount, 'день', 'дня', 'дней')} · ${exerciseCount} ${getPlural(exerciseCount, 'упражнение', 'упражнения', 'упражнений')}`;
+
+    return template.category ? `${template.category} · ${meta}` : meta;
 }
 
 function formatGoal(goal) {

@@ -23,6 +23,7 @@ model User {
   settings             UserSettings?
   feedback             Feedback[]
   exercises            Exercise[]
+  programTemplates     ProgramTemplate[]
   emailVerificationTokens EmailVerificationToken[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
@@ -238,4 +239,52 @@ model Exercise {
   @@index([userId, name])
   @@index([isSystem, name])
   @@map("exercises")
+}
+
+model ProgramTemplate {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  category  String?
+  notes     String?
+  days      ProgramTemplateDay[]
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("program_templates")
+}
+
+model ProgramTemplateDay {
+  id          Int                       @id @default(autoincrement())
+  templateId  Int
+  template    ProgramTemplate           @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title       String
+  notes       String?
+  order       Int                       @default(0)
+  exercises   ProgramTemplateExercise[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([templateId, order])
+  @@map("program_template_days")
+}
+
+model ProgramTemplateExercise {
+  id            Int                @id @default(autoincrement())
+  templateDayId Int
+  templateDay   ProgramTemplateDay @relation(fields: [templateDayId], references: [id], onDelete: Cascade)
+  name          String
+  sets          Int                @default(0)
+  reps          String?
+  weight        String?
+  rest          String?
+  notes         String?
+  order         Int                @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([templateDayId, order])
+  @@map("program_template_exercises")
 }

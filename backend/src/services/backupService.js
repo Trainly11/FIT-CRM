@@ -20,7 +20,10 @@ export async function exportBackup(userId) {
     progressMeasurements,
     readReminders,
     userSettings,
-    exercises
+    exercises,
+    programTemplates,
+    programTemplateDays,
+    programTemplateExercises
   ] = await Promise.all([
     prisma.client.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
     prisma.scheduledWorkout.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { time: 'asc' }] }),
@@ -30,7 +33,16 @@ export async function exportBackup(userId) {
     prisma.progressMeasurement.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
     prisma.readReminder.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
     prisma.userSettings.findUnique({ where: { userId } }),
-    prisma.exercise.findMany({ where: { userId, isSystem: false }, orderBy: { name: 'asc' } })
+    prisma.exercise.findMany({ where: { userId, isSystem: false }, orderBy: { name: 'asc' } }),
+    prisma.programTemplate.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+    prisma.programTemplateDay.findMany({
+      where: { template: { userId } },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }]
+    }),
+    prisma.programTemplateExercise.findMany({
+      where: { templateDay: { template: { userId } } },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }]
+    })
   ]);
 
   return {
@@ -49,6 +61,9 @@ export async function exportBackup(userId) {
       progressMeasurements: progressMeasurements.map(serializeProgressMeasurement),
       readReminders: readReminders.map(record => record.reminderId),
       exercises: exercises.map(serializeExercise),
+      programTemplates: programTemplates.map(serializeProgramTemplate),
+      programTemplateDays: programTemplateDays.map(serializeProgramTemplateDay),
+      programTemplateExercises: programTemplateExercises.map(serializeProgramTemplateExercise),
       settings: normalizeSettings(userSettings?.data)
     }
   };
@@ -69,6 +84,7 @@ export async function importBackup(userId, backup) {
     await restoreProgressMeasurements(tx, userId, backup.data.progressMeasurements, clientIdMap);
     await restoreReadReminders(tx, userId, backup.data.readReminders);
     await restoreExercises(tx, userId, backup.data.exercises);
+    await restoreProgramTemplates(tx, userId, backup.data.programTemplates, backup.data.programTemplateDays, backup.data.programTemplateExercises);
     await restoreSettings(tx, userId, backup.data.settings);
 
     return exportBackupWithClient(tx, userId);
@@ -78,6 +94,7 @@ export async function importBackup(userId, backup) {
 async function deleteUserData(tx, userId) {
   await tx.readReminder.deleteMany({ where: { userId } });
   await tx.userSettings.deleteMany({ where: { userId } });
+  await tx.programTemplate.deleteMany({ where: { userId } });
   await tx.workoutLog.deleteMany({ where: { userId } });
   await tx.progressMeasurement.deleteMany({ where: { userId } });
   await tx.scheduledWorkout.deleteMany({ where: { userId } });
@@ -295,6 +312,65 @@ async function restoreExercises(tx, userId, exercises = []) {
   }
 }
 
+async function restoreProgramTemplates(tx, userId, templates = [], days = [], exercises = []) {
+  const templateIdMap = new Map();
+  const dayIdMap = new Map();
+  const daysByTemplateId = groupBy(days, 'templateId');
+  const exercisesByDayId = groupBy(exercises, 'templateDayId');
+
+  for (const [templateIndex, template] of toArray(templates).entries()) {
+    const created = await tx.programTemplate.create({
+      data: {
+        userId,
+        title: normalizeText(template.title) || `Шаблон ${templateIndex + 1}`,
+        category: normalizeNullableText(template.category ?? template.goal),
+        notes: normalizeNullableText(template.notes)
+      }
+    });
+
+    templateIdMap.set(String(template.id), created.id);
+
+    for (const [dayIndex, day] of daysByTemplateId.get(String(template.id))?.entries() || []) {
+      const createdDay = await tx.programTemplateDay.create({
+        data: {
+          templateId: created.id,
+          title: normalizeText(day.title ?? day.name) || `День ${dayIndex + 1}`,
+          notes: normalizeNullableText(day.notes),
+          order: normalizeNonNegativeInteger(day.order ?? dayIndex)
+        }
+      });
+
+      dayIdMap.set(String(day.id), createdDay.id);
+
+      for (const [exerciseIndex, exercise] of exercisesByDayId.get(String(day.id))?.entries() || []) {
+        const name = normalizeText(exercise.name);
+
+        if (!name) {
+          continue;
+        }
+
+        await tx.programTemplateExercise.create({
+          data: {
+            templateDayId: createdDay.id,
+            name,
+            sets: normalizeNonNegativeInteger(exercise.sets),
+            reps: normalizeNullableText(exercise.reps),
+            weight: normalizeNullableText(exercise.weight),
+            rest: normalizeNullableText(exercise.rest),
+            notes: normalizeNullableText(exercise.notes),
+            order: normalizeNonNegativeInteger(exercise.order ?? exerciseIndex)
+          }
+        });
+      }
+    }
+  }
+
+  return {
+    templateIdMap,
+    dayIdMap
+  };
+}
+
 async function restoreSettings(tx, userId, settings) {
   await tx.userSettings.create({
     data: {
@@ -305,7 +381,20 @@ async function restoreSettings(tx, userId, settings) {
 }
 
 async function exportBackupWithClient(tx, userId) {
-  const [clients, scheduledWorkouts, trainingDays, programExercises, workoutLogs, progressMeasurements, readReminders, userSettings, exercises] = await Promise.all([
+  const [
+    clients,
+    scheduledWorkouts,
+    trainingDays,
+    programExercises,
+    workoutLogs,
+    progressMeasurements,
+    readReminders,
+    userSettings,
+    exercises,
+    programTemplates,
+    programTemplateDays,
+    programTemplateExercises
+  ] = await Promise.all([
     tx.client.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
     tx.scheduledWorkout.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { time: 'asc' }] }),
     tx.trainingDay.findMany({ where: { userId }, orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] }),
@@ -314,7 +403,16 @@ async function exportBackupWithClient(tx, userId) {
     tx.progressMeasurement.findMany({ where: { userId }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
     tx.readReminder.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
     tx.userSettings.findUnique({ where: { userId } }),
-    tx.exercise.findMany({ where: { userId, isSystem: false }, orderBy: { name: 'asc' } })
+    tx.exercise.findMany({ where: { userId, isSystem: false }, orderBy: { name: 'asc' } }),
+    tx.programTemplate.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+    tx.programTemplateDay.findMany({
+      where: { template: { userId } },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }]
+    }),
+    tx.programTemplateExercise.findMany({
+      where: { templateDay: { template: { userId } } },
+      orderBy: [{ order: 'asc' }, { createdAt: 'asc' }]
+    })
   ]);
 
   return {
@@ -333,6 +431,9 @@ async function exportBackupWithClient(tx, userId) {
       progressMeasurements: progressMeasurements.map(serializeProgressMeasurement),
       readReminders: readReminders.map(record => record.reminderId),
       exercises: exercises.map(serializeExercise),
+      programTemplates: programTemplates.map(serializeProgramTemplate),
+      programTemplateDays: programTemplateDays.map(serializeProgramTemplateDay),
+      programTemplateExercises: programTemplateExercises.map(serializeProgramTemplateExercise),
       settings: normalizeSettings(userSettings?.data)
     }
   };
@@ -465,6 +566,45 @@ function serializeExercise(exercise) {
     equipment: exercise.equipment || '',
     difficulty: exercise.difficulty || '',
     isSystem: Boolean(exercise.isSystem),
+    createdAt: exercise.createdAt,
+    updatedAt: exercise.updatedAt
+  };
+}
+
+function serializeProgramTemplate(template) {
+  return {
+    id: template.id,
+    title: template.title,
+    category: template.category || '',
+    notes: template.notes || '',
+    createdAt: template.createdAt,
+    updatedAt: template.updatedAt
+  };
+}
+
+function serializeProgramTemplateDay(day) {
+  return {
+    id: day.id,
+    templateId: day.templateId,
+    title: day.title,
+    notes: day.notes || '',
+    order: day.order,
+    createdAt: day.createdAt,
+    updatedAt: day.updatedAt
+  };
+}
+
+function serializeProgramTemplateExercise(exercise) {
+  return {
+    id: exercise.id,
+    templateDayId: exercise.templateDayId,
+    name: exercise.name,
+    sets: exercise.sets,
+    reps: exercise.reps || '',
+    weight: exercise.weight || '',
+    rest: exercise.rest || '',
+    notes: exercise.notes || '',
+    order: exercise.order,
     createdAt: exercise.createdAt,
     updatedAt: exercise.updatedAt
   };
@@ -630,6 +770,22 @@ function inferPackageType(client = {}) {
 
 function toArray(value) {
   return Array.isArray(value) ? value : [];
+}
+
+function groupBy(items, key) {
+  const groups = new Map();
+
+  toArray(items).forEach(item => {
+    const groupKey = String(item?.[key] ?? '');
+
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, []);
+    }
+
+    groups.get(groupKey).push(item);
+  });
+
+  return groups;
 }
 
 function toDateOnly(value) {

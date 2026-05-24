@@ -12,6 +12,12 @@ const MORE_ITEMS = [
         description: 'База упражнений и автоподсказки'
     },
     {
+        hash: '#program-templates',
+        icon: '&#128203;',
+        title: 'Шаблоны программ',
+        description: 'Готовые программы для быстрого заполнения клиентов'
+    },
+    {
         hash: '#payments',
         icon: '&#8381;',
         title: 'Оплаты',

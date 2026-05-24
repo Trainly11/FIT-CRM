@@ -343,16 +343,26 @@
     }
 
     .page--exercise-directory,
+    .page--program-templates,
     .page--exercise-directory .page__content,
+    .page--program-templates .page__content,
     .exercise-directory,
     .exercise-directory__header > div,
     .exercise-card,
-    .exercise-card > div {
+    .exercise-card > div,
+    .program-templates,
+    .program-template-form,
+    .program-template-card,
+    .program-template-day,
+    .program-template-exercise,
+    .program-template-picker,
+    .program-template-picker__item {
         min-width: 0;
         max-width: 100%;
     }
 
-    .page--exercise-directory {
+    .page--exercise-directory,
+    .page--program-templates {
         overflow-x: hidden;
     }
 
@@ -371,6 +381,43 @@
 
     .exercise-card__badge {
         white-space: nowrap;
+    }
+
+    .program-templates__toolbar,
+    .program-template-form__header,
+    .program-template-card,
+    .program-template-picker__item,
+    .program-section__actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: stretch;
+    }
+
+    .program-templates__toolbar .button,
+    .program-template-form__header .button,
+    .program-template-card__actions .button,
+    .program-template-picker__item .button,
+    .program-section__actions .button {
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+    }
+
+    .program-template-form,
+    .program-template-card,
+    .program-template-picker {
+        padding: var(--spacing-md);
+    }
+
+    .program-template-form__meta,
+    .program-template-day__title-fields,
+    .program-template-exercise__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .program-template-card__actions,
+    .program-template-exercise__actions {
+        justify-content: stretch;
     }
 
     .card--client {

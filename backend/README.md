@@ -2,7 +2,7 @@
 
 Начальная серверная основа для будущей SaaS-версии FIT-CRM.
 
-Backend подключён к frontend для авторизации, клиентов, расписания тренировок, программ тренировок, журнала тренировок, замеров прогресса, справочника упражнений, read-state уведомлений, пользовательских настроек и резервных копий.
+Backend подключён к frontend для авторизации, клиентов, расписания тренировок, программ тренировок, шаблонов программ, журнала тренировок, замеров прогресса, справочника упражнений, read-state уведомлений, пользовательских настроек и резервных копий.
 
 ## Стек
 
@@ -328,6 +328,29 @@ PATCH /program-exercises/:id
 DELETE /program-exercises/:id
 ```
 
+## Program template endpoints
+
+Все endpoints требуют JWT. Шаблоны принадлежат текущему `userId`; получить, изменить, удалить или применить чужой шаблон нельзя.
+
+```http
+GET /api/program-templates
+GET /api/program-templates/:id
+POST /api/program-templates
+PATCH /api/program-templates/:id
+DELETE /api/program-templates/:id
+POST /api/clients/:clientId/programs/from-template
+```
+
+`POST /api/clients/:clientId/programs/from-template` принимает:
+
+```json
+{
+  "templateId": 1
+}
+```
+
+Backend проверяет ownership клиента и шаблона, затем копирует дни и упражнения шаблона в программу клиента. Существующие дни клиента не удаляются, а связь с шаблоном не сохраняется.
+
 Пример создания тренировочного дня:
 
 ```json
@@ -428,9 +451,12 @@ POST /backup/import
   "data": {
     "clients": [],
     "scheduledWorkouts": [],
-    "trainingDays": [],
-    "programExercises": [],
-    "workoutLogs": [],
+      "trainingDays": [],
+      "programExercises": [],
+      "programTemplates": [],
+      "programTemplateDays": [],
+      "programTemplateExercises": [],
+      "workoutLogs": [],
     "progressMeasurements": [],
     "readReminders": [],
     "settings": {}
@@ -459,7 +485,7 @@ Backup export/import всегда работает в рамках текуще�
 
 - Express app.
 - `GET /health`.
-- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`, `ReadReminder`, `UserSettings`.
+- Prisma schema для `User`, `Client`, `ScheduledWorkout`, `ProgressMeasurement`, `WorkoutLog`, `TrainingDay`, `ProgramExercise`, `ProgramTemplate`, `ProgramTemplateDay`, `ProgramTemplateExercise`, `ReadReminder`, `UserSettings`.
 - JWT auth middleware.
 - `POST /auth/register`.
 - `POST /auth/login`.
@@ -469,6 +495,7 @@ Backup export/import всегда работает в рамках текуще�
 - CRUD progress measurements с ownership через `userId`.
 - CRUD workout logs с ownership через `userId`.
 - CRUD training programs с ownership через `userId`.
+- CRUD program templates и копирование шаблона клиенту с ownership через `userId`.
 - Read-state уведомлений с ownership через `userId`.
 - User settings с ownership через `userId`.
 
