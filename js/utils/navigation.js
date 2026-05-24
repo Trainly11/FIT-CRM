@@ -13,6 +13,7 @@ import * as subscriptions from '../pages/subscriptions.js';
 import * as reminders from '../pages/reminders.js';
 import * as settings from '../pages/settings.js';
 import * as more from '../pages/more.js';
+import * as exerciseDirectory from '../pages/exerciseDirectory.js';
 import * as clientProfile from '../pages/clientProfile.js';
 import { updateMobileNotificationsBadge } from './mobileNotifications.js';
 
@@ -28,6 +29,7 @@ const HASH_TO_PAGE = {
     calendar: 'calendar',
     workouts: 'trainings',
     trainings: 'trainings',
+    'exercise-directory': 'exercise-directory',
     payments: 'payments',
     subscriptions: 'subscriptions',
     stats: 'statistics',
@@ -43,6 +45,7 @@ const PAGE_TO_HASH = {
     'client-profile': 'clients',
     calendar: 'calendar',
     trainings: 'trainings',
+    'exercise-directory': 'exercise-directory',
     payments: 'payments',
     subscriptions: 'subscriptions',
     statistics: 'statistics',
@@ -51,7 +54,7 @@ const PAGE_TO_HASH = {
     more: 'more'
 };
 
-const MORE_NAV_PAGES = ['more', 'trainings', 'payments', 'statistics', 'reminders', 'settings'];
+const MORE_NAV_PAGES = ['more', 'trainings', 'exercise-directory', 'payments', 'statistics', 'reminders', 'settings'];
 
 export function navigateToPage(pageName, options = {}) {
     const { updateHash = true } = options;
@@ -108,6 +111,9 @@ export function navigateToPage(pageName, options = {}) {
             break;
         case 'trainings':
             trainings.renderTrainings();
+            break;
+        case 'exercise-directory':
+            exerciseDirectory.renderExerciseDirectory();
             break;
         case 'payments':
             payments.renderPayments();

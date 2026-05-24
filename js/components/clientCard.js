@@ -30,7 +30,7 @@ export function createClientCard(client, options = {}) {
             <div class="card__body">
                 <div class="card__field">
                     <span class="card__label">Цель:</span>
-                    <span class="card__value">${formatGoal(client.goal)}</span>
+                    <span class="card__value">${escapeHtml(formatGoal(client.goal))}</span>
                 </div>
 
                 <div class="card__field">
@@ -104,7 +104,7 @@ function formatGoal(goal) {
         'muscle gain': 'Набор мышц',
         'general health': 'Здоровье'
     };
-    return goals[goal] || goal;
+    return goals[goal] || goal || 'Не указана';
 }
 
 function formatDate(dateStr) {

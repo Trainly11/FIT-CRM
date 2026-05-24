@@ -6,6 +6,12 @@ const MORE_ITEMS = [
         description: 'Тренировки на сегодня'
     },
     {
+        hash: '#exercise-directory',
+        icon: '&#128218;',
+        title: 'Справочник упражнений',
+        description: 'База упражнений и автоподсказки'
+    },
+    {
         hash: '#payments',
         icon: '&#8381;',
         title: 'Оплаты',

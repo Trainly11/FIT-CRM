@@ -331,40 +331,127 @@
         padding-left: var(--spacing-sm);
     }
 
+    .trainings-toolbar {
+        align-items: stretch;
+    }
+
+    .trainings-toolbar .button,
+    .trainings-toolbar__directory-link {
+        flex: 1 1 min(100%, 180px);
+        min-width: 0;
+        justify-content: center;
+    }
+
+    .page--exercise-directory,
+    .page--exercise-directory .page__content,
+    .exercise-directory,
+    .exercise-directory__header > div,
+    .exercise-card,
+    .exercise-card > div {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page--exercise-directory {
+        overflow-x: hidden;
+    }
+
+    .exercise-directory {
+        overflow: hidden;
+    }
+
+    .exercise-card {
+        align-items: flex-start;
+    }
+
+    .exercise-card__title,
+    .exercise-card__meta {
+        overflow-wrap: anywhere;
+    }
+
+    .exercise-card__badge {
+        white-space: nowrap;
+    }
+
     .card--client {
         overflow: hidden;
     }
 
+    .card--client .card__header {
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+        padding-bottom: var(--spacing-sm);
+        flex-wrap: wrap;
+    }
+
+    .card--client .card__body {
+        display: grid;
+        gap: var(--spacing-sm);
+        padding-top: 0;
+    }
+
     .card--client .card__header,
     .card--client .card__field,
-    .card--client .card__status-group {
+    .card--client .card__status-group,
+    .card--client .card__label {
         min-width: 0;
+    }
+
+    .card--client .card__status-group {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.35rem;
     }
 
     .card--client .card__title,
     .card--client .card__value {
         min-width: 0;
         overflow-wrap: anywhere;
+        text-align: left;
+    }
+
+    .card--client .card__field {
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    .card--client .card__label {
+        flex: 0 0 auto;
     }
 
     .card--client .card__footer {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-sm);
         justify-content: stretch;
+        padding-top: var(--spacing-sm);
     }
 
     .card--client .card__footer .button {
-        flex: 1 1 calc(50% - var(--spacing-sm));
+        width: 100%;
+        height: 40px;
         min-width: 0;
         max-width: 100%;
         padding-right: var(--spacing-sm);
         padding-left: var(--spacing-sm);
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .card--client .card__footer .button--danger {
+        grid-column: 1 / -1;
+        height: 38px;
+        min-height: 38px;
+        border-color: rgba(248, 113, 113, 0.28);
+        background: rgba(248, 113, 113, 0.08);
+        color: #ffc4c4;
     }
 
     .client-profile__quick-actions {
         overflow: hidden;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-sm);
     }
 
     .client-profile__quick-actions .button {
@@ -376,6 +463,51 @@
 
     .client-profile__quick-actions .button:nth-child(2):last-child {
         grid-column: 1 / -1;
+    }
+
+    .client-profile__quick-actions .button:first-child:nth-last-child(2),
+    .client-profile__quick-actions .button:first-child:nth-last-child(2) + .button {
+        grid-column: 1 / -1;
+    }
+
+    .client-profile__hero-main > div,
+    .client-profile__tags,
+    .client-profile__tag,
+    .client-profile__quick-metric,
+    .client-profile__quick-metric strong,
+    .client-profile__quick-metric span {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .client-profile__tags {
+        gap: 0.4rem;
+    }
+
+    .client-profile__tag,
+    .client-profile__tags .card__status,
+    .client-profile__quick-metric strong,
+    .client-profile__quick-metric span {
+        overflow-wrap: anywhere;
+    }
+
+    .subscriptions-register,
+    .subscriptions-register__row,
+    .subscriptions-register__cell,
+    .subscriptions-register__name,
+    .subscriptions-register__date,
+    .subscriptions-register .card__status {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .subscriptions-register__cell {
+        flex-wrap: wrap;
+    }
+
+    .subscriptions-register .card__status {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .widget__list-item {

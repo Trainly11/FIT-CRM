@@ -13,7 +13,6 @@ import {
 } from '../utils/scheduledWorkoutActions.js';
 import { getTodayDate } from '../utils/helpers.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
-import { renderExerciseDirectory } from './exerciseDirectory.js';
 
 let isTrainingsPageInitialized = false;
 let formState = null;
@@ -40,7 +39,6 @@ export function renderTrainings() {
         isTrainingsPageInitialized = true;
     }
 
-    renderExerciseDirectory();
     updateTrainings();
 }
 
