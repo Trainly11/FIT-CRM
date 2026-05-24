@@ -13,7 +13,6 @@ import {
     packageHasDateLimit,
     packageHasSessionLimit
 } from '../utils/packageUtils.js';
-import { createIcon } from '../utils/uiIcons.js';
 
 export function createClientCard(client, options = {}) {
     const progress = getPackageProgress(client);
@@ -31,12 +30,9 @@ export function createClientCard(client, options = {}) {
             </div>
 
             <div class="card__body">
-                <div class="card__info-row">
-                    <span class="card__info-icon">${createIcon('target')}</span>
-                    <div class="card__info-copy">
-                        <span class="card__label">Цель</span>
-                        <span class="card__value">${escapeHtml(formatGoal(client.goal))}</span>
-                    </div>
+                <div class="card__field">
+                    <span class="card__label">Цель:</span>
+                    <span class="card__value">${escapeHtml(formatGoal(client.goal))}</span>
                 </div>
 
                 ${createPackagePreview(client)}
@@ -58,13 +54,13 @@ export function createClientCard(client, options = {}) {
 function createActiveActions(client) {
     return `
         <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
-            ${createIcon('edit')}<span>Изменить</span>
+            Изменить
         </button>
         <button class="button button--secondary" data-action="archive-client" data-client-id="${client.id}">
-            ${createIcon('archive')}<span>В архив</span>
+            В архив
         </button>
         <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
-            ${createIcon('trash')}<span>Удалить</span>
+            Удалить
         </button>
     `;
 }
@@ -72,13 +68,13 @@ function createActiveActions(client) {
 function createArchivedActions(client) {
     return `
         <button class="button button--primary" data-action="unarchive-client" data-client-id="${client.id}">
-            ${createIcon('archive')}<span>Вернуть</span>
+            Вернуть
         </button>
         <button class="button button--secondary" data-action="edit-client" data-client-id="${client.id}">
-            ${createIcon('edit')}<span>Изменить</span>
+            Изменить
         </button>
         <button class="button button--danger" data-action="delete-client" data-client-id="${client.id}">
-            ${createIcon('trash')}<span>Удалить</span>
+            Удалить
         </button>
     `;
 }
@@ -108,13 +104,8 @@ function createPackagePreview(client) {
 
     return `
         <div class="card__package-summary">
-            <div class="card__package-main">
-                <span class="card__info-icon">${createIcon('package')}</span>
-                <div class="card__info-copy">
-                    <span class="card__label">Пакет</span>
-                    <span class="card__value">${escapeHtml(mainText)}</span>
-                </div>
-            </div>
+            <span class="card__label">Пакет:</span>
+            <strong class="card__package-title">${escapeHtml(mainText)}</strong>
             ${metaItems.length > 0 ? `<div class="card__package-meta">
                 ${metaItems.map(item => `<span>${escapeHtml(item)}</span>`).join('')}
             </div>` : ''}

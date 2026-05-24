@@ -43,12 +43,14 @@ const EQUIPMENT_OPTIONS = [
 ];
 
 const DIFFICULTIES = ['Новичок', 'Средний', 'Продвинутый'];
+const EXERCISE_PAGE_SIZE = 12;
 
 let listenersAttached = false;
 let search = '';
 let muscleGroup = '';
 let category = '';
 let requestId = 0;
+let visibleExerciseCount = EXERCISE_PAGE_SIZE;
 
 export function renderExerciseDirectory() {
     const root = document.getElementById('exercise-directory-root');
@@ -79,6 +81,7 @@ function attachExerciseDirectoryEvents(root) {
         }
 
         search = searchInput.value;
+        visibleExerciseCount = EXERCISE_PAGE_SIZE;
         updateExerciseList(root);
     });
 
@@ -88,12 +91,14 @@ function attachExerciseDirectoryEvents(root) {
 
         if (muscleSelect) {
             muscleGroup = muscleSelect.value;
+            visibleExerciseCount = EXERCISE_PAGE_SIZE;
             updateExerciseList(root);
             return;
         }
 
         if (categorySelect) {
             category = categorySelect.value;
+            visibleExerciseCount = EXERCISE_PAGE_SIZE;
             updateExerciseList(root);
         }
     });
@@ -112,7 +117,14 @@ function attachExerciseDirectoryEvents(root) {
             root.querySelector('[data-exercise-search]').value = '';
             root.querySelector('[data-exercise-muscle-filter]').value = '';
             root.querySelector('[data-exercise-category-filter]').value = '';
+            visibleExerciseCount = EXERCISE_PAGE_SIZE;
             updateExerciseList(root);
+            return;
+        }
+
+        if (event.target.closest('[data-exercise-show-more]')) {
+            visibleExerciseCount += EXERCISE_PAGE_SIZE;
+            updateExerciseList(root, { keepStatus: true });
         }
     });
 
@@ -189,7 +201,7 @@ async function updateExerciseList(root, options = {}) {
         }
 
         list.innerHTML = exercises.length
-            ? exercises.map(createExerciseCard).join('')
+            ? createExerciseList(exercises)
             : createEmptyState();
 
         if (!options.keepStatus) {
@@ -200,6 +212,23 @@ async function updateExerciseList(root, options = {}) {
         list.innerHTML = createEmptyState('Упражнения не найдены');
         showStatus(root, getFriendlyErrorMessage(error, 'Не удалось загрузить упражнения.'), 'error');
     }
+}
+
+function createExerciseList(exercises) {
+    const visibleExercises = exercises.slice(0, visibleExerciseCount);
+    const hasMore = exercises.length > visibleExerciseCount;
+
+    return `
+        <div class="exercise-directory__result-meta">
+            Показано ${visibleExercises.length} из ${exercises.length}
+        </div>
+        ${visibleExercises.map(createExerciseCard).join('')}
+        ${hasMore ? `
+            <button class="button button--secondary exercise-directory__show-more" type="button" data-exercise-show-more>
+                Показать ещё
+            </button>
+        ` : ''}
+    `;
 }
 
 function createDirectoryShell() {

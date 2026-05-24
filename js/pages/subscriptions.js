@@ -14,7 +14,6 @@ import {
     packageHasDateLimit,
     packageHasSessionLimit
 } from '../utils/packageUtils.js';
-import { createIcon } from '../utils/uiIcons.js';
 
 const ENDING_SOON_DAYS = 7;
 
@@ -112,20 +111,17 @@ function createSubscriptionRow(item) {
                 ${item.endsSoon ? '<span class="subscriptions-register__hint">Скоро дата окончания</span>' : ''}
             </div>
             <div class="subscriptions-register__cell subscriptions-register__package-cell" role="cell" data-label="Пакет">
-                <span class="subscriptions-register__icon">${createIcon('package')}</span>
                 <span class="subscriptions-register__stack">
                     <strong>${escapeHtml(item.packageTypeLabel)}</strong>
                     <span>${escapeHtml(item.packageCaption)}</span>
                 </span>
             </div>
-            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left ${item.hasSessions ? '' : 'subscriptions-register__metric--empty'}" role="cell" data-label="Осталось" data-total="${item.trainingsTotal}">
+            <div class="subscriptions-register__cell subscriptions-register__metric subscriptions-register__metric--left ${item.hasSessions ? '' : 'subscriptions-register__metric--empty'}" role="cell" data-label="${item.metricLabel}" data-total="${item.trainingsTotal}">
                 <span class="subscriptions-register__stack">
-                    <span>${item.metricLabel}</span>
                     <strong>${escapeHtml(item.metricValue)}</strong>
                 </span>
             </div>
             <div class="subscriptions-register__cell subscriptions-register__date-cell" role="cell" data-label="Срок">
-                <span class="subscriptions-register__icon">${createIcon('calendar')}</span>
                 <span class="${item.endsSoon ? 'subscriptions-register__date subscriptions-register__date--warning' : 'subscriptions-register__date'}">
                     ${escapeHtml(item.dateText)}
                 </span>
@@ -135,7 +131,7 @@ function createSubscriptionRow(item) {
             </div>
             <div class="subscriptions-register__cell subscriptions-register__actions" role="cell" data-label="Действие">
                 <button class="button button--secondary button--sm" type="button" data-action="edit-subscription" data-client-id="${item.client.id}">
-                    ${createIcon('edit')}<span>${actionText}</span>
+                    ${actionText}
                 </button>
             </div>
         </div>
@@ -161,8 +157,8 @@ function getSubscriptionViewModel(client) {
         endDate,
         packageTypeLabel: getPackageTypeTitle(client.packageType),
         packageCaption: getPackageCaption(hasSessions, hasDate, trainingsTotal, endDate),
-        metricLabel: hasSessions ? 'Осталось' : 'Лимит занятий',
-        metricValue: hasSessions ? `${trainingsLeft} из ${trainingsTotal}` : 'Не ограничен',
+        metricLabel: hasSessions ? 'Осталось' : 'Занятия',
+        metricValue: hasSessions ? `${trainingsLeft} из ${trainingsTotal}` : 'без лимита',
         dateText: getDateText(client, hasDate, endDate),
         endsSoon,
         priority: getPriority(status.status, endsSoon),

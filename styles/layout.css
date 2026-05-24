@@ -444,6 +444,20 @@ body.modal-open .mobile-nav {
     gap: var(--spacing-sm);
 }
 
+.exercise-directory__result-meta {
+    grid-column: 1 / -1;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.exercise-directory__show-more {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-width: min(260px, 100%);
+    margin-top: var(--spacing-xs);
+}
+
 .exercise-card {
     display: flex;
     justify-content: space-between;
@@ -548,6 +562,11 @@ body.modal-open .mobile-nav {
     .exercise-directory__form-grid,
     .exercise-directory__list {
         grid-template-columns: 1fr;
+    }
+
+    .exercise-directory__show-more {
+        justify-self: stretch;
+        width: 100%;
     }
 }
 

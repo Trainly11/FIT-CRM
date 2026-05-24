@@ -466,7 +466,7 @@
 
     .card--client .card__body {
         display: grid;
-        gap: var(--spacing-md);
+        gap: var(--spacing-sm);
         padding-top: 0;
     }
 
@@ -495,19 +495,13 @@
         gap: 0.25rem;
     }
 
-    .card--client .card__info-row,
-    .card--client .card__package-main {
-        align-items: flex-start;
-    }
-
     .card--client .card__package-summary {
-        gap: var(--spacing-sm);
-        padding: var(--spacing-sm) 0 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        gap: 0.25rem;
+        padding-top: var(--spacing-sm);
     }
 
     .card--client .card__package-meta {
-        gap: 0.35rem;
+        gap: 0.2rem 0.4rem;
     }
 
     .card--client .card__label {
@@ -516,8 +510,8 @@
 
     .card--client .card__footer {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--spacing-sm);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.45rem;
         justify-content: stretch;
         padding-top: var(--spacing-sm);
     }
@@ -527,23 +521,26 @@
         align-items: center;
         justify-content: center;
         width: 100%;
-        height: 40px;
+        height: 36px;
+        min-height: 36px;
         min-width: 0;
         max-width: 100%;
         padding-right: var(--spacing-sm);
         padding-left: var(--spacing-sm);
+        font-size: 0.82rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .card--client .card__footer .button--danger {
-        grid-column: 1 / -1;
-        height: 38px;
-        min-height: 38px;
+        grid-column: auto;
+        height: 36px;
+        min-height: 36px;
         border-color: rgba(248, 113, 113, 0.28);
         background: rgba(248, 113, 113, 0.08);
         color: #ffc4c4;
+        box-shadow: none;
     }
 
     .client-profile__quick-actions {
@@ -603,8 +600,13 @@
         flex-wrap: wrap;
     }
 
+    .subscriptions-register__row {
+        gap: var(--spacing-sm);
+    }
+
     .subscriptions-register__package-cell,
     .subscriptions-register__date-cell {
+        grid-column: 1 / -1;
         justify-content: flex-start;
         text-align: left;
     }
@@ -615,9 +617,11 @@
     }
 
     .subscriptions-register__metric--left {
+        grid-column: 1 / -1;
         display: flex;
         align-items: flex-start;
         justify-content: flex-start;
+        padding: 0;
         text-align: left;
     }
 
