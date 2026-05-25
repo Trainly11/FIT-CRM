@@ -1,4 +1,5 @@
 import { crmApi } from '../api/index.js';
+import { createEmptyState as createRichEmptyState } from '../components/emptyState.js';
 import { getFriendlyErrorMessage, setStatusMessage } from '../utils/messages.js';
 import { resetExerciseAutocompleteCache } from '../utils/exerciseAutocomplete.js';
 
@@ -202,14 +203,14 @@ async function updateExerciseList(root, options = {}) {
 
         list.innerHTML = exercises.length
             ? createExerciseList(exercises)
-            : createEmptyState();
+            : createExerciseEmptyState();
 
         if (!options.keepStatus) {
             showStatus(root, '', 'info');
         }
     } catch (error) {
         console.error('getExercises failed:', error);
-        list.innerHTML = createEmptyState('Упражнения не найдены');
+        list.innerHTML = createLoadErrorState();
         showStatus(root, getFriendlyErrorMessage(error, 'Не удалось загрузить упражнения.'), 'error');
     }
 }
@@ -326,12 +327,24 @@ function createExerciseCard(exercise) {
     `;
 }
 
-function createEmptyState(message = 'Упражнения не найдены') {
-    return `
-        <div class="empty-state empty-state--inline">
-            <p class="empty-state__text">${escapeHtml(message)}</p>
-        </div>
-    `;
+function createExerciseEmptyState() {
+    return createRichEmptyState({
+        title: 'Упражнение не найдено',
+        description: 'Проверьте название или добавьте своё упражнение.',
+        marker: '⌕',
+        primary: {
+            label: 'Добавить упражнение',
+            attrs: 'data-exercise-form-toggle'
+        }
+    });
+}
+
+function createLoadErrorState() {
+    return createRichEmptyState({
+        title: 'Не удалось загрузить упражнения',
+        description: 'Попробуйте обновить страницу или повторить позже.',
+        marker: '!'
+    });
 }
 
 function createOptions(values) {

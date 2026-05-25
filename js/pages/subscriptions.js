@@ -5,6 +5,7 @@
  */
 
 import * as clientStore from '../storage/clientStore.js';
+import { createEmptyState } from '../components/emptyState.js';
 import { crmApi } from '../api/index.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 import {
@@ -62,20 +63,16 @@ async function updateSubscriptionsList() {
         clients = await getFilteredClients();
     } catch (error) {
         console.error('getSubscriptions failed:', error);
-        list.innerHTML = `
-            <div class="empty-state subscriptions-empty">
-                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить пакеты.'))}</p>
-            </div>
-        `;
+        list.innerHTML = createEmptyState({
+            title: 'Не удалось загрузить пакеты',
+            description: getFriendlyErrorMessage(error, 'Попробуйте обновить страницу или повторить позже.'),
+            marker: '!'
+        });
         return;
     }
 
     if (clients.length === 0) {
-        list.innerHTML = `
-            <div class="empty-state subscriptions-empty">
-                <p class="empty-state__text">Пакеты не найдены</p>
-            </div>
-        `;
+        list.innerHTML = createSubscriptionsEmptyState();
         return;
     }
 
@@ -92,6 +89,31 @@ async function updateSubscriptionsList() {
             ${clients.map(createSubscriptionRow).join('')}
         </div>
     `;
+}
+
+function createSubscriptionsEmptyState() {
+    if (currentFilter !== 'all') {
+        return createEmptyState({
+            title: 'Пакетов по этому фильтру нет',
+            description: 'Попробуйте выбрать другой фильтр.',
+            marker: '○',
+            secondary: {
+                label: 'Показать все',
+                attrs: 'data-subscription-empty-filter="all"',
+                className: 'button button--secondary'
+            }
+        });
+    }
+
+    return createEmptyState({
+        title: 'Пакетов пока нет',
+        description: 'Добавьте клиенту пакет тренировок, период или пакет со сроком действия.',
+        marker: '▣',
+        primary: {
+            label: 'Открыть клиентов',
+            href: '#clients'
+        }
+    });
 }
 
 async function getFilteredClients() {
@@ -216,6 +238,17 @@ function sortSubscriptions(first, second) {
 }
 
 function handleSubscriptionActions(event) {
+    const emptyFilterButton = event.target.closest('[data-subscription-empty-filter]');
+
+    if (emptyFilterButton) {
+        currentFilter = emptyFilterButton.dataset.subscriptionEmptyFilter;
+        document.querySelectorAll('[data-subscription-filter]').forEach(button => {
+            button.classList.toggle('button--filter--active', button.dataset.subscriptionFilter === currentFilter);
+        });
+        updateSubscriptionsList();
+        return;
+    }
+
     const button = event.target.closest('[data-action="edit-subscription"]');
 
     if (!button) {

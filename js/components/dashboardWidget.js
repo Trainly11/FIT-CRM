@@ -1,4 +1,5 @@
 import { formatScheduledWorkoutDateTime } from '../utils/helpers.js';
+import { createEmptyState } from './emptyState.js';
 
 export function createTodayWidget(trainings, stats, clientsMap = {}) {
     const itemsHtml = trainings
@@ -30,7 +31,21 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
                 </div>
 
                 <div class="widget__list">
-                    ${itemsHtml || '<div class="widget__empty">Сегодня тренировок нет</div>'}
+                    ${itemsHtml || createEmptyState({
+                        title: 'Сегодня тренировок нет',
+                        description: 'Запланируйте тренировку в календаре или добавьте клиента, чтобы начать работу.',
+                        marker: '📅',
+                        primary: {
+                            label: 'Открыть календарь',
+                            href: '#calendar'
+                        },
+                        secondary: {
+                            label: 'Добавить клиента',
+                            attrs: 'data-dashboard-action="add-client"',
+                            className: 'button button--secondary'
+                        },
+                        className: 'empty-state--compact'
+                    })}
                 </div>
             </div>
 
@@ -54,20 +69,31 @@ export function createClientsWidget(stats) {
             </div>
 
             <div class="widget__body">
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Всего</span>
-                    <span class="widget__stat-value">${stats.total}</span>
-                </div>
+                ${stats.total === 0 ? createEmptyState({
+                    title: 'Клиентов пока нет',
+                    description: 'Добавьте первого клиента, чтобы вести программы, тренировки и прогресс.',
+                    marker: '👥',
+                    primary: {
+                        label: 'Добавить клиента',
+                        attrs: 'data-dashboard-action="add-client"'
+                    },
+                    className: 'empty-state--compact'
+                }) : `
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Всего</span>
+                        <span class="widget__stat-value">${stats.total}</span>
+                    </div>
 
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Активные</span>
-                    <span class="widget__stat-value widget__stat-value--success">${stats.active}</span>
-                </div>
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Активные</span>
+                        <span class="widget__stat-value widget__stat-value--success">${stats.active}</span>
+                    </div>
 
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Скоро заканчиваются</span>
-                    <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
-                </div>
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Скоро заканчиваются</span>
+                        <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
+                    </div>
+                `}
             </div>
 
             <div class="widget__footer">
@@ -79,23 +105,40 @@ export function createClientsWidget(stats) {
     `;
 }
 
-export function createPaymentsWidget() {
+export function createPackagesWidget(stats) {
     return `
-        <div class="widget widget--dashboard" id="payments-widget">
+        <div class="widget widget--dashboard" id="packages-widget">
             <div class="widget__header">
-                <h3 class="widget__title">Оплаты</h3>
-                <span class="widget__icon">💳</span>
+                <h3 class="widget__title">Пакеты</h3>
+                <span class="widget__icon"></span>
             </div>
 
             <div class="widget__body">
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Ожидают оплаты</span>
-                    <span class="widget__stat-value">0</span>
-                </div>
+                ${stats.total === 0 ? createEmptyState({
+                    title: 'Пакетов пока нет',
+                    description: 'Добавьте клиенту пакет тренировок, период или пакет со сроком.',
+                    marker: '▣',
+                    primary: {
+                        label: 'Открыть клиентов',
+                        href: '#clients'
+                    },
+                    className: 'empty-state--compact'
+                }) : `
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Активные</span>
+                        <span class="widget__stat-value widget__stat-value--success">${stats.active}</span>
+                    </div>
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Заканчиваются</span>
+                        <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
+                    </div>
+                `}
+            </div>
 
-                <div class="widget__empty widget__empty--large">
-                    <p>Скоро появится</p>
-                </div>
+            <div class="widget__footer">
+                <a class="button button--primary button--block" href="#subscriptions">
+                    Открыть пакеты
+                </a>
             </div>
         </div>
     `;
@@ -110,21 +153,52 @@ export function createRemindersWidget(stats) {
             </div>
 
             <div class="widget__body">
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Непрочитанных</span>
-                    <span class="widget__stat-value">${stats.unread}</span>
-                </div>
+                ${stats.unread === 0 && stats.high === 0 ? createEmptyState({
+                    title: 'Новых уведомлений нет',
+                    description: 'Здесь появятся важные события и напоминания.',
+                    marker: '○',
+                    className: 'empty-state--compact'
+                }) : `
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Непрочитанных</span>
+                        <span class="widget__stat-value">${stats.unread}</span>
+                    </div>
 
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Важных</span>
-                    <span class="widget__stat-value widget__stat-value--danger">${stats.high}</span>
-                </div>
+                    <div class="widget__stat">
+                        <span class="widget__stat-label">Важных</span>
+                        <span class="widget__stat-value widget__stat-value--danger">${stats.high}</span>
+                    </div>
+                `}
             </div>
 
             <div class="widget__footer">
                 <button class="button button--primary button--block" data-page="reminders">
                     Открыть уведомления
                 </button>
+            </div>
+        </div>
+    `;
+}
+
+export function createQuickActionsWidget() {
+    return `
+        <div class="widget widget--dashboard dashboard-quick-actions" id="quick-actions-widget">
+            <div class="widget__header">
+                <h3 class="widget__title">Быстрые действия</h3>
+            </div>
+            <div class="dashboard-quick-actions__grid">
+                <button class="button button--primary" type="button" data-dashboard-action="add-client">
+                    Добавить клиента
+                </button>
+                <a class="button button--secondary" href="#calendar">
+                    Назначить тренировку
+                </a>
+                <a class="button button--secondary" href="#program-templates">
+                    Создать шаблон
+                </a>
+                <a class="button button--secondary" href="#clients">
+                    Добавить пакет
+                </a>
             </div>
         </div>
     `;

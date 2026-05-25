@@ -5,6 +5,7 @@
  */
 
 import { createScheduledWorkoutCard } from '../components/scheduledWorkoutCard.js';
+import { createEmptyState } from '../components/emptyState.js';
 import { crmApi } from '../api/index.js';
 import {
     deleteScheduledWorkoutWithConfirm,
@@ -220,14 +221,21 @@ async function createScheduleForm() {
     if (clients.length === 0) {
         return `
             <section class="calendar-form calendar-form--empty">
-                <div>
-                    <h3 class="calendar-form__title">Сначала добавьте клиента</h3>
-                    <p class="calendar-form__text">Расписание строится вокруг клиента и его программы тренировок.</p>
-                </div>
-                <div class="calendar-form__actions">
-                    <button class="button button--secondary" type="button" data-calendar-form-cancel>Отмена</button>
-                    <button class="button button--primary" type="button" data-calendar-add-client>Добавить клиента</button>
-                </div>
+                ${createEmptyState({
+                    title: 'Сначала добавьте клиента',
+                    description: 'После этого можно будет назначать тренировки.',
+                    marker: '👥',
+                    primary: {
+                        label: 'Добавить клиента',
+                        attrs: 'data-calendar-add-client'
+                    },
+                    secondary: {
+                        label: 'Отмена',
+                        attrs: 'data-calendar-form-cancel',
+                        className: 'button button--secondary'
+                    },
+                    className: 'empty-state--compact'
+                })}
             </section>
         `;
     }
@@ -321,15 +329,16 @@ async function createScheduleList() {
         .sort(sortWorkouts);
 
     if (workouts.length === 0) {
-        return `
-            <div class="calendar-empty">
-                <strong>Расписание пока пустое</strong>
-                <p>Запланируйте первую тренировку, чтобы видеть день тренера по времени и статусам.</p>
-                <button class="button button--primary" type="button" data-calendar-empty-add>
-                    Запланировать тренировку
-                </button>
-            </div>
-        `;
+        return createEmptyState({
+            title: 'Тренировок нет',
+            description: 'Назначьте тренировку клиенту, чтобы она появилась в календаре.',
+            marker: '📅',
+            primary: {
+                label: 'Назначить тренировку',
+                attrs: 'data-calendar-empty-add'
+            },
+            className: 'calendar-empty'
+        });
     }
 
     const groups = createWorkoutGroups(workouts);
@@ -408,11 +417,11 @@ function showFormError(message) {
 }
 
 function createInlineError(message) {
-    return `
-        <div class="empty-state empty-state--inline">
-            <p class="empty-state__text">${escapeHtml(message)}</p>
-        </div>
-    `;
+    return createEmptyState({
+        title: 'Не удалось загрузить календарь',
+        description: message,
+        marker: '!'
+    });
 }
 
 function setFormSubmitting(form, isSubmitting) {

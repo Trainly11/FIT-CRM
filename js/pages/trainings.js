@@ -5,6 +5,7 @@
  */
 
 import { createScheduledWorkoutCard } from '../components/scheduledWorkoutCard.js';
+import { createEmptyState } from '../components/emptyState.js';
 import { crmApi } from '../api/index.js';
 import {
     deleteScheduledWorkoutWithConfirm,
@@ -145,11 +146,19 @@ function handleTodayTrainingFormChange(event) {
 async function handleTodayTrainingActions(event) {
     const actionButton = event.target.closest('[data-calendar-action]');
     const emptyAddButton = event.target.closest('[data-today-training-empty-add]');
+    const emptyAddClientButton = event.target.closest('[data-today-training-empty-add-client]');
 
     if (emptyAddButton) {
         formState = { mode: 'add' };
         updateTrainings();
         scrollToTodayTrainingForm();
+        return;
+    }
+
+    if (emptyAddClientButton) {
+        document.dispatchEvent(new CustomEvent('open-modal', {
+            detail: { type: 'add-client' }
+        }));
         return;
     }
 
@@ -205,14 +214,20 @@ async function createTodayTrainingsList() {
         .sort((first, second) => String(first.time).localeCompare(String(second.time)));
 
     if (workouts.length === 0) {
-        return `
-            <div class="empty-state empty-state--inline">
-                <p class="empty-state__text">На сегодня тренировок нет</p>
-                <button class="button button--primary" type="button" data-today-training-empty-add>
-                    Запланировать тренировку
-                </button>
-            </div>
-        `;
+        return createEmptyState({
+            title: 'Сегодня тренировок нет',
+            description: 'Запланируйте тренировку в календаре или добавьте клиента, чтобы начать работу.',
+            marker: '📅',
+            primary: {
+                label: 'Назначить тренировку',
+                attrs: 'data-today-training-empty-add'
+            },
+            secondary: {
+                label: 'Добавить клиента',
+                attrs: 'data-today-training-empty-add-client',
+                className: 'button button--secondary'
+            }
+        });
     }
 
     return workouts.map(createScheduledWorkoutCard).join('');
@@ -227,14 +242,21 @@ async function createTodayTrainingForm() {
     if (clients.length === 0) {
         return `
             <section class="calendar-form calendar-form--empty">
-                <div>
-                    <h3 class="calendar-form__title">Сначала добавьте клиента</h3>
-                    <p class="calendar-form__text">Тренировку можно запланировать только для клиента из базы.</p>
-                </div>
-                <div class="calendar-form__actions">
-                    <button class="button button--secondary" type="button" data-today-training-form-cancel>Отмена</button>
-                    <button class="button button--primary" type="button" data-today-training-add-client>Добавить клиента</button>
-                </div>
+                ${createEmptyState({
+                    title: 'Сначала добавьте клиента',
+                    description: 'После этого можно будет назначать тренировки.',
+                    marker: '👥',
+                    primary: {
+                        label: 'Добавить клиента',
+                        attrs: 'data-today-training-add-client'
+                    },
+                    secondary: {
+                        label: 'Отмена',
+                        attrs: 'data-today-training-form-cancel',
+                        className: 'button button--secondary'
+                    },
+                    className: 'empty-state--compact'
+                })}
             </section>
         `;
     }
@@ -362,11 +384,11 @@ function showTodayTrainingFormError(message) {
 }
 
 function createInlineError(message) {
-    return `
-        <div class="empty-state empty-state--inline">
-            <p class="empty-state__text">${escapeHtml(message)}</p>
-        </div>
-    `;
+    return createEmptyState({
+        title: 'Не удалось загрузить тренировки',
+        description: message,
+        marker: '!'
+    });
 }
 
 function setTodayTrainingFormSubmitting(form, isSubmitting) {

@@ -46,6 +46,7 @@ export async function renderDashboard() {
 
     const todayStats = getTodayWorkoutStats(todayTrainings);
     const clientStats = getClientStats(allClients);
+    const packageStats = getPackageStats(allClients);
     const reminderStats = {
         unread: reminders.filter(reminder => !reminder.isRead).length,
         high: reminders.filter(reminder => reminder.priority === 'high').length
@@ -61,10 +62,11 @@ export async function renderDashboard() {
     dashboardContainer.innerHTML = '';
 
     // Рендерить виджеты
+    dashboardContainer.innerHTML += widgets.createQuickActionsWidget();
     dashboardContainer.innerHTML += widgets.createTodayWidget(todayTrainings, todayStats, clientsMap);
     dashboardContainer.innerHTML += widgets.createClientsWidget(clientStats);
     dashboardContainer.innerHTML += widgets.createRemindersWidget(reminderStats);
-    dashboardContainer.innerHTML += widgets.createPaymentsWidget();
+    dashboardContainer.innerHTML += widgets.createPackagesWidget(packageStats);
 
     // Привязать обработчики событий к кнопкам виджетов
     attachDashboardEventListeners();
@@ -72,6 +74,14 @@ export async function renderDashboard() {
 
 // Привязать обработчики событий для элементов Dashboard
 function attachDashboardEventListeners() {
+    document.querySelectorAll('[data-dashboard-action="add-client"]').forEach(button => {
+        button.addEventListener('click', () => {
+            document.dispatchEvent(new CustomEvent('open-modal', {
+                detail: { type: 'add-client' }
+            }));
+        });
+    });
+
     // Кнопка "Open Clients" в виджете Clients
     const openClientsBtn = document.querySelector('#clients-widget [data-page="clients"]');
     if (openClientsBtn) {
@@ -124,6 +134,16 @@ function getClientStats(clients) {
         endingSoon: statuses.filter(status => status === 'ending').length,
         ended,
         inactive: ended
+    };
+}
+
+function getPackageStats(clients) {
+    const statuses = clients.map(client => clientStore.getClientSubscriptionStatus(client).status);
+
+    return {
+        total: statuses.filter(status => status !== 'none').length,
+        active: statuses.filter(status => status === 'active').length,
+        endingSoon: statuses.filter(status => status === 'ending').length
     };
 }
 

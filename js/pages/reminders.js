@@ -1,4 +1,5 @@
 import { crmApi } from '../api/index.js';
+import { createEmptyState as createRichEmptyState } from '../components/emptyState.js';
 
 const FILTERS = {
     unread: 'Непрочитанные',
@@ -194,18 +195,31 @@ function createReminderCard(reminder) {
 }
 
 function createEmptyState() {
-    const messages = {
-        unread: 'Новых уведомлений нет',
-        read: 'Прочитанных уведомлений пока нет',
-        important: 'Важных новых уведомлений нет',
-        all: 'Пока нет уведомлений'
+    const states = {
+        unread: {
+            title: 'Новых уведомлений нет',
+            description: 'Здесь появятся важные события и напоминания.'
+        },
+        read: {
+            title: 'Прочитанных уведомлений пока нет',
+            description: 'Когда вы отметите уведомления, они появятся здесь.'
+        },
+        important: {
+            title: 'Важных новых уведомлений нет',
+            description: 'Срочные события будут собраны в этом фильтре.'
+        },
+        all: {
+            title: 'Пока нет уведомлений',
+            description: 'Здесь появятся важные события и напоминания.'
+        }
     };
+    const state = states[activeFilter] || states.all;
 
-    return `
-        <div class="empty-state reminders-empty">
-            <p class="empty-state__text">${messages[activeFilter] || messages.all}</p>
-        </div>
-    `;
+    return createRichEmptyState({
+        ...state,
+        marker: '○',
+        className: 'reminders-empty'
+    });
 }
 
 function getRemindersRoot() {

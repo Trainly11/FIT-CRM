@@ -11,6 +11,7 @@
 
 import { crmApi } from '../api/index.js';
 import * as clientCard from '../components/clientCard.js';
+import { createEmptyState } from '../components/emptyState.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 
 let currentFilter = 'all';
@@ -99,11 +100,7 @@ async function updateClientsList() {
         // Отрендерить карточки
         clientsList.innerHTML = '';
         if (filteredClients.length === 0) {
-            clientsList.innerHTML = `
-                <div class="empty-state empty-state--inline">
-                    <p class="empty-state__text">${currentClientStatus === 'archived' ? 'В архиве пока нет клиентов' : 'Клиенты не найдены'}</p>
-                </div>
-            `;
+            clientsList.innerHTML = await createClientsEmptyState();
         } else {
             filteredClients.forEach(client => {
                 const cardHtml = clientCard.createClientCard(client, { view: currentClientStatus });
@@ -112,12 +109,64 @@ async function updateClientsList() {
         }
     } catch (error) {
         console.error('getClients failed:', error);
-        clientsList.innerHTML = `
-            <div class="empty-state empty-state--inline">
-                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить клиентов.'))}</p>
-            </div>
-        `;
+        clientsList.innerHTML = createEmptyState({
+            title: 'Не удалось загрузить клиентов',
+            description: getFriendlyErrorMessage(error, 'Попробуйте обновить страницу или повторить позже.'),
+            marker: '!'
+        });
     }
+}
+
+async function createClientsEmptyState() {
+    if (currentSearch.trim()) {
+        return createEmptyState({
+            title: 'Клиент не найден',
+            description: 'Попробуйте изменить поисковый запрос или фильтр.',
+            marker: '⌕'
+        });
+    }
+
+    if (currentClientStatus === 'archived') {
+        return createEmptyState({
+            title: 'Архив пуст',
+            description: 'Здесь будут клиенты, которых вы временно убрали из активного списка.',
+            marker: '▢',
+            secondary: {
+                label: 'К активным',
+                attrs: 'data-clients-empty-action="active"',
+                className: 'button button--secondary'
+            }
+        });
+    }
+
+    if (currentFilter !== 'all') {
+        return createEmptyState({
+            title: 'Клиентов по фильтру нет',
+            description: 'Попробуйте выбрать другой фильтр или добавьте нового клиента.',
+            marker: '○',
+            primary: {
+                label: 'Добавить клиента',
+                attrs: 'data-clients-empty-action="add-client"'
+            }
+        });
+    }
+
+    const archivedClients = await crmApi.getClients({ status: 'archived' });
+
+    return createEmptyState({
+        title: 'Пока нет активных клиентов',
+        description: 'Добавьте клиента или верните клиента из архива.',
+        marker: '👥',
+        primary: {
+            label: 'Добавить клиента',
+            attrs: 'data-clients-empty-action="add-client"'
+        },
+        secondary: archivedClients.length > 0 ? {
+            label: 'Открыть архив',
+            attrs: 'data-clients-empty-action="archived"',
+            className: 'button button--secondary'
+        } : null
+    });
 }
 
 // Обработчик поиска
@@ -171,6 +220,13 @@ function syncClientStatusButtons(statusButtons) {
 
 // Обработчик кнопок действий в карточках
 async function handleClientCardActions(e) {
+    const emptyActionButton = e.target.closest('[data-clients-empty-action]');
+
+    if (emptyActionButton) {
+        handleClientsEmptyAction(emptyActionButton.dataset.clientsEmptyAction);
+        return;
+    }
+
     const actionButton = e.target.closest('[data-action]');
     const action = actionButton?.getAttribute('data-action');
     const clientId = parseInt(actionButton?.getAttribute('data-client-id') || '', 10);
@@ -226,6 +282,22 @@ async function handleClientCardActions(e) {
                 alert(getFriendlyErrorMessage(error, 'Не удалось удалить клиента.'));
             }
         }
+    }
+}
+
+function handleClientsEmptyAction(action) {
+    if (action === 'add-client') {
+        document.dispatchEvent(new CustomEvent('open-modal', {
+            detail: { type: 'add-client' }
+        }));
+        return;
+    }
+
+    if (action === 'archived' || action === 'active') {
+        currentClientStatus = action;
+        const statusButtons = document.querySelectorAll('#clients-page [data-client-status]');
+        syncClientStatusButtons(statusButtons);
+        updateClientsList();
     }
 }
 

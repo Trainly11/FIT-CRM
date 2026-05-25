@@ -6,6 +6,7 @@
 
 import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import { crmApi } from '../api/index.js';
+import { createEmptyState } from '../components/emptyState.js';
 import { getClientDashboard } from '../utils/clientSummary.js';
 import {
     getExerciseProgressComparison,
@@ -64,14 +65,16 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         client = await getClientProfileData(Number(clientId));
     } catch (error) {
         console.error('getClientProfileData failed:', error);
-        root.innerHTML = `
-            <div class="empty-state">
-                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'))}</p>
-                <button class="button button--secondary" type="button" data-client-profile-back>
-                    Вернуться к клиентам
-                </button>
-            </div>
-        `;
+        root.innerHTML = createEmptyState({
+            title: 'Не удалось загрузить карточку клиента',
+            description: getFriendlyErrorMessage(error, 'Попробуйте вернуться к списку клиентов.'),
+            marker: '!',
+            secondary: {
+                label: 'Вернуться к клиентам',
+                attrs: 'data-client-profile-back',
+                className: 'button button--secondary'
+            }
+        });
         bindProfileActions(root);
         return;
     }
@@ -86,14 +89,16 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
     activeProfileTab = normalizedTab;
 
     if (!client) {
-        root.innerHTML = `
-            <div class="empty-state">
-                <p class="empty-state__text">Клиент не найден</p>
-                <button class="button button--secondary" type="button" data-client-profile-back>
-                    Вернуться к клиентам
-                </button>
-            </div>
-        `;
+        root.innerHTML = createEmptyState({
+            title: 'Клиент не найден',
+            description: 'Возможно, он удалён или находится в другом аккаунте.',
+            marker: '⌕',
+            secondary: {
+                label: 'Вернуться к клиентам',
+                attrs: 'data-client-profile-back',
+                className: 'button button--secondary'
+            }
+        });
         bindProfileActions(root);
         return;
     }
@@ -119,14 +124,16 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         `;
     } catch (error) {
         console.error('renderClientProfile failed:', error);
-        root.innerHTML = `
-            <div class="empty-state">
-                <p class="empty-state__text">${escapeHtml(getFriendlyErrorMessage(error, 'Не удалось загрузить карточку клиента.'))}</p>
-                <button class="button button--secondary" type="button" data-client-profile-back>
-                    Вернуться к клиентам
-                </button>
-            </div>
-        `;
+        root.innerHTML = createEmptyState({
+            title: 'Не удалось загрузить карточку клиента',
+            description: getFriendlyErrorMessage(error, 'Попробуйте вернуться к списку клиентов.'),
+            marker: '!',
+            secondary: {
+                label: 'Вернуться к клиентам',
+                attrs: 'data-client-profile-back',
+                className: 'button button--secondary'
+            }
+        });
     }
 
     bindProfileActions(root);
@@ -184,19 +191,7 @@ async function handleProfileClick(event) {
     const templateId = Number(actionElement.dataset.templateId);
 
     if (action === 'show-template-picker') {
-        try {
-            const templates = await crmApi.getProgramTemplates();
-            programTemplatePickerState = { templates, error: '' };
-            activeProfileTab = 'program';
-            await renderClientProfile(currentClientId, activeProfileTab);
-        } catch (error) {
-            console.error('getProgramTemplates failed:', error);
-            programTemplatePickerState = {
-                templates: [],
-                error: getFriendlyErrorMessage(error, 'Не удалось загрузить шаблоны программ.')
-            };
-            await renderClientProfile(currentClientId, 'program');
-        }
+        await openProgramTemplatePicker();
         return;
     }
 
@@ -369,6 +364,20 @@ async function handleProfileAction(actionElement) {
         return;
     }
 
+    if (action === 'show-template-picker') {
+        await openProgramTemplatePicker();
+        return;
+    }
+
+    if (action === 'add-measurement') {
+        activeProfileTab = 'progress';
+        updateProfileHash();
+        progressFormState = { mode: 'add' };
+        await renderClientProfile(currentClientId, activeProfileTab);
+        scrollToProfileSection('progress');
+        return;
+    }
+
     if (action === 'edit-program') {
         activeProfileTab = 'program';
         updateProfileHash();
@@ -418,6 +427,26 @@ async function handleProfileAction(actionElement) {
             }
         }));
         return;
+    }
+}
+
+async function openProgramTemplatePicker() {
+    try {
+        const templates = await crmApi.getProgramTemplates();
+        programTemplatePickerState = { templates, error: '' };
+        activeProfileTab = 'program';
+        updateProfileHash();
+        await renderClientProfile(currentClientId, activeProfileTab);
+        scrollToProfileSection('program');
+    } catch (error) {
+        console.error('getProgramTemplates failed:', error);
+        programTemplatePickerState = {
+            templates: [],
+            error: getFriendlyErrorMessage(error, 'Не удалось загрузить шаблоны программ.')
+        };
+        activeProfileTab = 'program';
+        updateProfileHash();
+        await renderClientProfile(currentClientId, activeProfileTab);
     }
 }
 
@@ -698,7 +727,7 @@ function createProfileTabs(activeTab) {
         { id: 'overview', label: 'Обзор' },
         { id: 'program', label: 'Программа' },
         { id: 'journal', label: 'Журнал' },
-        { id: 'payments', label: 'Оплаты' },
+        { id: 'payments', label: 'Пакеты' },
         { id: 'progress', label: 'Прогресс' }
     ];
 
@@ -723,7 +752,7 @@ async function createProfileTabContent(client, dashboard) {
     }
 
     if (activeProfileTab === 'payments') {
-        return createPaymentsTab();
+        return createPaymentsTab(client, dashboard);
     }
 
     if (activeProfileTab === 'progress') {
@@ -778,24 +807,43 @@ async function createOverviewTab(client, dashboard) {
     `;
 }
 
-function createPaymentsTab() {
+function createPaymentsTab(client, dashboard) {
+    const packageProgress = getPackageProgress(client);
+    const hasPackage = dashboard.status.status !== 'none';
+
     return `
         <section class="client-profile__panel client-profile__tab-panel">
             <div class="program-section__header">
                 <div>
-                    <h3 class="client-profile__section-title">Оплаты</h3>
-                    <p class="program-section__subtitle">История платежей клиента</p>
+                    <h3 class="client-profile__section-title">Пакет клиента</h3>
+                    <p class="program-section__subtitle">Тренировки, срок действия и статус</p>
                 </div>
-                <button class="button button--primary button--sm" type="button" data-profile-action="add-payment">
-                    Добавить оплату
+                <button class="button button--primary button--sm" type="button" data-profile-action="renew-subscription">
+                    Добавить пакет
                 </button>
             </div>
-            <div class="profile-empty profile-empty--static">
-                <div>
-                    <strong>История оплат пока не добавлена</strong>
-                    <p>Интеграцию с оплатами добавим позже.</p>
+            ${hasPackage ? `
+                <div class="client-profile__fields">
+                    ${createField('Описание', formatPackageSummary(client))}
+                    ${packageProgress ? createField('Осталось', `${packageProgress.remaining} из ${packageProgress.total}`) : ''}
+                    ${packageHasDateLimit(client) ? createField('Дата окончания', formatDate(getPackageEndDate(client))) : createField('Срок', 'Без срока')}
+                    ${createField('Статус', dashboard.status.label)}
                 </div>
-            </div>
+                ${packageProgress ? `
+                    <div class="card__progress">
+                        <div class="card__progress-bar" style="width: ${packageProgress.percent}%;"></div>
+                    </div>
+                ` : ''}
+            ` : createEmptyState({
+                title: 'У клиента пока нет пакета',
+                description: 'Добавьте пакет тренировок, период или пакет со сроком.',
+                marker: '▣',
+                primary: {
+                    label: 'Добавить пакет',
+                    attrs: 'data-profile-action="renew-subscription"'
+                },
+                className: 'empty-state--compact'
+            })}
         </section>
     `;
 }
@@ -838,7 +886,7 @@ function createProgressEmptyState() {
                 <p>Добавьте первый замер, чтобы видеть динамику веса и объёмов клиента.</p>
             </div>
             <button class="button button--primary" type="button" data-progress-action="show-add-measurement">
-                Добавить первый замер
+                Добавить замер
             </button>
         </div>
     `;
@@ -1127,11 +1175,14 @@ function createQuickActions(client, dashboard) {
             <button class="button button--primary" type="button" data-profile-action="schedule-training">
                 Назначить тренировку
             </button>
-            <button class="button button--secondary" type="button" data-profile-action="add-payment">
-                Оплата
-            </button>
             <button class="button button--secondary" type="button" data-profile-action="renew-subscription">
-                Продлить
+                Добавить пакет
+            </button>
+            <button class="button button--secondary" type="button" data-profile-action="show-template-picker">
+                Вставить шаблон
+            </button>
+            <button class="button button--secondary" type="button" data-profile-action="add-measurement">
+                Добавить замер
             </button>
             <button class="button button--secondary" type="button" data-profile-action="edit-client">
                 Редакт.
@@ -1277,7 +1328,7 @@ function createWorkoutLogEmptyState(client) {
             ? createInlineEmptyState('Нужна программа', 'Сначала создайте тренировочный день и упражнения.', 'Создать первую программу', 'edit-program')
             : !hasExercises
                 ? createInlineEmptyState('В программе нет упражнений', 'Добавьте упражнения в тренировочный день, затем записывайте результаты.', 'Добавить упражнения', 'edit-program')
-                : createInlineEmptyState('Тренировок пока нет', 'Запишите первую тренировку, чтобы видеть историю работы клиента.', 'Записать первую тренировку', 'record-workout')}
+                : createInlineEmptyState('В журнале пока нет тренировок', 'После завершения тренировки записи появятся здесь.', 'Назначить тренировку', 'schedule-training')}
     `;
 }
 
@@ -1429,17 +1480,21 @@ function createWorkoutLogExerciseResult(exercise, previousEntries, dayId) {
 }
 
 function createProgramEmptyState() {
-    return `
-        <div class="program-empty program-empty--action">
-            <div>
-                <strong>Создайте первую программу</strong>
-                <p>Добавьте тренировочный день и упражнения клиента.</p>
-            </div>
-            <button class="button button--primary button--sm" type="button" data-program-action="add-day">
-                Создать первую программу
-            </button>
-        </div>
-    `;
+    return createEmptyState({
+        title: 'Программа пока не составлена',
+        description: 'Создайте программу с нуля или вставьте готовый шаблон.',
+        marker: '▤',
+        primary: {
+            label: 'Создать программу',
+            attrs: 'data-program-action="add-day"'
+        },
+        secondary: {
+            label: 'Вставить из шаблона',
+            attrs: 'data-program-action="show-template-picker"',
+            className: 'button button--secondary'
+        },
+        className: 'program-empty program-empty--action'
+    });
 }
 
 function createInlineEmptyState(title, text, actionText, action) {
@@ -1529,7 +1584,16 @@ function createTrainingDay(day) {
 
 function createExercisesList(day) {
     if (!day.exercises || day.exercises.length === 0) {
-        return '<p class="program-day__empty">Упражнений пока нет.</p>';
+        return createEmptyState({
+            title: 'В этом дне пока нет упражнений',
+            description: 'Добавьте упражнения или используйте подсказки из справочника.',
+            marker: '+',
+            primary: {
+                label: 'Добавить упражнение',
+                attrs: `data-program-action="show-add-exercise" data-day-id="${day.id}"`
+            },
+            className: 'empty-state--compact program-day__empty'
+        });
     }
 
     return `

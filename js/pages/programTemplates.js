@@ -1,4 +1,5 @@
 import { crmApi } from '../api/index.js';
+import { createEmptyState as createRichEmptyState } from '../components/emptyState.js';
 import { attachExerciseAutocomplete } from '../utils/exerciseAutocomplete.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
 import { createIcon } from '../utils/uiIcons.js';
@@ -185,7 +186,7 @@ function renderTemplatesRoot(root) {
             </div>
             ${statusMessage ? `<p class="program-templates__status program-templates__status--${statusType}">${escapeHtml(statusMessage)}</p>` : ''}
             ${formState ? createTemplateForm(formState) : ''}
-            ${templates.length === 0 ? createEmptyState() : createTemplatesList(templates)}
+            ${templates.length === 0 ? createTemplatesEmptyState() : createTemplatesList(templates)}
         </div>
     `;
     attachExerciseAutocomplete(root);
@@ -246,7 +247,7 @@ function createTemplateForm(state) {
                 <textarea class="input-field" name="notes" maxlength="500">${escapeHtml(state.notes)}</textarea>
             </label>
             <div class="program-template-days">
-                ${state.days.map(createTemplateDayForm).join('')}
+                ${state.days.length === 0 ? createTemplateDaysEmptyState() : state.days.map(createTemplateDayForm).join('')}
             </div>
             <div class="program-form__actions">
                 <button class="button button--secondary" type="button" data-template-action="add-day">
@@ -288,7 +289,7 @@ function createTemplateDayForm(day, dayIndex) {
                 </button>
             </div>
             <div class="program-template-exercises">
-                ${day.exercises.length === 0 ? '<p class="program-day__empty">Упражнений пока нет.</p>' : day.exercises.map((exercise, exerciseIndex) => createTemplateExerciseForm(exercise, dayIndex, exerciseIndex)).join('')}
+                ${day.exercises.length === 0 ? createTemplateExercisesEmptyState(dayIndex) : day.exercises.map((exercise, exerciseIndex) => createTemplateExerciseForm(exercise, dayIndex, exerciseIndex)).join('')}
             </div>
         </section>
     `;
@@ -440,12 +441,42 @@ function createErrorState(message) {
     `;
 }
 
-function createEmptyState() {
-    return `
-        <div class="empty-state empty-state--inline">
-            <p class="empty-state__text">Шаблонов пока нет. Создайте первый шаблон, чтобы быстрее заполнять программы клиентов.</p>
-        </div>
-    `;
+function createTemplatesEmptyState() {
+    return createRichEmptyState({
+        title: 'Шаблонов пока нет',
+        description: 'Создайте готовую программу, чтобы потом быстро вставлять её клиентам.',
+        marker: '▤',
+        primary: {
+            label: 'Создать шаблон',
+            attrs: 'data-template-action="create"'
+        }
+    });
+}
+
+function createTemplateDaysEmptyState() {
+    return createRichEmptyState({
+        title: 'В шаблоне пока нет дней',
+        description: 'Добавьте тренировочный день и упражнения.',
+        marker: '▢',
+        primary: {
+            label: 'Добавить день',
+            attrs: 'data-template-action="add-day"'
+        },
+        className: 'empty-state--compact'
+    });
+}
+
+function createTemplateExercisesEmptyState(dayIndex) {
+    return createRichEmptyState({
+        title: 'В этом дне пока нет упражнений',
+        description: 'Добавьте упражнения или используйте подсказки из справочника.',
+        marker: '+',
+        primary: {
+            label: 'Добавить упражнение',
+            attrs: `data-template-action="add-exercise" data-day-index="${dayIndex}"`
+        },
+        className: 'empty-state--compact'
+    });
 }
 
 function setStatus(message, type = 'info') {
