@@ -105,45 +105,6 @@ export function createClientsWidget(stats) {
     `;
 }
 
-export function createPackagesWidget(stats) {
-    return `
-        <div class="widget widget--dashboard" id="packages-widget">
-            <div class="widget__header">
-                <h3 class="widget__title">Пакеты</h3>
-                <span class="widget__icon"></span>
-            </div>
-
-            <div class="widget__body">
-                ${stats.total === 0 ? createEmptyState({
-                    title: 'Пакетов пока нет',
-                    description: 'Добавьте клиенту пакет тренировок, период или пакет со сроком.',
-                    marker: '▣',
-                    primary: {
-                        label: 'Открыть клиентов',
-                        href: '#clients'
-                    },
-                    className: 'empty-state--compact'
-                }) : `
-                    <div class="widget__stat">
-                        <span class="widget__stat-label">Активные</span>
-                        <span class="widget__stat-value widget__stat-value--success">${stats.active}</span>
-                    </div>
-                    <div class="widget__stat">
-                        <span class="widget__stat-label">Заканчиваются</span>
-                        <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
-                    </div>
-                `}
-            </div>
-
-            <div class="widget__footer">
-                <a class="button button--primary button--block" href="#subscriptions">
-                    Открыть пакеты
-                </a>
-            </div>
-        </div>
-    `;
-}
-
 export function createRemindersWidget(stats) {
     return `
         <div class="widget widget--dashboard" id="reminders-widget">
@@ -175,30 +136,6 @@ export function createRemindersWidget(stats) {
                 <button class="button button--primary button--block" data-page="reminders">
                     Открыть уведомления
                 </button>
-            </div>
-        </div>
-    `;
-}
-
-export function createQuickActionsWidget() {
-    return `
-        <div class="widget widget--dashboard dashboard-quick-actions" id="quick-actions-widget">
-            <div class="widget__header">
-                <h3 class="widget__title">Быстрые действия</h3>
-            </div>
-            <div class="dashboard-quick-actions__grid">
-                <button class="button button--primary" type="button" data-dashboard-action="add-client">
-                    Добавить клиента
-                </button>
-                <a class="button button--secondary" href="#calendar">
-                    Календарь
-                </a>
-                <a class="button button--secondary" href="#program-templates">
-                    Шаблоны
-                </a>
-                <a class="button button--secondary" href="#clients">
-                    Пакеты
-                </a>
             </div>
         </div>
     `;

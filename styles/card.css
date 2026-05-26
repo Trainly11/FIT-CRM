@@ -191,12 +191,47 @@
     transform: translateY(-2px);
 }
 
+.card--client .card__header {
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 0;
+    align-items: flex-start;
+}
+
+.card--client .card__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.card--client .card__body {
+    padding-top: 0;
+    gap: var(--spacing-sm);
+}
+
+.card--client .card__field {
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 0.45rem;
+}
+
+.card--client .card__value {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
 .card__package-summary {
     display: grid;
     min-width: 0;
-    gap: 0.25rem;
-    padding-top: var(--spacing-sm);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 0.3rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.card__package-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
 }
 
 .card__package-title {
@@ -227,6 +262,35 @@
     content: "·";
     margin-right: 0.4rem;
     color: rgba(255, 255, 255, 0.35);
+}
+
+.card--client .card__progress {
+    margin-top: 0.2rem;
+}
+
+.card--client .card__footer {
+    flex-wrap: wrap;
+    justify-content: stretch;
+    padding-top: var(--spacing-sm);
+    border-top: 0;
+}
+
+.card--client .card__footer .button {
+    flex: 1 1 0;
+    min-width: min(112px, 100%);
+}
+
+.card--client .button--danger {
+    border-color: rgba(248, 113, 113, 0.28);
+    background: rgba(248, 113, 113, 0.08);
+    color: #ffc4c4;
+    box-shadow: none;
+}
+
+.card--client .button--danger:hover:not(:disabled) {
+    border-color: rgba(248, 113, 113, 0.42);
+    background: rgba(248, 113, 113, 0.12);
+    color: #fecaca;
 }
 
 /* .card--training - Training card */

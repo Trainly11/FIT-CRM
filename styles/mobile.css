@@ -319,13 +319,6 @@
         white-space: normal;
     }
 
-    .dashboard-quick-actions__grid .button {
-        min-height: 44px;
-        padding: 0.55rem 0.65rem;
-        font-size: 0.84rem;
-        white-space: normal;
-    }
-
     .widget__footer {
         padding-top: var(--spacing-md);
     }

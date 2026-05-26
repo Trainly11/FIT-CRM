@@ -104,8 +104,10 @@ function createPackagePreview(client) {
 
     return `
         <div class="card__package-summary">
-            <span class="card__label">Пакет:</span>
-            <strong class="card__package-title">${escapeHtml(mainText)}</strong>
+            <div class="card__package-main">
+                <span class="card__label">Пакет:</span>
+                <strong class="card__package-title">${escapeHtml(mainText)}</strong>
+            </div>
             ${metaItems.length > 0 ? `<div class="card__package-meta">
                 ${metaItems.map(item => `<span>${escapeHtml(item)}</span>`).join('')}
             </div>` : ''}

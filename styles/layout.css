@@ -2643,23 +2643,6 @@ body.modal-open .mobile-nav {
     min-width: min(180px, 100%);
 }
 
-.dashboard-quick-actions__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--spacing-sm);
-}
-
-.dashboard-quick-actions__grid .button {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding-right: var(--spacing-sm);
-    padding-left: var(--spacing-sm);
-    text-align: center;
-    line-height: 1.15;
-    white-space: normal;
-}
-
 /* Responsive */
 @media (max-width: 768px) {
     html,

@@ -46,7 +46,6 @@ export async function renderDashboard() {
 
     const todayStats = getTodayWorkoutStats(todayTrainings);
     const clientStats = getClientStats(allClients);
-    const packageStats = getPackageStats(allClients);
     const reminderStats = {
         unread: reminders.filter(reminder => !reminder.isRead).length,
         high: reminders.filter(reminder => reminder.priority === 'high').length
@@ -62,11 +61,9 @@ export async function renderDashboard() {
     dashboardContainer.innerHTML = '';
 
     // Рендерить виджеты
-    dashboardContainer.innerHTML += widgets.createQuickActionsWidget();
     dashboardContainer.innerHTML += widgets.createTodayWidget(todayTrainings, todayStats, clientsMap);
     dashboardContainer.innerHTML += widgets.createClientsWidget(clientStats);
     dashboardContainer.innerHTML += widgets.createRemindersWidget(reminderStats);
-    dashboardContainer.innerHTML += widgets.createPackagesWidget(packageStats);
 
     // Привязать обработчики событий к кнопкам виджетов
     attachDashboardEventListeners();
@@ -134,16 +131,6 @@ function getClientStats(clients) {
         endingSoon: statuses.filter(status => status === 'ending').length,
         ended,
         inactive: ended
-    };
-}
-
-function getPackageStats(clients) {
-    const statuses = clients.map(client => clientStore.getClientSubscriptionStatus(client).status);
-
-    return {
-        total: statuses.filter(status => status !== 'none').length,
-        active: statuses.filter(status => status === 'active').length,
-        endingSoon: statuses.filter(status => status === 'ending').length
     };
 }
 
