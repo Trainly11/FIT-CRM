@@ -2588,6 +2588,19 @@ body.modal-open .mobile-nav {
     box-shadow: none;
 }
 
+.empty-state--dashboard {
+    width: 100%;
+    justify-items: center;
+    text-align: center;
+}
+
+.widget .empty-state--dashboard {
+    align-self: stretch;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 .empty-state__marker {
     display: inline-flex;
     align-items: center;
@@ -2641,6 +2654,10 @@ body.modal-open .mobile-nav {
 
 .empty-state__actions .button {
     min-width: min(180px, 100%);
+}
+
+.empty-state--dashboard .empty-state__actions .button {
+    min-width: min(170px, 100%);
 }
 
 /* Responsive */
@@ -3586,6 +3603,16 @@ body.modal-open .mobile-nav {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--spacing-sm);
+    }
+
+    #clients-widget .widget__body--empty {
+        display: flex;
+        grid-template-columns: none;
+        align-items: stretch;
+    }
+
+    #clients-widget .widget__body--empty .empty-state {
+        flex: 1 1 auto;
     }
 
     #clients-widget .widget__stat {

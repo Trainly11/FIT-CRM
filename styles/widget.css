@@ -45,6 +45,11 @@
     gap: var(--spacing-md);
 }
 
+.widget__body--empty {
+    display: flex;
+    align-items: stretch;
+}
+
 /* .widget__stat - Individual statistic item */
 .widget__stat {
     display: flex;

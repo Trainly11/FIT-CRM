@@ -16,6 +16,32 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
             `;
         })
         .join('');
+    const bodyHtml = itemsHtml
+        ? `
+            <div class="widget__stat">
+                <span class="widget__stat-label">Тренировок сегодня</span>
+                <span class="widget__stat-value">${stats.total}</span>
+            </div>
+
+            <div class="widget__list">
+                ${itemsHtml}
+            </div>
+        `
+        : createEmptyState({
+            title: 'Сегодня тренировок нет',
+            description: 'Запланируйте тренировку в календаре или добавьте клиента.',
+            marker: '📅',
+            primary: {
+                label: 'Открыть календарь',
+                href: '#calendar'
+            },
+            secondary: {
+                label: 'Добавить клиента',
+                attrs: 'data-dashboard-action="add-client"',
+                className: 'button button--secondary'
+            },
+            className: 'empty-state--compact empty-state--dashboard'
+        });
 
     return `
         <div class="widget widget--dashboard" id="today-widget">
@@ -25,28 +51,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
             </div>
 
             <div class="widget__body">
-                <div class="widget__stat">
-                    <span class="widget__stat-label">Тренировок сегодня</span>
-                    <span class="widget__stat-value">${stats.total}</span>
-                </div>
-
-                <div class="widget__list ${itemsHtml ? '' : 'widget__list--empty'}">
-                    ${itemsHtml || createEmptyState({
-                        title: 'Сегодня тренировок нет',
-                        description: 'Запланируйте тренировку в календаре или добавьте клиента, чтобы начать работу.',
-                        marker: '📅',
-                        primary: {
-                            label: 'Открыть календарь',
-                            href: '#calendar'
-                        },
-                        secondary: {
-                            label: 'Добавить клиента',
-                            attrs: 'data-dashboard-action="add-client"',
-                            className: 'button button--secondary'
-                        },
-                        className: 'empty-state--compact'
-                    })}
-                </div>
+                ${bodyHtml}
             </div>
 
             ${trainings.length > 0 ? `
@@ -61,6 +66,8 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
 }
 
 export function createClientsWidget(stats) {
+    const isEmpty = stats.total === 0;
+
     return `
         <div class="widget widget--dashboard" id="clients-widget">
             <div class="widget__header">
@@ -68,8 +75,8 @@ export function createClientsWidget(stats) {
                 <span class="widget__icon">👥</span>
             </div>
 
-            <div class="widget__body">
-                ${stats.total === 0 ? createEmptyState({
+            <div class="widget__body ${isEmpty ? 'widget__body--empty' : ''}">
+                ${isEmpty ? createEmptyState({
                     title: 'Клиентов пока нет',
                     description: 'Добавьте первого клиента, чтобы вести программы, тренировки и прогресс.',
                     marker: '👥',
@@ -77,7 +84,7 @@ export function createClientsWidget(stats) {
                         label: 'Добавить клиента',
                         attrs: 'data-dashboard-action="add-client"'
                     },
-                    className: 'empty-state--compact'
+                    className: 'empty-state--compact empty-state--dashboard'
                 }) : `
                     <div class="widget__stat">
                         <span class="widget__stat-label">Всего</span>
@@ -94,12 +101,6 @@ export function createClientsWidget(stats) {
                         <span class="widget__stat-value widget__stat-value--warning">${stats.endingSoon}</span>
                     </div>
                 `}
-            </div>
-
-            <div class="widget__footer">
-                <button class="button button--primary button--block" data-page="clients">
-                    Открыть клиентов
-                </button>
             </div>
         </div>
     `;
@@ -118,7 +119,7 @@ export function createRemindersWidget(stats) {
                     title: 'Новых уведомлений нет',
                     description: 'Здесь появятся важные события и напоминания.',
                     marker: '○',
-                    className: 'empty-state--compact'
+                    className: 'empty-state--compact empty-state--dashboard'
                 }) : `
                     <div class="widget__stat">
                         <span class="widget__stat-label">Непрочитанных</span>
@@ -130,12 +131,6 @@ export function createRemindersWidget(stats) {
                         <span class="widget__stat-value widget__stat-value--danger">${stats.high}</span>
                     </div>
                 `}
-            </div>
-
-            <div class="widget__footer">
-                <button class="button button--primary button--block" data-page="reminders">
-                    Открыть уведомления
-                </button>
             </div>
         </div>
     `;

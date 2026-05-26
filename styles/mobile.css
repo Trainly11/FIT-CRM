@@ -305,6 +305,15 @@
         box-shadow: none;
     }
 
+    .widget .empty-state--dashboard {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+
     .empty-state--compact .empty-state__marker {
         display: none;
     }
@@ -317,6 +326,14 @@
         min-width: 0;
         width: auto;
         white-space: normal;
+    }
+
+    .empty-state--dashboard .empty-state__actions {
+        justify-content: center;
+    }
+
+    .empty-state--dashboard .empty-state__actions .button {
+        min-width: min(172px, 100%);
     }
 
     .widget__footer {
@@ -784,6 +801,17 @@
     #clients-widget .widget__stat {
         background: rgba(255, 255, 255, 0.04);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    }
+
+    #clients-widget .widget__body--empty {
+        display: flex;
+        grid-template-columns: none;
+        align-items: stretch;
+    }
+
+    #clients-widget .widget__body--empty .empty-state {
+        flex: 1 1 auto;
+        width: 100%;
     }
 
     #clients-widget .widget__stat-value,

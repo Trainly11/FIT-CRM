@@ -78,32 +78,6 @@ function attachDashboardEventListeners() {
             }));
         });
     });
-
-    // Кнопка "Open Clients" в виджете Clients
-    const openClientsBtn = document.querySelector('#clients-widget [data-page="clients"]');
-    if (openClientsBtn) {
-        openClientsBtn.addEventListener('click', () => {
-            const event = new CustomEvent('navigate-page', { detail: { page: 'clients' } });
-            document.dispatchEvent(event);
-        });
-    }
-
-    // Кнопка "View all trainings" в виджете Today
-    const viewAllTrainingsBtn = document.querySelector('#today-widget [data-page="trainings"]');
-    if (viewAllTrainingsBtn) {
-        viewAllTrainingsBtn.addEventListener('click', () => {
-            const event = new CustomEvent('navigate-page', { detail: { page: 'trainings' } });
-            document.dispatchEvent(event);
-        });
-    }
-
-    const openRemindersBtn = document.querySelector('#reminders-widget [data-page="reminders"]');
-    if (openRemindersBtn) {
-        openRemindersBtn.addEventListener('click', () => {
-            const event = new CustomEvent('navigate-page', { detail: { page: 'reminders' } });
-            document.dispatchEvent(event);
-        });
-    }
 }
 
 // Обновить Dashboard (вызвать при изменении данных)
