@@ -85,6 +85,30 @@ npm start
 
 `npm start` запускает сервер через `node src/server.js` без `nodemon`. Endpoint `GET /health` подходит для health check на хостинге.
 
+## Maintenance scripts
+
+### Удаление тестовых пользователей
+
+Одноразовый скрипт `npm run users:delete-test` удаляет всех пользователей, кроме администратора.
+
+Администратор берётся из env `ADMIN_EMAIL`; если переменная не задана, используется fallback:
+
+```env
+ADMIN_EMAIL="mtnvch@mail.ru"
+```
+
+Операция необратима: вместе с пользователями удаляются их клиенты, расписание, программы, шаблоны программ, журнал тренировок, замеры, read-state уведомлений, настройки, feedback, custom упражнения и email verification tokens. Сам пользователь-админ и его данные не удаляются.
+
+Скрипт защищён от случайного запуска. Без `CONFIRM_DELETE_TEST_USERS=true` он ничего не удаляет и только выводит инструкцию.
+
+Пример запуска в Render Shell из директории `backend`:
+
+```bash
+CONFIRM_DELETE_TEST_USERS=true ADMIN_EMAIL="mtnvch@mail.ru" npm run users:delete-test
+```
+
+Перед удалением скрипт выводит email пользователей, которые будут удалены, и количество связанных записей. Если пользователь с `ADMIN_EMAIL` не найден в базе, удаление прерывается.
+
 ## Prisma
 
 Сгенерировать Prisma Client:
