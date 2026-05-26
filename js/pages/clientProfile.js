@@ -1125,25 +1125,52 @@ function createClientHero(client, dashboard) {
 }
 
 function createQuickMetrics(client, dashboard) {
-    const hasSessions = packageHasSessionLimit(client);
+    const packageProgress = getPackageProgress(client);
+    const hasPackage = dashboard.status.status !== 'none';
     const packageEndDate = getPackageEndDate(client);
-    const packageMetricLabel = hasSessions ? 'Осталось' : 'Пакет';
-    const packageMetricValue = hasSessions
-        ? `${getPackageRemainingSessions(client) ?? 0} из ${getPackageTotalSessions(client) ?? 0}`
-        : formatPackageSummary(client);
-    const packageDateLabel = packageHasDateLimit(client) ? 'Пакет до' : 'Тип пакета';
-    const packageDateValue = packageHasDateLimit(client)
-        ? (packageEndDate ? formatDate(packageEndDate) : 'Не указано')
-        : 'Без срока';
+    const hasDateLimit = packageHasDateLimit(client);
+    const statusText = hasPackage ? dashboard.status.label : 'Добавьте пакет клиенту';
 
     return `
-        <section class="client-profile__quick-metrics" aria-label="Быстрые метрики клиента">
-            ${createQuickMetric(packageMetricLabel, packageMetricValue)}
-            ${createQuickMetric(packageDateLabel, packageDateValue)}
-            ${createQuickMetric('Последняя тренировка', dashboard.lastTrainingDate ? formatDate(dashboard.lastTrainingDate) : 'Нет записей')}
-            ${createQuickMetric('Записей в журнале', dashboard.workoutLogCount)}
+        <section class="client-profile__quick-metrics client-profile__snapshot" aria-label="Краткая информация по клиенту">
+            <div class="client-profile__package-summary">
+                <span class="client-profile__quick-label">Пакет</span>
+                <strong>${escapeHtml(getProfilePackageTitle(client, hasPackage))}</strong>
+                <div class="client-profile__package-lines">
+                    ${packageProgress ? `<span>Осталось: ${escapeHtml(packageProgress.remaining)} из ${escapeHtml(packageProgress.total)}</span>` : ''}
+                    ${hasPackage ? `<span>Срок: ${hasDateLimit ? escapeHtml(packageEndDate ? formatDate(packageEndDate) : 'не указан') : 'без срока'}</span>` : ''}
+                    <span>${escapeHtml(statusText)}</span>
+                </div>
+                ${packageProgress ? `
+                    <div class="card__progress" aria-hidden="true">
+                        <div class="card__progress-bar" style="width: ${packageProgress.percent}%;"></div>
+                    </div>
+                ` : ''}
+            </div>
+            <div class="client-profile__mini-stats">
+                ${createQuickMetric('Последняя тренировка', dashboard.lastTrainingDate ? formatDate(dashboard.lastTrainingDate) : 'Нет записей')}
+                ${createQuickMetric('Записей в журнале', dashboard.workoutLogCount)}
+            </div>
         </section>
     `;
+}
+
+function getProfilePackageTitle(client, hasPackage) {
+    if (!hasPackage) {
+        return 'Пакет не заполнен';
+    }
+
+    if (client.packageType === 'period') {
+        return 'Период';
+    }
+
+    const total = getPackageTotalSessions(client);
+
+    if (total) {
+        return `${total} ${getPlural(total, 'тренировка', 'тренировки', 'тренировок')}`;
+    }
+
+    return formatPackageSummary(client);
 }
 
 function createQuickMetric(label, value, hint = '') {

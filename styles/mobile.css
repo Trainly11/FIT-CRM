@@ -298,6 +298,34 @@
         border-top: 0;
     }
 
+    .empty-state.empty-state--compact {
+        padding: var(--spacing-sm) 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .empty-state--compact .empty-state__marker {
+        display: none;
+    }
+
+    .empty-state--compact .empty-state__actions {
+        gap: var(--spacing-xs);
+    }
+
+    .empty-state--compact .empty-state__actions .button {
+        min-width: 0;
+        width: auto;
+        white-space: normal;
+    }
+
+    .dashboard-quick-actions__grid .button {
+        min-height: 44px;
+        padding: 0.55rem 0.65rem;
+        font-size: 0.84rem;
+        white-space: normal;
+    }
+
     .widget__footer {
         padding-top: var(--spacing-md);
     }
@@ -554,6 +582,7 @@
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: normal;
     }
 
     .client-profile__quick-actions .button:nth-child(2):last-child {
@@ -568,6 +597,10 @@
     .client-profile__hero-main > div,
     .client-profile__tags,
     .client-profile__tag,
+    .client-profile__snapshot,
+    .client-profile__package-summary,
+    .client-profile__package-lines,
+    .client-profile__mini-stats,
     .client-profile__quick-metric,
     .client-profile__quick-metric strong,
     .client-profile__quick-metric span {
@@ -625,6 +658,10 @@
         text-align: left;
     }
 
+    .subscriptions-register__metric--empty {
+        display: none;
+    }
+
     .subscriptions-register__metric--left strong {
         font-size: 1.1rem;
         line-height: 1.2;
@@ -639,12 +676,106 @@
         overflow-wrap: anywhere;
     }
 
+    .subscriptions-register__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-md);
+    }
+
+    .subscriptions-register__row::before {
+        display: none;
+    }
+
+    .subscriptions-register__client {
+        grid-column: 1;
+        padding-bottom: var(--spacing-xs);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .subscriptions-register__status-cell {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
+
+    .subscriptions-register__package-cell,
+    .subscriptions-register__metric--left,
+    .subscriptions-register__date-cell,
+    .subscriptions-register__actions {
+        grid-column: 1 / -1;
+    }
+
+    .subscriptions-register__package-cell {
+        display: block;
+        padding-top: var(--spacing-xs);
+    }
+
+    .subscriptions-register__package-cell::before {
+        display: none;
+    }
+
+    .subscriptions-register__metric--left,
+    .subscriptions-register__date-cell {
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 0.35rem;
+        padding: 0;
+        text-align: left;
+    }
+
+    .subscriptions-register__metric--left.subscriptions-register__metric--empty {
+        display: none;
+    }
+
+    .subscriptions-register__metric--left::before,
+    .subscriptions-register__date-cell::before {
+        display: inline;
+        width: auto;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .subscriptions-register__metric--left::before {
+        content: "Осталось:";
+    }
+
+    .subscriptions-register__date-cell::before {
+        content: "Срок:";
+    }
+
+    .subscriptions-register__metric--left .subscriptions-register__stack {
+        display: inline-flex;
+    }
+
+    .subscriptions-register__metric--left strong,
+    .subscriptions-register__date {
+        color: var(--color-text);
+        font-size: var(--font-size-sm);
+        line-height: 1.25;
+    }
+
+    .subscriptions-register__date--warning {
+        color: var(--color-warning);
+    }
+
+    .subscriptions-register__actions {
+        margin-top: var(--spacing-xs);
+    }
+
     .widget__list-item {
         border-bottom: 0;
     }
 
     #today-widget .widget__list {
         background: rgba(255, 255, 255, 0.035);
+    }
+
+    #today-widget .widget__list--empty {
+        background: transparent;
     }
 
     #today-widget .widget__list-item {

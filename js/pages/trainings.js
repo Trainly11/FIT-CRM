@@ -145,15 +145,7 @@ function handleTodayTrainingFormChange(event) {
 
 async function handleTodayTrainingActions(event) {
     const actionButton = event.target.closest('[data-calendar-action]');
-    const emptyAddButton = event.target.closest('[data-today-training-empty-add]');
     const emptyAddClientButton = event.target.closest('[data-today-training-empty-add-client]');
-
-    if (emptyAddButton) {
-        formState = { mode: 'add' };
-        updateTrainings();
-        scrollToTodayTrainingForm();
-        return;
-    }
 
     if (emptyAddClientButton) {
         document.dispatchEvent(new CustomEvent('open-modal', {
@@ -219,10 +211,6 @@ async function createTodayTrainingsList() {
             description: 'Запланируйте тренировку в календаре или добавьте клиента, чтобы начать работу.',
             marker: '📅',
             primary: {
-                label: 'Назначить тренировку',
-                attrs: 'data-today-training-empty-add'
-            },
-            secondary: {
                 label: 'Добавить клиента',
                 attrs: 'data-today-training-empty-add-client',
                 className: 'button button--secondary'

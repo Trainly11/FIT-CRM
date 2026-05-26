@@ -30,7 +30,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
                     <span class="widget__stat-value">${stats.total}</span>
                 </div>
 
-                <div class="widget__list">
+                <div class="widget__list ${itemsHtml ? '' : 'widget__list--empty'}">
                     ${itemsHtml || createEmptyState({
                         title: 'Сегодня тренировок нет',
                         description: 'Запланируйте тренировку в календаре или добавьте клиента, чтобы начать работу.',
@@ -191,13 +191,13 @@ export function createQuickActionsWidget() {
                     Добавить клиента
                 </button>
                 <a class="button button--secondary" href="#calendar">
-                    Назначить тренировку
+                    Календарь
                 </a>
                 <a class="button button--secondary" href="#program-templates">
-                    Создать шаблон
+                    Шаблоны
                 </a>
                 <a class="button button--secondary" href="#clients">
-                    Добавить пакет
+                    Пакеты
                 </a>
             </div>
         </div>

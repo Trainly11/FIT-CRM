@@ -83,6 +83,15 @@
     color: var(--color-text);
 }
 
+.widget__list--empty {
+    gap: 0;
+}
+
+.widget__list--empty .empty-state {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .widget__list-item {
     display: grid;
     grid-template-columns: minmax(112px, auto) minmax(0, 1fr);
