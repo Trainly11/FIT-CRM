@@ -34,6 +34,15 @@ let progressFormState = null;
 let programTemplatePickerState = null;
 
 const PROFILE_TABS = ['overview', 'program', 'journal', 'payments', 'progress'];
+const PROGRESS_FIELDS = [
+    { key: 'weight', label: 'Вес', unit: 'кг' },
+    { key: 'chest', label: 'Грудь', unit: 'см' },
+    { key: 'waist', label: 'Талия', unit: 'см' },
+    { key: 'hips', label: 'Бёдра', unit: 'см' },
+    { key: 'arm', label: 'Рука', unit: 'см' },
+    { key: 'thigh', label: 'Бедро', unit: 'см' },
+    { key: 'bodyFat', label: 'Жир', unit: '%' }
+];
 
 document.addEventListener('crm-state-reset', () => {
     currentClientId = null;
@@ -893,19 +902,18 @@ function createProgressEmptyState() {
 }
 
 function createCurrentProgress(latest) {
+    const metrics = getFilledProgressMetrics(latest);
+
     return `
         <section class="progress-latest">
-            <h4>Текущие показатели</h4>
-            <div class="progress-latest__grid">
-                ${createProgressMetric('Вес', latest.weight, 'кг')}
-                ${createProgressMetric('Грудь', latest.chest, 'см')}
-                ${createProgressMetric('Талия', latest.waist, 'см')}
-                ${createProgressMetric('Бёдра', latest.hips, 'см')}
-                ${createProgressMetric('Рука', latest.arm, 'см')}
-                ${createProgressMetric('Бедро', latest.thigh, 'см')}
-                ${createProgressMetric('Жир', latest.bodyFat, '%')}
+            <div class="progress-section-heading">
+                <h4>Последний замер</h4>
+                <time datetime="${escapeAttribute(latest.date)}">${formatDate(latest.date)}</time>
             </div>
-            ${latest.notes ? `<p class="progress-measurement__notes">${escapeHtml(latest.notes)}</p>` : ''}
+            ${metrics.length
+                ? createProgressMetricsGrid(metrics, 'progress-latest__grid')
+                : '<p class="progress-empty-note">В этом замере нет числовых показателей.</p>'}
+            ${latest.notes ? createProgressNotes(latest.notes) : ''}
         </section>
     `;
 }
@@ -920,25 +928,28 @@ function createProgressStatCard(label, value, className = '') {
 }
 
 function createProgressDynamics(latest, oldest, measurementsCount) {
-    if (measurementsCount < 2) {
+    const comparableMetrics = measurementsCount >= 2
+        ? getComparableProgressMetrics(latest, oldest)
+        : [];
+
+    if (!comparableMetrics.length) {
         return `
             <section class="progress-dynamics progress-dynamics--empty">
                 <h4>Динамика</h4>
-                <p>Добавьте ещё один замер, чтобы увидеть динамику.</p>
+                <p>Добавьте одинаковые показатели в нескольких замерах, чтобы увидеть динамику.</p>
             </section>
         `;
     }
-
-    const weightDelta = getDelta(latest.weight, oldest.weight);
-    const waistDelta = getDelta(latest.waist, oldest.waist);
 
     return `
         <section class="progress-dynamics">
             <h4>Динамика</h4>
             <div class="progress-stats" aria-label="Динамика прогресса">
-                ${createProgressStatCard('Вес', formatDelta(weightDelta, 'кг'), getDeltaClass(weightDelta))}
-                ${createProgressStatCard('Талия', formatDelta(waistDelta, 'см'), getDeltaClass(waistDelta))}
-                ${createProgressStatCard('Всего замеров', measurementsCount)}
+                ${comparableMetrics.map(metric => createProgressStatCard(
+                    metric.label,
+                    formatDelta(metric.delta, metric.unit),
+                    getDeltaClass(metric.delta)
+                )).join('')}
             </div>
         </section>
     `;
@@ -967,15 +978,57 @@ function createProgressMetric(label, value, unit) {
     `;
 }
 
-function createProgressMeasurementCard(measurement) {
+function createProgressMetricsGrid(metrics, className) {
     return `
-        <article class="progress-measurement">
-            <header class="progress-measurement__header">
-                <div>
-                    <time datetime="${escapeAttribute(measurement.date)}">${formatDate(measurement.date)}</time>
-                    ${measurement.notes ? `<p>${escapeHtml(measurement.notes)}</p>` : ''}
-                </div>
-                <div class="program-day__actions">
+        <div class="${className}">
+            ${metrics.map(metric => createProgressMetric(metric.label, metric.value, metric.unit)).join('')}
+        </div>
+    `;
+}
+
+function createProgressNotes(notes) {
+    return `
+        <div class="progress-measurement__notes">
+            <span>Заметки</span>
+            <p>${escapeHtml(notes)}</p>
+        </div>
+    `;
+}
+
+function getFilledProgressMetrics(measurement = {}) {
+    return PROGRESS_FIELDS
+        .filter(field => hasMeasurementValue(measurement[field.key]))
+        .map(field => ({
+            ...field,
+            value: measurement[field.key]
+        }));
+}
+
+function getComparableProgressMetrics(latest = {}, oldest = {}) {
+    return PROGRESS_FIELDS
+        .filter(field => hasMeasurementValue(latest[field.key]) && hasMeasurementValue(oldest[field.key]))
+        .map(field => ({
+            ...field,
+            delta: getDelta(latest[field.key], oldest[field.key])
+        }))
+        .filter(metric => metric.delta !== null);
+}
+
+function createProgressMeasurementCard(measurement) {
+    const metrics = getFilledProgressMetrics(measurement);
+
+    return `
+        <details class="progress-measurement">
+            <summary class="progress-measurement__summary">
+                <time datetime="${escapeAttribute(measurement.date)}">${formatDate(measurement.date)}</time>
+                <span class="progress-measurement__chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="progress-measurement__body">
+                ${metrics.length
+                    ? createProgressMetricsGrid(metrics, 'progress-measurement__grid')
+                    : '<p class="progress-empty-note">В этом замере нет числовых показателей.</p>'}
+                ${measurement.notes ? createProgressNotes(measurement.notes) : ''}
+                <div class="program-day__actions progress-measurement__actions">
                     <button class="button button--text button--sm" type="button" data-progress-action="show-edit-measurement" data-measurement-id="${measurement.id}">
                         Изменить
                     </button>
@@ -983,17 +1036,8 @@ function createProgressMeasurementCard(measurement) {
                         Удалить
                     </button>
                 </div>
-            </header>
-            <div class="progress-measurement__grid">
-                ${createProgressMetric('Вес', measurement.weight, 'кг')}
-                ${createProgressMetric('Грудь', measurement.chest, 'см')}
-                ${createProgressMetric('Талия', measurement.waist, 'см')}
-                ${createProgressMetric('Бёдра', measurement.hips, 'см')}
-                ${createProgressMetric('Рука', measurement.arm, 'см')}
-                ${createProgressMetric('Бедро', measurement.thigh, 'см')}
-                ${createProgressMetric('Жир', measurement.bodyFat, '%')}
             </div>
-        </article>
+        </details>
     `;
 }
 
@@ -1043,12 +1087,20 @@ function createProgressInput(label, name, type, value = '', required = false) {
 }
 
 function getDelta(currentValue, previousValue) {
-    if (currentValue == null || previousValue == null) {
+    if (!hasMeasurementValue(currentValue) || !hasMeasurementValue(previousValue)) {
         return null;
     }
 
     const delta = Number(currentValue) - Number(previousValue);
     return Number.isFinite(delta) ? delta : null;
+}
+
+function hasMeasurementValue(value) {
+    if (value == null || value === '') {
+        return false;
+    }
+
+    return Number.isFinite(Number(value));
 }
 
 function formatMeasurementValue(value, unit) {
@@ -1129,7 +1181,7 @@ function createQuickMetrics(client, dashboard) {
     const hasPackage = dashboard.status.status !== 'none';
     const packageEndDate = getPackageEndDate(client);
     const hasDateLimit = packageHasDateLimit(client);
-    const statusText = hasPackage ? dashboard.status.label : 'Добавьте пакет клиенту';
+    const packageHint = hasPackage ? '' : 'Добавьте пакет клиенту';
 
     return `
         <section class="client-profile__quick-metrics client-profile__snapshot" aria-label="Краткая информация по клиенту">
@@ -1139,7 +1191,7 @@ function createQuickMetrics(client, dashboard) {
                 <div class="client-profile__package-lines">
                     ${packageProgress ? `<span>Осталось: ${escapeHtml(packageProgress.remaining)} из ${escapeHtml(packageProgress.total)}</span>` : ''}
                     ${hasPackage ? `<span>Срок: ${hasDateLimit ? escapeHtml(packageEndDate ? formatDate(packageEndDate) : 'не указан') : 'без срока'}</span>` : ''}
-                    <span>${escapeHtml(statusText)}</span>
+                    ${packageHint ? `<span>${escapeHtml(packageHint)}</span>` : ''}
                 </div>
                 ${packageProgress ? `
                     <div class="card__progress" aria-hidden="true">
@@ -1201,15 +1253,6 @@ function createQuickActions(client, dashboard) {
         <section class="client-profile__quick-actions" aria-label="Быстрые действия">
             <button class="button button--primary" type="button" data-profile-action="schedule-training">
                 Назначить тренировку
-            </button>
-            <button class="button button--secondary" type="button" data-profile-action="renew-subscription">
-                Добавить пакет
-            </button>
-            <button class="button button--secondary" type="button" data-profile-action="show-template-picker">
-                Вставить шаблон
-            </button>
-            <button class="button button--secondary" type="button" data-profile-action="add-measurement">
-                Добавить замер
             </button>
             <button class="button button--secondary" type="button" data-profile-action="edit-client">
                 Редакт.

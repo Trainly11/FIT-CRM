@@ -2542,6 +2542,12 @@ body.modal-open .mobile-nav {
     font-weight: var(--font-weight-bold);
 }
 
+.progress-section-heading time {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
 .progress-measurements {
     display: grid;
     gap: var(--spacing-md);
@@ -2561,6 +2567,81 @@ body.modal-open .mobile-nav {
     margin-bottom: var(--spacing-xs);
     color: var(--color-text);
     font-weight: var(--font-weight-bold);
+}
+
+.progress-measurement__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    min-width: 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.progress-measurement__summary::-webkit-details-marker {
+    display: none;
+}
+
+.progress-measurement__summary time {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+}
+
+.progress-measurement__chevron {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-full);
+    color: var(--color-text-secondary);
+    font-size: 1.35rem;
+    line-height: 1;
+    transition: transform var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.progress-measurement[open] .progress-measurement__chevron {
+    transform: rotate(90deg);
+    border-color: rgba(183, 255, 42, 0.24);
+    color: var(--color-primary-light);
+}
+
+.progress-measurement__body {
+    display: grid;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-md);
+    padding-top: var(--spacing-md);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.progress-measurement__actions {
+    justify-content: flex-start;
+}
+
+.progress-empty-note,
+.progress-measurement__notes {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.progress-measurement__notes {
+    display: grid;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.progress-measurement__notes span {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.progress-measurement__notes p {
+    margin: 0;
 }
 
 .progress-form__grid {
