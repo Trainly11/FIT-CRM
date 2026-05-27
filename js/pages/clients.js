@@ -130,7 +130,7 @@ async function createClientsEmptyState() {
         return createEmptyState({
             title: 'Архив пуст',
             description: 'Здесь будут клиенты, которых вы временно убрали из активного списка.',
-            marker: '▢',
+            icon: 'archive',
             secondary: {
                 label: 'К активным',
                 attrs: 'data-clients-empty-action="active"',
@@ -143,7 +143,7 @@ async function createClientsEmptyState() {
         return createEmptyState({
             title: 'Клиентов по фильтру нет',
             description: 'Попробуйте выбрать другой фильтр или добавьте нового клиента.',
-            marker: '○',
+            icon: 'clients',
             primary: {
                 label: 'Добавить клиента',
                 attrs: 'data-clients-empty-action="add-client"'

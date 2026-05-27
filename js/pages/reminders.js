@@ -217,7 +217,7 @@ function createEmptyState() {
 
     return createRichEmptyState({
         ...state,
-        marker: '○',
+        icon: 'notifications',
         className: 'reminders-empty'
     });
 }

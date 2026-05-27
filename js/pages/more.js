@@ -1,43 +1,45 @@
+import { createIcon } from '../utils/uiIcons.js';
+
 const MORE_ITEMS = [
     {
         hash: '#trainings',
-        icon: '&#9889;',
+        icon: 'workouts',
         title: 'Тренировки',
         description: 'Тренировки на сегодня'
     },
     {
         hash: '#exercise-directory',
-        icon: '&#128218;',
+        icon: 'exerciseDirectory',
         title: 'Справочник упражнений',
         description: 'База упражнений и автоподсказки'
     },
     {
         hash: '#program-templates',
-        icon: '&#128203;',
+        icon: 'templates',
         title: 'Шаблоны программ',
         description: 'Готовые программы для быстрого заполнения клиентов'
     },
     {
         hash: '#payments',
-        icon: '&#8381;',
+        icon: 'payments',
         title: 'Оплаты',
         description: 'История оплат и продлений'
     },
     {
         hash: '#statistics',
-        icon: '&#9638;',
+        icon: 'progress',
         title: 'Статистика',
         description: 'Общая аналитика тренировок и клиентов'
     },
     {
         hash: '#reminders',
-        icon: '&#128276;',
+        icon: 'notifications',
         title: 'Уведомления',
         description: 'Важные события и напоминания'
     },
     {
         hash: '#settings',
-        icon: '&#9881;',
+        icon: 'settings',
         title: 'Настройки',
         description: 'Резервные копии и параметры'
     }
@@ -68,7 +70,7 @@ export function renderMore() {
 function createMoreItem(item) {
     return `
         <a class="more-list__item" href="${item.hash}">
-            <span class="more-list__icon" aria-hidden="true">${item.icon}</span>
+            <span class="more-list__icon" aria-hidden="true">${createIcon(item.icon)}</span>
             <span class="more-list__content">
                 <strong>${item.title}</strong>
                 <small>${item.description}</small>

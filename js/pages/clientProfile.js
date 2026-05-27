@@ -1553,7 +1553,7 @@ function createProgramEmptyState() {
     return createEmptyState({
         title: 'Программа пока не составлена',
         description: 'Создайте программу с нуля или вставьте готовый шаблон.',
-        marker: '▤',
+        icon: 'templates',
         primary: {
             label: 'Создать программу',
             attrs: 'data-program-action="add-day"'

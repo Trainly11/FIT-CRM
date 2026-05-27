@@ -96,7 +96,7 @@ function createSubscriptionsEmptyState() {
         return createEmptyState({
             title: 'Пакетов по этому фильтру нет',
             description: 'Попробуйте выбрать другой фильтр.',
-            marker: '○',
+            icon: 'packages',
             secondary: {
                 label: 'Показать все',
                 attrs: 'data-subscription-empty-filter="all"',

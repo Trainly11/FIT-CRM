@@ -1,5 +1,6 @@
 import { formatScheduledWorkoutDateTime } from '../utils/helpers.js';
 import { createEmptyState } from './emptyState.js';
+import { createIcon } from '../utils/uiIcons.js';
 
 export function createTodayWidget(trainings, stats, clientsMap = {}) {
     const itemsHtml = trainings
@@ -30,7 +31,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
         : createEmptyState({
             title: 'Сегодня тренировок нет',
             description: 'Запланируйте тренировку в календаре или добавьте клиента.',
-            marker: '📅',
+            icon: 'calendar',
             primary: {
                 label: 'Открыть календарь',
                 href: '#calendar'
@@ -47,7 +48,7 @@ export function createTodayWidget(trainings, stats, clientsMap = {}) {
         <div class="widget widget--dashboard" id="today-widget">
             <div class="widget__header">
                 <h3 class="widget__title">Сегодня</h3>
-                <span class="widget__icon">📅</span>
+                <span class="widget__icon" aria-hidden="true">${createIcon('calendar')}</span>
             </div>
 
             <div class="widget__body">
@@ -72,14 +73,14 @@ export function createClientsWidget(stats) {
         <div class="widget widget--dashboard" id="clients-widget">
             <div class="widget__header">
                 <h3 class="widget__title">Клиенты</h3>
-                <span class="widget__icon">👥</span>
+                <span class="widget__icon" aria-hidden="true">${createIcon('clients')}</span>
             </div>
 
             <div class="widget__body ${isEmpty ? 'widget__body--empty' : ''}">
                 ${isEmpty ? createEmptyState({
                     title: 'Клиентов пока нет',
                     description: 'Добавьте первого клиента, чтобы вести программы, тренировки и прогресс.',
-                    marker: '👥',
+                    icon: 'clients',
                     primary: {
                         label: 'Добавить клиента',
                         attrs: 'data-dashboard-action="add-client"'
@@ -111,14 +112,14 @@ export function createRemindersWidget(stats) {
         <div class="widget widget--dashboard" id="reminders-widget">
             <div class="widget__header">
                 <h3 class="widget__title">Уведомления</h3>
-                <span class="widget__icon"></span>
+                <span class="widget__icon" aria-hidden="true">${createIcon('notifications')}</span>
             </div>
 
             <div class="widget__body">
                 ${stats.unread === 0 && stats.high === 0 ? createEmptyState({
                     title: 'Новых уведомлений нет',
                     description: 'Здесь появятся важные события и напоминания.',
-                    marker: '○',
+                    icon: 'notifications',
                     className: 'empty-state--compact empty-state--dashboard'
                 }) : `
                     <div class="widget__stat">

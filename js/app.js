@@ -11,6 +11,7 @@ import { crmApi } from './api/index.js';
 import { initReminderReadStateSync, refreshReminderReadState } from './utils/reminderSync.js';
 import { maybeShowOnboarding } from './utils/onboarding.js';
 import { getFriendlyErrorMessage, setStatusMessage } from './utils/messages.js';
+import { replaceIconPlaceholders } from './utils/uiIcons.js';
 
 let crmInitialized = false;
 let authMode = 'login';
@@ -22,6 +23,7 @@ document.addEventListener('DOMContentLoaded', main);
 async function main() {
     try {
         setAuthUiState(false);
+        replaceIconPlaceholders();
         bindAuthScreen();
         bindAuthRequired();
         bindVerifyEmailRoute();

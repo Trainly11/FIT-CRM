@@ -4,17 +4,28 @@
  * Small reusable empty state markup.
  */
 
+import { createIcon } from '../utils/uiIcons.js';
+
+const MARKER_ICON_MAP = {
+    '📅': 'calendar',
+    '👥': 'clients',
+    '▣': 'packages'
+};
+
 export function createEmptyState({
     title,
     description = '',
     marker = '•',
+    icon = '',
     primary = null,
     secondary = null,
     className = ''
 } = {}) {
+    const iconName = icon || MARKER_ICON_MAP[marker] || '';
+
     return `
         <div class="empty-state empty-state--rich ${className}">
-            <span class="empty-state__marker" aria-hidden="true">${escapeHtml(marker)}</span>
+            <span class="empty-state__marker" aria-hidden="true">${iconName ? createIcon(iconName) : escapeHtml(marker)}</span>
             <div class="empty-state__copy">
                 <strong class="empty-state__title">${escapeHtml(title || 'Пока пусто')}</strong>
                 ${description ? `<p class="empty-state__text">${escapeHtml(description)}</p>` : ''}

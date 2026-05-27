@@ -445,7 +445,7 @@ function createTemplatesEmptyState() {
     return createRichEmptyState({
         title: 'Шаблонов пока нет',
         description: 'Создайте готовую программу, чтобы потом быстро вставлять её клиентам.',
-        marker: '▤',
+        icon: 'templates',
         primary: {
             label: 'Создать шаблон',
             attrs: 'data-template-action="create"'
@@ -457,7 +457,7 @@ function createTemplateDaysEmptyState() {
     return createRichEmptyState({
         title: 'В шаблоне пока нет дней',
         description: 'Добавьте тренировочный день и упражнения.',
-        marker: '▢',
+        icon: 'day',
         primary: {
             label: 'Добавить день',
             attrs: 'data-template-action="add-day"'
@@ -470,7 +470,7 @@ function createTemplateExercisesEmptyState(dayIndex) {
     return createRichEmptyState({
         title: 'В этом дне пока нет упражнений',
         description: 'Добавьте упражнения или используйте подсказки из справочника.',
-        marker: '+',
+        icon: 'plus',
         primary: {
             label: 'Добавить упражнение',
             attrs: `data-template-action="add-exercise" data-day-index="${dayIndex}"`

@@ -35,7 +35,17 @@
 
 /* .widget__icon - Decorative icon */
 .widget__icon {
-    font-size: var(--font-size-2xl);
+    display: inline-flex;
+    width: 1.25rem;
+    height: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary-light);
+}
+
+.widget__icon .ui-icon {
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 /* .widget__body - Main content area */
