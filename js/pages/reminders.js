@@ -250,7 +250,7 @@ function getTypeLabel(type) {
         'cancelled-workout': 'Отмена'
     };
 
-    return labels[type] || 'CRM';
+    return labels[type] || 'Trainly';
 }
 
 function formatDate(date) {

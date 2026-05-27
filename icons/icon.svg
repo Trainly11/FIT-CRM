@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="70" y1="40" x2="442" y2="472" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#1f3a2d"/>
-      <stop offset="0.55" stop-color="#09130f"/>
-      <stop offset="1" stop-color="#050907"/>
+    <linearGradient id="bg" x1="88" y1="32" x2="424" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#25305f"/>
+      <stop offset="0.46" stop-color="#0b1322"/>
+      <stop offset="1" stop-color="#03070b"/>
     </linearGradient>
-    <linearGradient id="accent" x1="118" y1="124" x2="400" y2="388" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#c9ff3d"/>
-      <stop offset="1" stop-color="#6eea23"/>
+    <linearGradient id="accent" x1="128" y1="122" x2="386" y2="388" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#caff2f"/>
+      <stop offset="0.55" stop-color="#8cff16"/>
+      <stop offset="1" stop-color="#13e7d5"/>
     </linearGradient>
-    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="14" result="blur"/>
-      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.63 0 0 0 0 1 0 0 0 0 0.16 0 0 0 0.55 0"/>
+    <filter id="soft-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.56 0 0 0 0 1 0 0 0 0 0.12 0 0 0 0.55 0"/>
       <feBlend in="SourceGraphic"/>
     </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <path d="M106 168c0-25 20-45 45-45h210c25 0 45 20 45 45v176c0 25-20 45-45 45H151c-25 0-45-20-45-45V168Z" fill="#0f1f19" stroke="#2f493a" stroke-width="12"/>
-  <path d="M156 187h99m-99 69h170m-170 69h108" stroke="#d9ffe5" stroke-width="28" stroke-linecap="round"/>
-  <path d="M323 191l37 37 68-78" fill="none" stroke="url(#accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
-  <circle cx="337" cy="325" r="27" fill="url(#accent)" filter="url(#glow)"/>
-  <circle cx="411" cy="325" r="27" fill="url(#accent)" filter="url(#glow)"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <path d="M112 174c28-34 72-53 128-53h160" fill="none" stroke="url(#accent)" stroke-width="42" stroke-linecap="round" filter="url(#soft-glow)"/>
+  <path d="M256 124v264" fill="none" stroke="url(#accent)" stroke-width="50" stroke-linecap="round" filter="url(#soft-glow)"/>
+  <path d="M139 304h56l25-48 54 94 35-69h64" fill="none" stroke="#f4ffe9" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="392" cy="304" r="18" fill="#caff2f"/>
 </svg>

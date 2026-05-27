@@ -42,7 +42,7 @@ export async function renderSettings() {
                 <div>
                     <h3 class="settings-section__title">Резервная копия</h3>
                     <p class="settings-section__description">
-                        Сохраните данные CRM в JSON-файл или восстановите их из ранее созданной копии.
+                        Сохраните данные Trainly в JSON-файл или восстановите их из ранее созданной копии.
                     </p>
                 </div>
             </div>
@@ -58,12 +58,12 @@ export async function renderSettings() {
 
                 <article class="settings-backup__card">
                     <h4>Импорт данных</h4>
-                    <p>Импорт заменит текущие данные CRM. Перед восстановлением лучше скачать свежую копию.</p>
+                    <p>Импорт заменит текущие данные Trainly. Перед восстановлением лучше скачать свежую копию.</p>
                     <label class="button button--secondary settings-backup__import">
                         Импортировать копию
                         <input type="file" accept="application/json,.json" data-backup-import hidden>
                     </label>
-                    <p class="settings-backup__warning">Импорт заменит серверные данные только текущего аккаунта FIT-CRM.</p>
+                    <p class="settings-backup__warning">Импорт заменит серверные данные только текущего аккаунта Trainly.</p>
                 </article>
             </div>
 
@@ -71,7 +71,7 @@ export async function renderSettings() {
 
             <article class="settings-backup__card">
                 <h4>Обратная связь</h4>
-                <p>Расскажите, что сломалось, что неудобно или какую идею стоит добавить в FIT-CRM.</p>
+                <p>Расскажите, что сломалось, что неудобно или какую идею стоит добавить в Trainly.</p>
                 <form class="form" data-feedback-form>
                     <label class="form__group">
                         <span class="form__label">Тип обращения</span>

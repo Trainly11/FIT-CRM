@@ -13,9 +13,12 @@ import * as widgets from '../components/dashboardWidget.js';
 import { getTodayDate } from '../utils/helpers.js';
 import { crmApi } from '../api/index.js';
 import { getFriendlyErrorMessage } from '../utils/messages.js';
+import { getStoredUser } from '../utils/auth.js';
 
 // Отрендерить Dashboard страницу
 export async function renderDashboard() {
+    updateDashboardGreeting();
+
     const dashboardContainer = document.getElementById('dashboard-widgets');
 
     if (!dashboardContainer) {
@@ -67,6 +70,21 @@ export async function renderDashboard() {
 
     // Привязать обработчики событий к кнопкам виджетов
     attachDashboardEventListeners();
+}
+
+function updateDashboardGreeting() {
+    const title = document.querySelector('#dashboard-page .page__title-mobile');
+
+    if (!title) {
+        return;
+    }
+
+    const name = getFirstName(getStoredUser()?.name);
+    title.textContent = name ? `Привет, ${name}!` : 'Привет, тренер!';
+}
+
+function getFirstName(name) {
+    return String(name || '').trim().split(/\s+/)[0] || '';
 }
 
 // Привязать обработчики событий для элементов Dashboard

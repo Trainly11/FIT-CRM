@@ -445,7 +445,7 @@ function validateBackup(backup) {
   }
 
   if (backup.metadata?.appName !== APP_NAME) {
-    throw new AppError('This is not a FIT-CRM backup', 400, 'INVALID_BACKUP_APP');
+    throw new AppError('This is not a Trainly backup', 400, 'INVALID_BACKUP_APP');
   }
 
   if (!backup.data || typeof backup.data !== 'object' || Array.isArray(backup.data)) {

@@ -186,7 +186,7 @@ export async function loginUser(data) {
     return {
       emailVerificationRequired: true,
       email: userWithPassword.email,
-      message: 'Подтвердите email, чтобы войти в CRM.'
+      message: 'Подтвердите email, чтобы войти в Trainly.'
     };
   }
 

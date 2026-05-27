@@ -43,7 +43,7 @@ function createVerificationHtml(verificationUrl) {
   return `
     <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
       <h1 style="margin: 0 0 16px;">Подтвердите email в Trainly</h1>
-      <p>Здравствуйте! Нажмите кнопку ниже, чтобы подтвердить email и начать работу в CRM.</p>
+      <p>Здравствуйте! Нажмите кнопку ниже, чтобы подтвердить email и начать работу в Trainly.</p>
       <p>
         <a href="${verificationUrl}" style="display: inline-block; padding: 12px 18px; border-radius: 999px; background: #b7ff2a; color: #111827; font-weight: 700; text-decoration: none;">
           Подтвердить email
@@ -59,7 +59,7 @@ function createVerificationHtml(verificationUrl) {
 function createVerificationText(verificationUrl) {
   return [
     'Подтвердите email в Trainly.',
-    'Откройте ссылку, чтобы подтвердить email и начать работу в CRM:',
+    'Откройте ссылку, чтобы подтвердить email и начать работу в Trainly:',
     verificationUrl,
     'Ссылка действует 24 часа.'
   ].join('\n\n');

@@ -1,6 +1,6 @@
 /**
  * app.js
- * Entry point for FIT-CRM.
+ * Entry point for Trainly.
  */
 
 import { runDataMigrations } from './utils/dataMigrations.js';
@@ -140,9 +140,9 @@ async function handleAuthSubmit(event) {
             : 'Неверный email или пароль.';
         const friendlyMessage = getFriendlyErrorMessage(error, fallback);
 
-        if (friendlyMessage === 'Подтвердите email, чтобы войти.') {
+        if (isEmailVerificationMessage(friendlyMessage)) {
             pendingVerificationEmail = String(formData.get('email') || '').trim();
-            showVerificationNotice(friendlyMessage, 'info');
+            showVerificationNotice('Подтвердите email, чтобы войти в Trainly.', 'info');
         } else {
             setAuthError(friendlyMessage);
         }
@@ -394,7 +394,7 @@ function showVerificationNotice(message, type = 'info') {
     }
 
     if (messageElement) {
-        messageElement.textContent = isError ? 'Подтвердите email, чтобы войти в CRM.' : message;
+        messageElement.textContent = isError ? 'Подтвердите email, чтобы войти в Trainly.' : message;
     }
 
     if (errorElement) {
@@ -418,4 +418,8 @@ function hideVerificationNotice() {
     if (errorElement) {
         errorElement.textContent = '';
     }
+}
+
+function isEmailVerificationMessage(message) {
+    return /^Подтвердите email/i.test(String(message || '').trim());
 }

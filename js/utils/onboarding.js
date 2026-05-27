@@ -3,7 +3,7 @@ import { getFriendlyErrorMessage } from './messages.js';
 
 const ONBOARDING_STEPS = [
     {
-        title: 'Добро пожаловать в FIT-CRM',
+        title: 'Добро пожаловать в Trainly',
         text: 'Здесь можно вести клиентов, тренировки, календарь, прогресс и пакеты.'
     },
     {

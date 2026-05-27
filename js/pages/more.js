@@ -27,7 +27,7 @@ const MORE_ITEMS = [
         hash: '#statistics',
         icon: '&#9638;',
         title: 'Статистика',
-        description: 'Общая аналитика CRM'
+        description: 'Общая аналитика тренировок и клиентов'
     },
     {
         hash: '#reminders',
@@ -56,7 +56,7 @@ export function renderMore() {
         </div>
         <div class="page__content page__content--plain">
             <div class="more-page">
-                <p class="more-page__intro">Дополнительные разделы FIT-CRM</p>
+                <p class="more-page__intro">Дополнительные разделы Trainly</p>
                 <nav class="more-list" aria-label="Дополнительные разделы">
                     ${MORE_ITEMS.map(createMoreItem).join('')}
                 </nav>

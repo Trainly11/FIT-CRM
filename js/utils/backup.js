@@ -63,7 +63,7 @@ function downloadBackup(backup) {
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `fit-crm-backup-${getTodayDate()}.json`;
+    link.download = `trainly-backup-${getTodayDate()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -169,7 +169,7 @@ function validateBackup(backup) {
     }
 
     if (backup.metadata?.appName !== APP_NAME) {
-        throw new Error('Это не резервная копия FIT-CRM');
+        throw new Error('Это не резервная копия Trainly');
     }
 
     if (!backup.data || typeof backup.data !== 'object' || Array.isArray(backup.data)) {

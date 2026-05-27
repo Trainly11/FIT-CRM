@@ -1,7 +1,7 @@
 {
-  "name": "FIT-CRM",
-  "short_name": "FIT-CRM",
-  "description": "CRM для персонального фитнес-тренера",
+  "name": "Trainly",
+  "short_name": "Trainly",
+  "description": "Сервис для фитнес-тренеров",
   "id": "./",
   "start_url": "./",
   "scope": "./",
