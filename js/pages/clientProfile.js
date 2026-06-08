@@ -514,6 +514,9 @@ function handleProfileChange(event) {
     }
 
     workoutLogFormState.dayId = Number(select.value);
+    workoutLogFormState.selectedExerciseId = null;
+    workoutLogFormState.exerciseEntries = null;
+    workoutLogFormState.repeatEntryId = null;
     renderClientProfile(currentClientId);
 }
 
@@ -535,7 +538,8 @@ async function handleWorkoutLogAction(actionElement) {
     if (action === 'show-add-log') {
         workoutLogFormState = {
             mode: 'add',
-            dayId: firstDay?.id || null
+            dayId: firstDay?.id || null,
+            selectedExerciseId: null
         };
         renderClientProfile(currentClientId);
         return;
@@ -546,7 +550,8 @@ async function handleWorkoutLogAction(actionElement) {
         workoutLogFormState = {
             mode: 'edit',
             entryId,
-            dayId: entry?.dayId || firstDay?.id || null
+            dayId: entry?.dayId || firstDay?.id || null,
+            selectedExerciseId: null
         };
         renderClientProfile(currentClientId);
         return;
@@ -571,11 +576,56 @@ async function handleWorkoutLogAction(actionElement) {
         return;
     }
 
+    if (action === 'open-exercise') {
+        workoutLogFormState.selectedExerciseId = Number(actionElement.dataset.exerciseId);
+        renderClientProfile(currentClientId);
+        return;
+    }
+
+    if (action === 'back-to-exercises') {
+        syncWorkoutDraftCommentFromPanel(actionElement.closest('[data-log-exercise-panel]'));
+        workoutLogFormState.selectedExerciseId = null;
+        renderClientProfile(currentClientId);
+        return;
+    }
+
+    if (action === 'add-set') {
+        const exerciseId = Number(actionElement.dataset.exerciseId);
+        const panel = actionElement.closest('[data-log-exercise-panel]');
+        const weightInput = panel?.querySelector('[data-set-weight]');
+        const repsInput = panel?.querySelector('[data-set-reps]');
+        const errorElement = panel?.querySelector('[data-set-error]');
+        const weight = normalizeWorkoutSetValue(weightInput?.value);
+        const reps = normalizeWorkoutSetValue(repsInput?.value);
+
+        syncWorkoutDraftCommentFromPanel(panel);
+
+        if (!weight && !reps) {
+            if (errorElement) {
+                errorElement.textContent = 'Укажите вес или повторы';
+            }
+            return;
+        }
+
+        addWorkoutDraftSet(exerciseId, { weight, reps });
+        renderClientProfile(currentClientId);
+        return;
+    }
+
+    if (action === 'delete-set') {
+        syncWorkoutDraftCommentFromPanel(actionElement.closest('[data-log-exercise-panel]'));
+        removeWorkoutDraftSet(Number(actionElement.dataset.exerciseId), Number(actionElement.dataset.setIndex));
+        renderClientProfile(currentClientId);
+        return;
+    }
+
     if (action === 'repeat-last-workout') {
         const previousEntry = getPreviousWorkoutForDay(getWorkoutLog(client), Number(actionElement.dataset.dayId), entryId);
 
         if (previousEntry && workoutLogFormState) {
             workoutLogFormState.repeatEntryId = previousEntry.id;
+            workoutLogFormState.exerciseEntries = null;
+            workoutLogFormState.selectedExerciseId = null;
             renderClientProfile(currentClientId);
         }
     }
@@ -605,19 +655,22 @@ async function handleWorkoutLogFormSubmit(event) {
         return;
     }
 
+    collectPendingWorkoutSet(form);
+    const draftEntries = ensureWorkoutLogDraftEntries(day);
+
     const entryData = {
         date: formData.get('date'),
         dayId: day.id,
         dayName: day.name,
         comment: formData.get('comment'),
-        exercises: day.exercises.map(exercise => ({
-            programExerciseId: exercise.id,
-            name: exercise.name,
-            actualSets: formData.get(`sets-${exercise.id}`),
-            actualWeight: formData.get(`weight-${exercise.id}`),
-            actualReps: formData.get(`reps-${exercise.id}`),
-            comment: formData.get(`comment-${exercise.id}`)
-        }))
+        exercises: day.exercises.map(exercise => {
+            const draftEntry = draftEntries[getWorkoutDraftExerciseKey(exercise.id)] || createEmptyWorkoutDraftEntry();
+            const liveComment = formData.get(`comment-${exercise.id}`);
+            return createWorkoutLogExercisePayload(exercise, {
+                ...draftEntry,
+                comment: liveComment === null ? draftEntry.comment : liveComment
+            });
+        })
     };
 
     try {
@@ -1418,6 +1471,9 @@ function createWorkoutLogForm(client) {
         return '';
     }
 
+    const draftEntries = ensureWorkoutLogDraftEntries(selectedDay, editingEntry, repeatEntry);
+    const selectedExercise = selectedDay.exercises.find(exercise => Number(exercise.id) === Number(workoutLogFormState.selectedExerciseId));
+
     return `
         <form class="program-form journal-form" data-log-form>
             <div class="program-form__grid journal-form__top">
@@ -1426,7 +1482,7 @@ function createWorkoutLogForm(client) {
                     <input class="input-field" name="date" type="date" value="${escapeAttribute(editingEntry?.date || workoutLogFormState.date || getTodayDate())}" required>
                 </label>
                 <label class="form__group">
-                    <span class="form__label">Тренировочный день</span>
+                    <span class="form__label">Выберите тренировочный день</span>
                     <select class="input-field" name="dayId" data-log-day-select>
                         ${days.map(day => `
                             <option value="${day.id}" ${day.id === selectedDay.id ? 'selected' : ''}>${escapeHtml(day.name)}</option>
@@ -1437,7 +1493,9 @@ function createWorkoutLogForm(client) {
             <div class="journal-form__exercises">
                 ${selectedDay.exercises.length === 0
                     ? '<p class="program-day__empty">В выбранном дне нет упражнений.</p>'
-                    : selectedDay.exercises.map(exercise => createWorkoutLogExerciseFields(exercise, selectedDay.id, editingEntry, log, repeatEntry)).join('')}
+                    : selectedExercise
+                        ? createWorkoutLogExercisePanel(selectedExercise, selectedDay.id, editingEntry, log, draftEntries)
+                        : createWorkoutLogExerciseList(selectedDay, draftEntries)}
             </div>
             <label class="form__group">
                 <span class="form__label">Комментарий к тренировке</span>
@@ -1461,47 +1519,294 @@ function createWorkoutLogForm(client) {
     `;
 }
 
-function createWorkoutLogExerciseFields(exercise, dayId, editingEntry, log, repeatEntry = null) {
-    const result = editingEntry?.exercises?.find(item => item.programExerciseId === exercise.id) || {};
-    const repeatedResult = repeatEntry?.exercises?.find(item => isProgramExerciseMatch(item, exercise)) || null;
-    const previousResult = getPreviousExerciseResult(log, exercise, editingEntry?.id, { dayId });
-    const planResult = createPlanResult(exercise);
-    const defaults = {
-        actualSets: result.actualSets || repeatedResult?.actualSets || previousResult?.actualSets || planResult.actualSets,
-        actualReps: result.actualReps || repeatedResult?.actualReps || previousResult?.actualReps || planResult.actualReps,
-        actualWeight: result.actualWeight || repeatedResult?.actualWeight || previousResult?.actualWeight || planResult.actualWeight,
-        comment: result.comment || repeatedResult?.comment || ''
-    };
-    const hint = previousResult
-        ? `Прошлый раз: ${formatWorkoutResult(previousResult)}`
-        : formatPlanHint(planResult);
+function createWorkoutLogExerciseList(day, draftEntries) {
+    return `
+        <section class="journal-exercise-picker" aria-label="Упражнения">
+            <div class="journal-exercise-picker__header">
+                <h4>Упражнения</h4>
+                <span>${day.exercises.length} ${getPlural(day.exercises.length, 'упражнение', 'упражнения', 'упражнений')}</span>
+            </div>
+            <div class="journal-exercise-list">
+                ${day.exercises.map(exercise => createWorkoutLogExerciseCard(exercise, draftEntries)).join('')}
+            </div>
+        </section>
+    `;
+}
+
+function createWorkoutLogExerciseCard(exercise, draftEntries) {
+    const draftEntry = draftEntries[getWorkoutDraftExerciseKey(exercise.id)] || createEmptyWorkoutDraftEntry();
+    const setsCount = draftEntry.sets.length;
 
     return `
-        <div class="journal-exercise-form">
-            <div class="journal-exercise-form__header">
+        <button class="journal-exercise-card" type="button" data-log-action="open-exercise" data-exercise-id="${exercise.id}">
+            <span>
                 <strong>${escapeHtml(exercise.name)}</strong>
-                ${hint ? `<span>${escapeHtml(hint)}</span>` : ''}
+                <small>${setsCount > 0
+                    ? `${setsCount} ${getPlural(setsCount, 'подход', 'подхода', 'подходов')} сегодня`
+                    : 'Нажмите, чтобы записать подходы'}</small>
+            </span>
+            <span class="journal-exercise-card__chevron" aria-hidden="true">›</span>
+        </button>
+    `;
+}
+
+function createWorkoutLogExercisePanel(exercise, dayId, editingEntry, log, draftEntries) {
+    const draftEntry = draftEntries[getWorkoutDraftExerciseKey(exercise.id)] || createEmptyWorkoutDraftEntry();
+    const previousResult = getPreviousExerciseResult(log, exercise, editingEntry?.id, { dayId });
+    const previousSets = parseWorkoutResultSets(previousResult);
+
+    return `
+        <section class="journal-exercise-panel" data-log-exercise-panel data-exercise-id="${exercise.id}">
+            <button class="button button--text button--sm journal-exercise-panel__back" type="button" data-log-action="back-to-exercises">
+                Назад к упражнениям
+            </button>
+            <div class="journal-exercise-panel__header">
+                <h4>${escapeHtml(exercise.name)}</h4>
+                ${exercise.sets ? `<span>План: ${exercise.sets} ${getPlural(Number(exercise.sets), 'подход', 'подхода', 'подходов')}</span>` : ''}
             </div>
-            <div class="program-form__grid journal-form__exercise-grid">
+
+            <div class="journal-sets-block">
+                <h5>Сегодня</h5>
+                ${draftEntry.sets.length > 0
+                    ? createWorkoutSetList(draftEntry.sets, exercise.id, { editable: true })
+                    : '<p class="journal-sets-block__empty">Добавленные подходы появятся здесь.</p>'}
+            </div>
+
+            <div class="journal-set-entry">
                 <label class="form__group">
-                    <span class="form__label">Подходы</span>
-                    <input class="input-field" name="sets-${exercise.id}" type="text" inputmode="numeric" value="${escapeAttribute(defaults.actualSets)}">
+                    <span class="form__label">Вес, кг</span>
+                    <input class="input-field" type="text" inputmode="decimal" placeholder="17.5" data-set-weight>
                 </label>
                 <label class="form__group">
                     <span class="form__label">Повторы</span>
-                    <input class="input-field" name="reps-${exercise.id}" type="text" placeholder="12, 12, 10" value="${escapeAttribute(defaults.actualReps)}">
+                    <input class="input-field" type="text" inputmode="numeric" placeholder="6" data-set-reps>
                 </label>
-                <label class="form__group">
-                    <span class="form__label">Вес</span>
-                    <input class="input-field" name="weight-${exercise.id}" type="text" inputmode="decimal" value="${escapeAttribute(defaults.actualWeight)}">
-                </label>
-                <label class="form__group journal-form__comment">
-                    <span class="form__label">Заметка</span>
-                    <input class="input-field" name="comment-${exercise.id}" type="text" value="${escapeAttribute(defaults.comment)}">
-                </label>
+                <button class="button button--primary journal-set-entry__button" type="button" data-log-action="add-set" data-exercise-id="${exercise.id}" aria-label="Добавить подход">
+                    <span aria-hidden="true">+</span>
+                    <span>Добавить подход</span>
+                </button>
+                <p class="form__error journal-set-entry__error" data-set-error></p>
             </div>
-        </div>
+
+            <label class="form__group">
+                <span class="form__label">Заметка к упражнению</span>
+                <input class="input-field" name="comment-${exercise.id}" type="text" value="${escapeAttribute(draftEntry.comment)}">
+            </label>
+
+            <div class="journal-sets-block journal-sets-block--previous">
+                <h5>В прошлый раз</h5>
+                ${previousSets.length > 0
+                    ? createWorkoutSetList(previousSets, exercise.id)
+                    : '<p class="journal-sets-block__empty">По этому упражнению ещё нет прошлых записей.</p>'}
+            </div>
+        </section>
     `;
+}
+
+function createWorkoutSetList(sets, exerciseId, options = {}) {
+    return `
+        <ol class="journal-set-list">
+            ${sets.map((set, index) => `
+                <li class="journal-set-list__item">
+                    <span>${index + 1} подход — ${escapeHtml(formatWorkoutSet(set))}</span>
+                    ${options.editable ? `
+                        <button class="button button--text button--sm program-action--danger" type="button" data-log-action="delete-set" data-exercise-id="${exerciseId}" data-set-index="${index}">
+                            Удалить
+                        </button>
+                    ` : ''}
+                </li>
+            `).join('')}
+        </ol>
+    `;
+}
+
+function ensureWorkoutLogDraftEntries(selectedDay, editingEntry = null, repeatEntry = null) {
+    if (!workoutLogFormState || !selectedDay) {
+        return {};
+    }
+
+    const draftKey = [
+        workoutLogFormState.mode || 'add',
+        editingEntry?.id || '',
+        selectedDay.id,
+        repeatEntry?.id || ''
+    ].join(':');
+
+    if (workoutLogFormState.draftKey !== draftKey || !workoutLogFormState.exerciseEntries) {
+        workoutLogFormState.draftKey = draftKey;
+        workoutLogFormState.exerciseEntries = {};
+
+        selectedDay.exercises.forEach(exercise => {
+            const result = editingEntry?.exercises?.find(item => item.programExerciseId === exercise.id) || null;
+            const repeatedResult = repeatEntry?.exercises?.find(item => isProgramExerciseMatch(item, exercise)) || null;
+            const sourceResult = result || repeatedResult;
+
+            workoutLogFormState.exerciseEntries[getWorkoutDraftExerciseKey(exercise.id)] = {
+                sets: parseWorkoutResultSets(sourceResult),
+                comment: sourceResult?.comment || ''
+            };
+        });
+    }
+
+    return workoutLogFormState.exerciseEntries;
+}
+
+function addWorkoutDraftSet(exerciseId, set) {
+    if (!workoutLogFormState) {
+        return;
+    }
+
+    const key = getWorkoutDraftExerciseKey(exerciseId);
+    const entries = workoutLogFormState.exerciseEntries || {};
+    const entry = entries[key] || createEmptyWorkoutDraftEntry();
+
+    entries[key] = {
+        ...entry,
+        sets: [
+            ...entry.sets,
+            {
+                weight: normalizeWorkoutSetValue(set.weight),
+                reps: normalizeWorkoutSetValue(set.reps)
+            }
+        ]
+    };
+    workoutLogFormState.exerciseEntries = entries;
+}
+
+function removeWorkoutDraftSet(exerciseId, setIndex) {
+    if (!workoutLogFormState?.exerciseEntries) {
+        return;
+    }
+
+    const key = getWorkoutDraftExerciseKey(exerciseId);
+    const entry = workoutLogFormState.exerciseEntries[key];
+
+    if (!entry) {
+        return;
+    }
+
+    workoutLogFormState.exerciseEntries[key] = {
+        ...entry,
+        sets: entry.sets.filter((_, index) => index !== setIndex)
+    };
+}
+
+function collectPendingWorkoutSet(form) {
+    const panel = form.querySelector('[data-log-exercise-panel]');
+
+    if (!panel) {
+        return;
+    }
+
+    syncWorkoutDraftCommentFromPanel(panel);
+
+    const exerciseId = Number(panel.dataset.exerciseId);
+    const weight = normalizeWorkoutSetValue(panel.querySelector('[data-set-weight]')?.value);
+    const reps = normalizeWorkoutSetValue(panel.querySelector('[data-set-reps]')?.value);
+
+    if (!exerciseId || (!weight && !reps)) {
+        return;
+    }
+
+    addWorkoutDraftSet(exerciseId, { weight, reps });
+}
+
+function syncWorkoutDraftCommentFromPanel(panel) {
+    const exerciseId = Number(panel?.dataset.exerciseId);
+
+    if (!exerciseId || !workoutLogFormState?.exerciseEntries) {
+        return;
+    }
+
+    const key = getWorkoutDraftExerciseKey(exerciseId);
+    const entry = workoutLogFormState.exerciseEntries[key] || createEmptyWorkoutDraftEntry();
+    const commentInput = panel.querySelector(`[name="comment-${exerciseId}"]`);
+
+    workoutLogFormState.exerciseEntries[key] = {
+        ...entry,
+        comment: normalizeWorkoutSetValue(commentInput?.value)
+    };
+}
+
+function createWorkoutLogExercisePayload(exercise, draftEntry = createEmptyWorkoutDraftEntry()) {
+    const sets = Array.isArray(draftEntry.sets) ? draftEntry.sets : [];
+
+    return {
+        programExerciseId: exercise.id,
+        name: exercise.name,
+        actualSets: sets.length > 0 ? String(sets.length) : '',
+        actualWeight: sets.map(set => set.weight).filter(Boolean).join(', '),
+        actualReps: sets.map(set => set.reps).filter(Boolean).join(', '),
+        comment: draftEntry.comment || ''
+    };
+}
+
+function parseWorkoutResultSets(result) {
+    if (!result) {
+        return [];
+    }
+
+    const weights = splitWorkoutResultValues(result.actualWeight);
+    const reps = splitWorkoutResultValues(result.actualReps);
+    const setCount = getWorkoutSetCount(result.actualSets, weights, reps);
+
+    return Array.from({ length: setCount }, (_, index) => ({
+        weight: weights[index] || (weights.length === 1 ? weights[0] : ''),
+        reps: reps[index] || (reps.length === 1 ? reps[0] : '')
+    })).filter(set => set.weight || set.reps);
+}
+
+function splitWorkoutResultValues(value) {
+    return String(value || '')
+        .split(/[,;\n]+/)
+        .map(item => item.trim())
+        .filter(Boolean);
+}
+
+function getWorkoutSetCount(rawSets, weights, reps) {
+    const parsedSets = String(rawSets || '').match(/\d+/);
+    const countFromSets = parsedSets ? Number(parsedSets[0]) : 0;
+    const count = Math.max(countFromSets, weights.length, reps.length);
+
+    if (count > 0) {
+        return count;
+    }
+
+    return weights.length > 0 || reps.length > 0 ? 1 : 0;
+}
+
+function formatWorkoutSet(set) {
+    const weight = normalizeWorkoutSetValue(set.weight);
+    const reps = normalizeWorkoutSetValue(set.reps);
+
+    if (weight && reps) {
+        return `${weight} кг × ${reps}`;
+    }
+
+    if (weight) {
+        return `${weight} кг`;
+    }
+
+    if (reps) {
+        return `${reps} повторов`;
+    }
+
+    return 'данные не указаны';
+}
+
+function createEmptyWorkoutDraftEntry() {
+    return {
+        sets: [],
+        comment: ''
+    };
+}
+
+function getWorkoutDraftExerciseKey(exerciseId) {
+    return String(Number(exerciseId) || exerciseId || '');
+}
+
+function normalizeWorkoutSetValue(value) {
+    return String(value || '').trim();
 }
 
 function createWorkoutLogEntries(log) {
@@ -1768,19 +2073,6 @@ function formatWorkoutResult(exercise) {
     }
 
     return parts.length > 0 ? parts.join(' · ') : 'Фактические данные не указаны';
-}
-
-function createPlanResult(exercise) {
-    return {
-        actualSets: exercise.sets ? String(exercise.sets) : '',
-        actualReps: exercise.reps?.toString().trim() || '',
-        actualWeight: exercise.weight?.toString().trim() || ''
-    };
-}
-
-function formatPlanHint(planResult) {
-    const formattedPlan = formatWorkoutResult(planResult);
-    return formattedPlan === 'Фактические данные не указаны' ? '' : `План: ${formattedPlan}`;
 }
 
 function isProgramExerciseMatch(result, exercise) {

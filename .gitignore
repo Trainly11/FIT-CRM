@@ -27,6 +27,7 @@ backend/prisma/dev.db-journal
 
 # Logs
 *.log
+*.txt
 npm-debug.log*
 
 # OS

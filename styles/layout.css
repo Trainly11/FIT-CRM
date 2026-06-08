@@ -2378,6 +2378,145 @@ body.modal-open .mobile-nav {
     text-align: right;
 }
 
+.journal-exercise-picker,
+.journal-exercise-list,
+.journal-exercise-panel,
+.journal-sets-block {
+    display: grid;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.journal-exercise-picker__header,
+.journal-exercise-panel__header,
+.journal-set-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.journal-exercise-picker__header h4,
+.journal-exercise-panel__header h4,
+.journal-sets-block h5 {
+    margin: 0;
+    color: var(--color-text);
+}
+
+.journal-exercise-picker__header span,
+.journal-exercise-panel__header span,
+.journal-exercise-card small,
+.journal-sets-block__empty {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.journal-exercise-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.journal-exercise-card:hover,
+.journal-exercise-card:focus-visible {
+    border-color: rgba(183, 255, 42, 0.36);
+    background-color: rgba(183, 255, 42, 0.05);
+    transform: translateY(-1px);
+    outline: none;
+}
+
+.journal-exercise-card > span:first-child {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.journal-exercise-card strong {
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.journal-exercise-card__chevron {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.journal-exercise-panel {
+    padding: var(--spacing-lg);
+    border: 1px solid rgba(183, 255, 42, 0.16);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(14, 20, 29, 0.9), rgba(7, 11, 12, 0.88));
+}
+
+.journal-exercise-panel__back {
+    width: max-content;
+}
+
+.journal-set-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.journal-set-entry__button {
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.journal-set-entry__button span:first-child {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.journal-set-entry__error {
+    grid-column: 1 / -1;
+}
+
+.journal-set-list {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.journal-set-list__item {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.045);
+    color: var(--color-text);
+}
+
+.journal-set-list__item span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.journal-sets-block__empty {
+    margin: 0;
+}
+
+.journal-sets-block--previous {
+    padding-top: var(--spacing-md);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .journal-form__exercise-grid {
     grid-template-columns: 0.6fr 1fr 0.8fr 1.2fr;
 }
@@ -3415,6 +3554,27 @@ body.modal-open .mobile-nav {
 
     .journal-exercise-form__header span {
         text-align: left;
+    }
+
+    .journal-exercise-panel,
+    .journal-exercise-card {
+        padding: var(--spacing-md);
+    }
+
+    .journal-exercise-picker__header,
+    .journal-exercise-panel__header,
+    .journal-set-list__item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    .journal-set-entry {
+        grid-template-columns: 1fr;
+    }
+
+    .journal-set-entry__button {
+        width: 100%;
     }
 
     .journal-form__top,
