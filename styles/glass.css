@@ -430,6 +430,17 @@ body::after {
 /* ------------------------------------------------------------
    8. Экран входа
    ------------------------------------------------------------ */
+/* Экран входа был непрозрачным и перекрывал сцену: фон убираем,
+   работает общее свечение из body и объект под карточкой. */
+.auth-screen {
+    background: none;
+}
+
+body.auth-active .app-scene {
+    -webkit-mask-image: radial-gradient(64% 64% at 50% 50%, #000 30%, transparent 78%);
+    mask-image: radial-gradient(64% 64% at 50% 50%, #000 30%, transparent 78%);
+}
+
 .auth-card {
     background: var(--glass-bg);
     -webkit-backdrop-filter: blur(30px) saturate(var(--glass-sat));

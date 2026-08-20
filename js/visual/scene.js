@@ -25,6 +25,11 @@ const PAGE_PRESETS = {
 const MIN_WIDTH = 900;
 const MAX_DPR = 1.5;
 
+/* Куда смещён объект. В приложении — правый нижний угол, на экране входа —
+   центр, чтобы карточка легла прямо на него, как на референсе. */
+const APP_OFFSET = [0.48, -0.26];
+const AUTH_OFFSET = [0.0, -0.04];
+
 /* Рендерим с запасом и даём браузеру ужать — это и есть сглаживание.
    Если видеокарта не тянет, качество снижается автоматически. */
 const QUALITY_STEPS = [1.15, 0.85, 0.6];
@@ -39,6 +44,7 @@ precision highp float;
 uniform vec2  uRes;
 uniform float uTime;
 uniform vec2  uRot;
+uniform vec2  uOffset;
 uniform int   uA;
 uniform int   uB;
 uniform float uMix;
@@ -154,8 +160,9 @@ vec3 ramp(float t){
 }
 
 void main(){
-  /* правый нижний угол: единственная зона, где ничего не нажимают */
-  vec2 uv = (gl_FragCoord.xy - 0.5*uRes) / uRes.y - vec2(0.48, -0.26);
+  /* положение задаётся снаружи: в приложении — правый нижний угол,
+     на экране входа — центр за карточкой */
+  vec2 uv = (gl_FragCoord.xy - 0.5*uRes) / uRes.y - uOffset;
 
   vec3 ro = vec3(0.0, 0.0, 5.0);
   vec3 rd = normalize(vec3(uv, -1.9));
@@ -225,6 +232,8 @@ const state = {
     mix: 0,
     rot: [0.15, -0.1],
     targetRot: [0.15, -0.1],
+    offset: [...APP_OFFSET],
+    offsetTarget: [...APP_OFFSET],
     spin: 0,
     time: 0,
     motion: true,
@@ -291,6 +300,11 @@ function frame(now) {
     state.rot[0] += (state.targetRot[0] - state.rot[0]) * k;
     state.rot[1] += (state.targetRot[1] - state.rot[1]) * k;
 
+    /* объект переезжает плавно: при входе в приложение уходит из центра в угол */
+    const m = Math.min(dt * 2.4, 1);
+    state.offset[0] += (state.offsetTarget[0] - state.offset[0]) * m;
+    state.offset[1] += (state.offsetTarget[1] - state.offset[1]) * m;
+
     if (state.mix > 0 && state.mix < 1) {
         state.mix = Math.min(state.mix + dt * 0.9, 1);
 
@@ -304,6 +318,7 @@ function frame(now) {
         gl.uniform2f(uniforms.uRes, canvas.width, canvas.height);
         gl.uniform1f(uniforms.uTime, state.time);
         gl.uniform2f(uniforms.uRot, state.rot[0], state.rot[1]);
+        gl.uniform2f(uniforms.uOffset, state.offset[0], state.offset[1]);
         gl.uniform1i(uniforms.uA, state.a);
         gl.uniform1i(uniforms.uB, state.b);
         gl.uniform1f(uniforms.uMix, state.mix);
@@ -361,7 +376,7 @@ export function initScene() {
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
 
-    ['uRes', 'uTime', 'uRot', 'uA', 'uB', 'uMix'].forEach(name => {
+    ['uRes', 'uTime', 'uRot', 'uOffset', 'uA', 'uB', 'uMix'].forEach(name => {
         uniforms[name] = gl.getUniformLocation(program, name);
     });
 
@@ -396,6 +411,21 @@ export function setScenePage(pageName) {
     state.b = preset;
     state.mix = 0.001;
     state.spin = 5;
+}
+
+/**
+ * Куда смотрит сцена: 'auth' — центр экрана за карточкой входа,
+ * 'app' — правый нижний угол, подальше от контента.
+ */
+export function setSceneFocus(mode) {
+    const target = mode === 'auth' ? AUTH_OFFSET : APP_OFFSET;
+    state.offsetTarget = [...target];
+
+    if (mode === 'auth') {
+        state.a = 0;
+        state.b = 0;
+        state.mix = 0;
+    }
 }
 
 export function destroyScene() {
