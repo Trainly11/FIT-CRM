@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainly — превью интерфейса</title>
+<base href="../">
+<link rel="stylesheet" href="./styles/main.css">
+<style>
+  /* панель превью — только для разработки, в продукт не попадает */
+  #preview-errors{
+    position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:32vh;overflow:auto;
+    background:#2A0B0B;color:#FFC9C9;font:12px/1.5 ui-monospace,Consolas,monospace;
+    padding:10px 14px;border-top:2px solid #FF5A5A;white-space:pre-wrap;
+  }
+  #preview-errors:empty{display:none}
+
+  /* панель подбора фона — только песочница */
+  #scene-tuner{
+    position:fixed;left:296px;bottom:16px;z-index:99998;
+    display:flex;flex-direction:column;gap:9px;
+    padding:13px 15px;border-radius:18px;
+    background:rgba(10,15,13,.86);
+    -webkit-backdrop-filter:blur(20px) saturate(160%);
+    backdrop-filter:blur(20px) saturate(160%);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 30px 60px -34px #000;
+    font:600 11px/1.3 'Manrope',system-ui,sans-serif;color:#91A79B;
+    letter-spacing:.04em;text-transform:uppercase;
+    width:196px;
+  }
+  #scene-tuner b{display:block;color:#ECF6F0;font-size:11px;letter-spacing:.1em;margin-bottom:2px}
+  #scene-tuner label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  #scene-tuner span{color:#B7FF2A;font-variant-numeric:tabular-nums}
+  #scene-tuner input{width:100%;accent-color:#B7FF2A;margin:0}
+  #scene-tuner button{
+    margin-top:2px;padding:7px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+    color:#ECF6F0;font:inherit;text-transform:none;letter-spacing:0;
+  }
+  #scene-tuner button:hover{background:rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<div id="preview-errors"></div>
+
+<div id="scene-tuner">
+  <b>Фон</b>
+  <label>Видимость <span id="v-op">100%</span></label>
+  <input type="range" id="s-op" min="0" max="100" value="100">
+  <label>Размытие <span id="v-bl">0px</span></label>
+  <input type="range" id="s-bl" min="0" max="40" value="0">
+  <label>Цветность <span id="v-sa">101%</span></label>
+  <input type="range" id="s-sa" min="0" max="160" value="101">
+  <button type="button" id="s-copy">Скопировать значения</button>
+</div>
+
+<script>
+(function () {
+  const root = document.documentElement;
+  const map = [
+    ['s-op', 'v-op', '--scene-opacity', v => v / 100, v => v + '%'],
+    ['s-bl', 'v-bl', '--scene-blur', v => v + 'px', v => v + 'px'],
+    ['s-sa', 'v-sa', '--scene-saturate', v => v / 100, v => v + '%']
+  ];
+
+  function apply() {
+    map.forEach(([slider, out, prop, toCss, toText]) => {
+      const value = Number(document.getElementById(slider).value);
+      root.style.setProperty(prop, toCss(value));
+      document.getElementById(out).textContent = toText(value);
+    });
+  }
+
+  map.forEach(([slider]) => document.getElementById(slider).addEventListener('input', apply));
+  apply();
+
+  document.getElementById('s-copy').addEventListener('click', async (event) => {
+    const text = map
+      .map(([slider, , prop, toCss]) => `${prop}: ${toCss(Number(document.getElementById(slider).value))};`)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      event.target.textContent = 'Скопировано';
+    } catch {
+      event.target.textContent = text.replace(/\n/g, '  ');
+    }
+
+    setTimeout(() => { event.target.textContent = 'Скопировать значения'; }, 1800);
+  });
+})();
+</script>
+
+<script type="module">
+const errBox = document.getElementById('preview-errors');
+const log = (msg) => { errBox.textContent += msg + '\n'; };
+window.addEventListener('error', e => log('ERROR: ' + e.message + '  @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+window.addEventListener('unhandledrejection', e => log('PROMISE: ' + (e.reason && e.reason.message || e.reason)));
+const realError = console.error.bind(console);
+console.error = (...a) => { log('console.error: ' + a.map(x => (x && x.message) || String(x)).join(' ')); realError(...a); };
+
+// под file:// с <base> History API ругается на смену URL — превью хеш не нужен
+history.replaceState = () => {};
+history.pushState = () => {};
+
+const { installPreviewBackend } = await import('./design/preview-mock.js');
+installPreviewBackend();
+
+// подтягиваем разметку настоящего index.html
+const html = await fetch('./index.html').then(r => r.text());
+const doc = new DOMParser().parseFromString(html, 'text/html');
+const shell = document.createElement('div');
+shell.innerHTML = doc.body.innerHTML;
+[...shell.querySelectorAll('script')].forEach(s => s.remove());
+document.body.insertBefore(shell, errBox);
+
+await import('./js/app.js');
+document.dispatchEvent(new Event('DOMContentLoaded'));
+
+// design/preview.html?page=clients — открыть конкретный раздел
+const wanted = new URLSearchParams(location.search).get('page');
+if (wanted) {
+  const nav = await import('./js/utils/navigation.js');
+  setTimeout(() => nav.navigateToPage(wanted), 400);
+}
+</script>
+</body>
+</html>

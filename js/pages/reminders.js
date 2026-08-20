@@ -180,7 +180,7 @@ function createReminderCard(reminder) {
             </div>
             <div class="reminder-card__actions">
                 ${reminder.action ? `
-                    <button class="button button--primary" type="button" data-reminder-action="${escapeHtml(reminder.action.hash)}">
+                    <button class="button button--secondary" type="button" data-reminder-action="${escapeHtml(reminder.action.hash)}">
                         ${escapeHtml(reminder.action.label)}
                     </button>
                 ` : ''}

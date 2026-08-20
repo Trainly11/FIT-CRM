@@ -1,0 +1,159 @@
+/* motion.css — переходы, появление содержимого, прелоадер
+   ============================================================
+   Одна пружина на всё. Задача — чтобы смена раздела читалась
+   как движение, а не как перемиг.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Смена страницы
+   ------------------------------------------------------------ */
+.page {
+    animation: none;
+}
+
+.page--active {
+    animation: page-in 420ms var(--spring) both;
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.994);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Содержимое всплывает лесенкой — это и даёт ощущение жизни */
+.page--active .page__header,
+.page--active .page__content > * {
+    animation: rise 520ms var(--spring) backwards;
+}
+
+.page--active .page__header { animation-delay: 40ms; }
+.page--active .page__content > * { animation-delay: 90ms; }
+
+.page--active .dash__cards > *:nth-child(1) { animation: rise 520ms var(--spring) 110ms backwards; }
+.page--active .dash__cards > *:nth-child(2) { animation: rise 520ms var(--spring) 170ms backwards; }
+.page--active .dash__cards > *:nth-child(3) { animation: rise 520ms var(--spring) 230ms backwards; }
+.page--active .panel { animation: rise 520ms var(--spring) 280ms backwards; }
+
+.page--active .rows > *:nth-child(1) { animation: rise 460ms var(--spring) 320ms backwards; }
+.page--active .rows > *:nth-child(2) { animation: rise 460ms var(--spring) 360ms backwards; }
+.page--active .rows > *:nth-child(3) { animation: rise 460ms var(--spring) 400ms backwards; }
+.page--active .rows > *:nth-child(4) { animation: rise 460ms var(--spring) 440ms backwards; }
+.page--active .rows > *:nth-child(n+5) { animation: rise 460ms var(--spring) 480ms backwards; }
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 16px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ------------------------------------------------------------
+   2. Прелоадер
+   ------------------------------------------------------------ */
+.preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(60% 50% at 50% 42%, rgba(23, 229, 180, 0.12), transparent 70%),
+        var(--color-bg-deep);
+    transition: opacity 620ms var(--ease), visibility 620ms;
+}
+
+.preloader--done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.preloader__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    transition: transform 620ms var(--spring), opacity 400ms var(--ease);
+}
+
+.preloader--done .preloader__inner {
+    transform: scale(1.06);
+    opacity: 0;
+}
+
+.preloader__mark {
+    font-size: 2.1rem;
+    font-weight: var(--font-weight-black);
+    letter-spacing: -0.045em;
+    color: var(--color-text);
+    animation: mark-in 900ms var(--spring) both;
+}
+
+.preloader__mark span {
+    color: var(--color-primary);
+}
+
+@keyframes mark-in {
+    from { opacity: 0; transform: translateY(10px); letter-spacing: 0.04em; }
+    to { opacity: 1; transform: none; letter-spacing: -0.045em; }
+}
+
+.preloader__bar {
+    position: relative;
+    width: 132px;
+    height: 3px;
+    border-radius: var(--radius-full);
+    background-color: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.preloader__bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, var(--color-primary), var(--color-aqua), transparent);
+    animation: bar-sweep 1150ms var(--ease) infinite;
+}
+
+@keyframes bar-sweep {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(340%); }
+}
+
+.preloader__hint {
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-faint);
+}
+
+/* ------------------------------------------------------------
+   3. Уважение к системным настройкам
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    .page--active,
+    .page--active .page__header,
+    .page--active .page__content > *,
+    .page--active .dash__cards > *,
+    .page--active .panel,
+    .page--active .rows > * {
+        animation: none !important;
+    }
+
+    .preloader__bar::after {
+        animation: none;
+        width: 100%;
+    }
+}

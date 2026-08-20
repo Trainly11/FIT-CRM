@@ -1,16 +1,27 @@
-/* variables.css - CSS Custom Properties */
+/* variables.css - CSS Custom Properties
+   ============================================================
+   Визуальный язык Trainly v1.
+   Имена переменных сохранены — меняются только значения,
+   поэтому старые правила подхватывают новый стиль сами.
+   ============================================================ */
 
 :root {
     /* Colors - Base */
     --color-primary: #B7FF2A;
-    --color-primary-dark: #93D900;
+    --color-primary-dark: #7DC400;
     --color-primary-light: #D8FF6A;
-    
-    --color-secondary: #00D4FF;
-    --color-danger: #EF4444;
-    --color-success: #22C55E;
-    --color-warning: #F59E0B;
-    
+    --color-primary-ink: #0A1200;
+
+    /* Спутники бренда: из них собираются переливы фоновых объектов */
+    --color-secondary: #17E5B4;
+    --color-aqua: #17E5B4;
+    --color-cyan: #16C6E3;
+    --color-indigo: #3B4CDB;
+
+    --color-danger: #FF5A5A;
+    --color-success: #2BE08A;
+    --color-warning: #FFB43D;
+
     /* Colors - Neutral */
     --color-white: #FFFFFF;
     --color-gray-50: #F9FAFB;
@@ -23,36 +34,48 @@
     --color-gray-700: #374151;
     --color-gray-800: #1F2937;
     --color-gray-900: #111827;
-    
-    --color-black: #000000;
-    
-    /* Status Colors */
-    --color-status-active: #16A34A;
-    --color-status-ending: #D97706;
-    --color-status-inactive: #9CA3AF;
-    
-    /* Semantic Colors */
-    --color-bg: #020706;
-    --color-bg-secondary: #06100E;
-    --color-surface: #0B1214;
-    --color-surface-soft: #101A1D;
-    --color-text: #F4FBFF;
-    --color-text-secondary: #9AAEB8;
-    --color-border: rgba(181, 223, 255, 0.14);
 
-    /* Mobile/PWA visual layer */
-    --mobile-bg: #05070f;
-    --mobile-bg-glow: rgba(132, 92, 255, 0.24);
-    --mobile-surface: rgba(14, 19, 28, 0.74);
-    --mobile-surface-strong: rgba(18, 25, 36, 0.9);
-    --mobile-surface-soft: rgba(255, 255, 255, 0.055);
-    --mobile-border: rgba(220, 226, 255, 0.13);
+    --color-black: #000000;
+
+    /* Status Colors */
+    --color-status-active: #2BE08A;
+    --color-status-ending: #FFB43D;
+    --color-status-inactive: #5C6E66;
+
+    /* Semantic Colors */
+    --color-bg: #050707;
+    --color-bg-deep: #010302;
+    --color-bg-secondary: #080C0B;
+    --color-surface: rgba(16, 23, 21, 0.72);
+    --color-surface-soft: rgba(255, 255, 255, 0.05);
+    --color-text: #ECF6F0;
+    --color-text-secondary: #91A79B;
+    --color-text-faint: #5C6E66;
+    --color-border: rgba(255, 255, 255, 0.11);
+
+    /* Стекло — базовый материал интерфейса */
+    /* Плотность подобрана так, чтобы текст оставался читаемым, когда за
+       карточкой проходит яркий фоновый объект. В просветах он виден целиком. */
+    --glass-bg: linear-gradient(158deg, rgba(16, 23, 21, 0.88), rgba(7, 11, 10, 0.82) 46%, rgba(13, 19, 17, 0.85));
+    --glass-bg-soft: linear-gradient(160deg, rgba(28, 38, 34, 0.62), rgba(10, 15, 13, 0.5));
+    --glass-line: rgba(255, 255, 255, 0.11);
+    --glass-rim: rgba(255, 255, 255, 0.24);
+    --glass-blur: 22px;
+    --glass-sat: 170%;
+
+    /* Mobile/PWA visual layer — те же токены, без отдельной палитры */
+    --mobile-bg: #050707;
+    --mobile-bg-glow: rgba(23, 229, 180, 0.18);
+    --mobile-surface: rgba(16, 23, 21, 0.72);
+    --mobile-surface-strong: rgba(20, 28, 25, 0.86);
+    --mobile-surface-soft: rgba(255, 255, 255, 0.05);
+    --mobile-border: rgba(255, 255, 255, 0.11);
     --mobile-accent: #B7FF2A;
-    --mobile-accent-secondary: #9B7CFF;
-    --mobile-muted: #A8B2C7;
-    --mobile-radius-card: 1.35rem;
-    --mobile-shadow-card: 0 24px 60px -36px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    
+    --mobile-accent-secondary: #17E5B4;
+    --mobile-muted: #91A79B;
+    --mobile-radius-card: 1.625rem;
+    --mobile-shadow-card: 0 30px 64px -34px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+
     /* Spacing */
     --spacing-xs: 0.25rem;     /* 4px */
     --spacing-sm: 0.5rem;      /* 8px */
@@ -60,15 +83,18 @@
     --spacing-lg: 1.5rem;      /* 24px */
     --spacing-xl: 2rem;        /* 32px */
     --spacing-2xl: 3rem;       /* 48px */
-    
-    /* Border Radius */
-    --radius-sm: 0.25rem;      /* 4px */
-    --radius-md: 0.5rem;       /* 8px */
-    --radius-lg: 1rem;         /* 16px */
-    --radius-xl: 1.25rem;      /* 20px */
+
+    /* Border Radius — крупнее прежнего, как на референсе */
+    --radius-sm: 0.625rem;     /* 10px */
+    --radius-md: 0.875rem;     /* 14px */
+    --radius-lg: 1.125rem;     /* 18px */
+    --radius-xl: 1.625rem;     /* 26px */
+    --radius-2xl: 2.125rem;    /* 34px */
     --radius-full: 9999px;
-    
+
     /* Typography */
+    --font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
     --font-size-xs: 0.75rem;   /* 12px */
     --font-size-sm: 0.875rem;  /* 14px */
     --font-size-base: 1rem;    /* 16px */
@@ -76,24 +102,30 @@
     --font-size-xl: 1.25rem;   /* 20px */
     --font-size-2xl: 1.5rem;   /* 24px */
     --font-size-3xl: 1.875rem; /* 30px */
-    
+
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
-    
+    --font-weight-black: 800;
+
     /* Shadows */
-    --shadow-sm: 0 16px 36px -28px rgba(0, 0, 0, 0.85);
-    --shadow-md: 0 22px 48px -30px rgba(0, 0, 0, 0.9);
-    --shadow-lg: 0 30px 70px -36px rgba(0, 0, 0, 0.95);
-    --shadow-xl: 0 38px 90px -42px rgba(0, 0, 0, 0.98);
-    
-    /* Transitions */
-    --transition-fast: 150ms ease-in-out;
-    --transition-base: 200ms ease-in-out;
-    --transition-slow: 300ms ease-in-out;
-    
+    --shadow-sm: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+    --shadow-md: 0 30px 64px -34px rgba(0, 0, 0, 0.95);
+    --shadow-lg: 0 44px 90px -44px rgba(0, 0, 0, 1);
+    --shadow-xl: 0 60px 120px -50px rgba(0, 0, 0, 1);
+    --shadow-rim: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+
+    /* Transitions — одна пружина на всю систему */
+    --spring: cubic-bezier(0.22, 0.9, 0.24, 1.12);
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-fast: 150ms var(--ease);
+    --transition-base: 200ms var(--ease);
+    --transition-slow: 300ms var(--ease);
+    --transition-spring: 550ms var(--spring);
+
     /* Z-index */
+    --z-scene: 0;
     --z-dropdown: 1000;
     --z-modal-overlay: 1040;
     --z-modal: 1050;
@@ -101,25 +133,13 @@
     --z-tooltip: 1070;
 }
 
-/* Dark mode (future) */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --color-bg: #020706;
-        --color-bg-secondary: #06100E;
-        --color-surface: #0B1214;
-        --color-surface-soft: #101A1D;
-        --color-text: #F4FBFF;
-        --color-text-secondary: #9AAEB8;
-        --color-border: rgba(181, 223, 255, 0.14);
-    }
-}
-
 /* Apply to body */
 html {
-    background-color: #05070f;
+    background-color: var(--color-bg-deep);
 }
 
 body {
     background-color: var(--color-bg);
     color: var(--color-text);
+    font-family: var(--font-family);
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#090919">
+    <meta name="theme-color" content="#050707">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Trainly">
@@ -12,9 +12,29 @@
     <link rel="manifest" href="manifest.webmanifest?v=trainly6" type="application/manifest+json">
     <link rel="icon" href="icons/icon-192.png?v=trainly6" type="image/png" sizes="192x192">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=trainly6">
-    <link rel="stylesheet" href="./styles/main.css?v=7">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles/main.css?v=8">
 </head>
 <body>
+    <div class="preloader" id="app-preloader">
+        <div class="preloader__inner">
+            <p class="preloader__mark">Train<span>ly</span></p>
+            <div class="preloader__bar"></div>
+            <p class="preloader__hint">Загружаем</p>
+        </div>
+    </div>
+
+    <canvas class="app-scene" id="app-scene" aria-hidden="true"></canvas>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <filter id="liquid-glass" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="9" result="noise"/>
+            <feGaussianBlur in="noise" stdDeviation="7" result="soft"/>
+            <feDisplacementMap in="SourceGraphic" in2="soft" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </svg>
     <section class="auth-screen" id="auth-screen" hidden>
         <div class="auth-card">
             <div class="auth-card__brand">
@@ -141,16 +161,22 @@
         <main class="main-content">
             <!-- Dashboard Page -->
             <section class="page page--dashboard page--active" id="dashboard-page">
-                <div class="page__header">
-                    <h2 class="page__title">
-                        <span class="page__title-desktop">Главная</span>
-                        <span class="page__title-mobile">Привет, тренер!</span>
-                    </h2>
-                    <p class="page__subtitle page__subtitle--mobile">Вот что у тебя на сегодня</p>
+                <div class="page__header page__header--split">
+                    <div class="page__heading">
+                        <h2 class="page__title" id="dashboard-title">Главная</h2>
+                        <p class="page__subtitle" id="dashboard-subtitle"></p>
+                    </div>
+                    <span class="page__date" id="dashboard-date"></span>
+                    <div class="page__actions">
+                        <a class="button button--secondary" href="#clients">Клиенты</a>
+                        <button class="button button--primary" type="button" data-dashboard-action="schedule">
+                            + Тренировка
+                        </button>
+                    </div>
                 </div>
-                <div class="page__content">
-                    <div class="widgets-container" id="dashboard-widgets">
-                        <!-- Widgets будут вставлены здесь JS -->
+                <div class="page__content page__content--plain">
+                    <div id="dashboard-widgets">
+                        <!-- Карточки вставляет JS -->
                     </div>
                 </div>
             </section>

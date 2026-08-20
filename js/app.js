@@ -20,6 +20,13 @@ let pendingVerificationEmail = '';
 
 document.addEventListener('DOMContentLoaded', main);
 
+// Если что-то пойдёт не так, прелоадер всё равно уйдёт
+setTimeout(hidePreloader, 8000);
+
+function hidePreloader() {
+    document.getElementById('app-preloader')?.classList.add('preloader--done');
+}
+
 async function main() {
     try {
         setAuthUiState(false);
@@ -38,6 +45,7 @@ async function main() {
             showCrm();
             const settings = await prepareCrmData();
             startCrm();
+            hidePreloader();
             refreshReminderReadState({ force: true });
             maybeShowOnboarding(settings);
             return;
@@ -279,6 +287,7 @@ function showAuthScreen(message = '', messageType = 'error') {
     document.getElementById('auth-form')?.reset();
     setAuthMode('login');
     setAuthMessage(message, messageType);
+    hidePreloader();
 }
 
 function setAuthUiState(isAuthenticated) {

@@ -17,6 +17,8 @@ import * as exerciseDirectory from '../pages/exerciseDirectory.js';
 import * as programTemplates from '../pages/programTemplates.js';
 import * as clientProfile from '../pages/clientProfile.js';
 import { updateMobileNotificationsBadge } from './mobileNotifications.js';
+import { initScene, setScenePage } from '../visual/scene.js';
+import { initPointerGlow } from '../visual/pointerGlow.js';
 
 const DEFAULT_PAGE = 'dashboard';
 let currentClientProfileId = null;
@@ -94,6 +96,7 @@ export function navigateToPage(pageName, options = {}) {
     }
 
     updateMobileNotificationsBadge();
+    setScenePage(normalizedPage);
 
     if (updateHash) {
         updateLocationHash(normalizedPage);
@@ -149,6 +152,9 @@ export function navigateToPage(pageName, options = {}) {
 }
 
 export function initNavigation() {
+    initScene();
+    initPointerGlow();
+
     const menuItems = document.querySelectorAll('.menu-item');
     const sidebar = document.querySelector('.sidebar');
     const menuToggle = document.querySelector('.sidebar__toggle');

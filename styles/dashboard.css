@@ -1,0 +1,542 @@
+/* dashboard.css — раскладка главной и плавающий каркас
+   ============================================================
+   Подключается последним: перекрывает и десктопные, и мобильные
+   правила для новых блоков главной.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Плавающий сайдбар (только десктоп)
+   ------------------------------------------------------------ */
+@media (min-width: 769px) {
+    .sidebar {
+        inset: 18px auto 18px 18px;
+        height: auto;
+        min-height: 0;
+        width: 244px;
+        border: 1px solid var(--glass-line);
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--shadow-rim), var(--shadow-lg);
+        overflow: hidden;
+    }
+
+    .sidebar__menu {
+        overflow-y: auto;
+    }
+
+    .main-content {
+        margin-left: 280px;
+    }
+
+    .page {
+        padding: 26px 30px 64px;
+        min-height: auto;
+    }
+}
+
+/* ------------------------------------------------------------
+   2. Шапка страницы
+   ------------------------------------------------------------ */
+.page__header--split {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.page__heading {
+    min-width: 0;
+}
+
+.page__header--split .page__subtitle {
+    margin-top: 0.5rem;
+}
+
+.page__actions {
+    display: flex;
+    gap: 10px;
+    flex: none;
+}
+
+.page__date {
+    display: none;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-faint);
+}
+
+/* ------------------------------------------------------------
+   3. Сетка главной
+   ------------------------------------------------------------ */
+.dash {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.dash__cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--spacing-md);
+}
+
+@media (max-width: 1200px) {
+    .dash__cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ------------------------------------------------------------
+   4. Плитка с числом
+   ------------------------------------------------------------ */
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px 22px;
+    overflow: hidden;
+}
+
+.stat-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.stat-card__label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-faint);
+}
+
+.stat-card__icon {
+    display: inline-flex;
+    width: 1.15rem;
+    height: 1.15rem;
+    color: var(--color-primary);
+    opacity: 0.75;
+}
+
+.stat-card__icon .ui-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.stat-card__value {
+    margin: 0;
+    font-size: 2.6rem;
+    font-weight: var(--font-weight-black);
+    letter-spacing: -0.05em;
+    line-height: 1;
+}
+
+.stat-card__value small {
+    margin-left: 8px;
+    font-size: 1rem;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-faint);
+}
+
+.stat-card__foot {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.stat-card__foot b {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+}
+
+.stat-card__foot b.is-danger {
+    color: var(--color-danger);
+}
+
+/* Значок динамики */
+.trend {
+    font-size: 12.5px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.01em;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+
+.trend--up {
+    color: #B9FFD9;
+    background-color: rgba(43, 224, 138, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(43, 224, 138, 0.26);
+}
+
+.trend--flat {
+    color: var(--color-text-secondary);
+    background-color: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.trend--danger {
+    color: #FFD5D5;
+    background-color: rgba(255, 90, 90, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(255, 90, 90, 0.3);
+}
+
+/* ------------------------------------------------------------
+   5. Панель ближайших
+   ------------------------------------------------------------ */
+.panel {
+    position: relative;
+    padding: 22px;
+    border-radius: var(--radius-xl);
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--shadow-rim), var(--shadow-md);
+}
+
+.panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.panel__title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: var(--font-weight-black);
+    letter-spacing: -0.025em;
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 38px 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color var(--transition-base), border-color var(--transition-base), transform var(--transition-spring);
+}
+
+.row:hover {
+    background-color: rgba(255, 255, 255, 0.075);
+    border-color: var(--glass-line);
+    transform: translateX(3px);
+}
+
+.row__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.row__name {
+    font-size: 14.5px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.01em;
+}
+
+.row__meta {
+    font-size: 12.5px;
+    color: var(--color-text-faint);
+}
+
+.row__count {
+    font-size: 13px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+/* ------------------------------------------------------------
+   6. Аватар и статус
+   ------------------------------------------------------------ */
+.avatar {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-full);
+    font-size: 12.5px;
+    font-weight: var(--font-weight-black);
+    color: var(--color-primary-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.avatar--tone-lime { background: linear-gradient(150deg, var(--color-primary-light), var(--color-aqua)); }
+.avatar--tone-aqua { background: linear-gradient(150deg, var(--color-aqua), var(--color-cyan)); }
+.avatar--tone-cyan { background: linear-gradient(150deg, var(--color-cyan), var(--color-indigo)); color: #EAF4FF; }
+.avatar--tone-indigo { background: linear-gradient(150deg, var(--color-indigo), #1B2470); color: #EAF4FF; }
+.avatar--tone-muted { background: linear-gradient(150deg, #5C6E66, #2A3330); color: #E6F0EA; }
+
+.badge {
+    font-size: 11.5px;
+    font-weight: var(--font-weight-bold);
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+
+.badge--ok { color: #C6FFE4; background-color: rgba(43, 224, 138, 0.15); box-shadow: inset 0 0 0 1px rgba(43, 224, 138, 0.28); }
+.badge--warn { color: #FFE4B8; background-color: rgba(255, 180, 61, 0.15); box-shadow: inset 0 0 0 1px rgba(255, 180, 61, 0.3); }
+.badge--danger { color: #FFD5D5; background-color: rgba(255, 90, 90, 0.15); box-shadow: inset 0 0 0 1px rgba(255, 90, 90, 0.3); }
+.badge--off { color: var(--color-text-secondary); background-color: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+
+/* ------------------------------------------------------------
+   7. Сегмент с перетекающей подложкой
+   ------------------------------------------------------------ */
+.segment {
+    position: relative;
+    display: inline-flex;
+    padding: 5px;
+    gap: 2px;
+    border-radius: var(--radius-full);
+    background-color: rgba(6, 10, 9, 0.55);
+    border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(18px) saturate(var(--glass-sat));
+    backdrop-filter: blur(18px) saturate(var(--glass-sat));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.segment__pill {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    height: calc(100% - 10px);
+    border-radius: var(--radius-full);
+    pointer-events: none;
+    will-change: transform, width;
+    background: linear-gradient(178deg, var(--color-primary-light), var(--color-primary) 45%, var(--color-primary-dark));
+    border: 1px solid rgba(183, 255, 42, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 24px -14px rgba(183, 255, 42, 0.7);
+    transition: transform var(--transition-spring), width var(--transition-spring);
+}
+
+.segment__pill.is-moving {
+    animation: pill-squish 550ms var(--spring);
+}
+
+@keyframes pill-squish {
+    0% { scale: 1 1; }
+    40% { scale: 1.05 0.84; }
+    100% { scale: 1 1; }
+}
+
+.segment__item {
+    position: relative;
+    z-index: 1;
+    appearance: none;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    padding: 9px 20px;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--transition-slow);
+}
+
+.segment__item[aria-selected="true"] {
+    color: var(--color-primary-ink);
+}
+
+/* ------------------------------------------------------------
+   8. Мобильная главная
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+    .page__header--split {
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+
+    .page__header--split .page__subtitle,
+    .page__actions {
+        display: none;
+    }
+
+    .page__date {
+        display: block;
+    }
+
+    .dash--mobile {
+        gap: 14px;
+        /* чтобы последний блок не уезжал под нижнее меню */
+        padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mstats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .mstat {
+        padding: 14px 16px;
+        border-radius: var(--radius-xl);
+        background: var(--glass-bg);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        border: 1px solid var(--glass-line);
+        box-shadow: var(--shadow-rim), var(--shadow-sm);
+    }
+
+    .mstat__value {
+        margin: 0;
+        font-size: 1.9rem;
+        font-weight: var(--font-weight-black);
+        letter-spacing: -0.045em;
+        line-height: 1.05;
+    }
+
+    .mstat__label {
+        margin: 2px 0 0;
+        font-size: 11px;
+        font-weight: var(--font-weight-bold);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--color-text-faint);
+    }
+
+    .hero-card {
+        padding: 18px 20px 20px;
+        border-radius: var(--radius-xl);
+        background: var(--glass-bg);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        border: 1px solid var(--glass-line);
+        box-shadow: var(--shadow-rim), var(--shadow-md);
+    }
+
+    .hero-card__eyebrow {
+        margin: 0;
+        font-size: 11px;
+        font-weight: var(--font-weight-bold);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--color-text-faint);
+    }
+
+    .hero-card__title {
+        margin: 6px 0 2px;
+        font-size: 1.35rem;
+        font-weight: var(--font-weight-black);
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+    }
+
+    .hero-card__meta {
+        margin: 0;
+        font-size: var(--font-size-sm);
+        color: var(--color-text-secondary);
+    }
+
+    .hero-card .button {
+        margin-top: 14px;
+    }
+
+    .mlist {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .mrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        color: inherit;
+    }
+
+    .mrow__time {
+        flex: none;
+        width: 44px;
+        font-size: 13px;
+        font-weight: var(--font-weight-black);
+        letter-spacing: -0.01em;
+        color: var(--color-primary);
+    }
+
+    .mrow__main {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .mrow__name {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+        letter-spacing: -0.01em;
+    }
+
+    .mrow__meta {
+        font-size: 11.5px;
+        color: var(--color-text-faint);
+    }
+
+    .mrow--done {
+        opacity: 0.55;
+    }
+
+    .mrow--done .mrow__time {
+        color: var(--color-text-faint);
+    }
+
+    .mrow--done .mrow__name {
+        text-decoration: line-through;
+        text-decoration-color: var(--color-text-faint);
+    }
+
+    .mrow__done {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        font-weight: var(--font-weight-bold);
+        color: var(--color-success);
+        background-color: rgba(43, 224, 138, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(43, 224, 138, 0.28);
+    }
+
+    .mpack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 4px;
+    }
+
+    .mpack__cap {
+        margin: 0;
+        font-size: 11px;
+        font-weight: var(--font-weight-bold);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--color-text-faint);
+    }
+}
