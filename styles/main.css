@@ -1,16 +1,18 @@
-/* main.css - Import all stylesheets */
+/* main.css - Import all stylesheets
+   Версия в каждом @import обязательна: без неё браузер отдаёт старые файлы,
+   когда обновился только main.css. При выкладке новой версии — поднять v. */
 
-@import url('normalize.css');
-@import url('variables.css');
-@import url('layout.css');
-@import url('button.css');
-@import url('form.css');
-@import url('card.css');
-@import url('widget.css');
-@import url('list.css');
-@import url('modal.css');
-@import url('glass.css');
-@import url("./mobile.css?v=7");
-@import url('dashboard.css');
-@import url('motion.css');
-@import url('refine.css');
+@import url('normalize.css?v=9');
+@import url('variables.css?v=9');
+@import url('layout.css?v=9');
+@import url('button.css?v=9');
+@import url('form.css?v=9');
+@import url('card.css?v=9');
+@import url('widget.css?v=9');
+@import url('list.css?v=9');
+@import url('modal.css?v=9');
+@import url('glass.css?v=9');
+@import url('mobile.css?v=9');
+@import url('dashboard.css?v=9');
+@import url('motion.css?v=9');
+@import url('refine.css?v=9');
