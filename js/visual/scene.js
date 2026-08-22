@@ -23,16 +23,20 @@ const PAGE_PRESETS = {
 };
 
 const MIN_WIDTH = 900;
-const MAX_DPR = 1.5;
+
+/* Потолок по числу пикселей рендера: держит стоимость кадра сопоставимой
+   и на ноутбуке, и на 4K-мониторе. */
+const MAX_PIXELS = 3000000;
 
 /* Куда смещён объект. В приложении — правый нижний угол, на экране входа —
    центр, чтобы карточка легла прямо на него, как на референсе. */
 const APP_OFFSET = [0.48, -0.26];
 const AUTH_OFFSET = [0.0, -0.04];
 
-/* Рендерим с запасом и даём браузеру ужать — это и есть сглаживание.
-   Если видеокарта не тянет, качество снижается автоматически. */
-const QUALITY_STEPS = [1.15, 0.85, 0.6];
+/* Рендерим с запасом относительно экрана и даём браузеру ужать — это
+   суперсэмплинг. Нижняя ступень намеренно не опускается ниже плотности
+   экрана: ниже начинается «майнкрафт». */
+const QUALITY_STEPS = [1.4, 1.1, 0.9];
 
 const VERT = `
 attribute vec2 aPos;
@@ -167,27 +171,51 @@ void main(){
   vec3 ro = vec3(0.0, 0.0, 5.0);
   vec3 rd = normalize(vec3(uv, -1.9));
 
-  float px = 1.0 / uRes.y;
+  /* Размер пикселя в мире на единичном расстоянии. Нужен и для порога
+     попадания, и для сглаживания края. */
+  float px = 1.0 / (uRes.y * 1.9);
+
   float t = 0.0;
   float glow = 0.0;
   float hit = 0.0;
+  float nearest = 1e9;   // ближайший подход луча, измеренный в пикселях
   vec3 p = ro;
+  vec3 nearP = ro;
 
-  for(int i=0;i<84;i++){
+  for(int i=0;i<170;i++){
     p = ro + rd*t;
     float d = scene(p);
-    if(d < 0.75) glow += 0.006 / (0.05 + d*d*30.0);
-    /* порог растёт с расстоянием: иначе силуэт идёт ступеньками */
-    if(d < max(0.0007, px*t*0.6)){ hit = 1.0; break; }
-    t += d*0.88;
+
+    if(d < 0.75) glow += 0.005 / (0.05 + d*d*30.0);
+
+    float pixel = max(px * t, 1e-5);
+    float inPixels = d / pixel;
+
+    if(inPixels < nearest){
+      nearest = inPixels;
+      nearP = p;
+    }
+
+    /* порог растёт с расстоянием, иначе силуэт идёт ступеньками */
+    if(d < pixel * 0.5){ hit = 1.0; break; }
+
+    /* Вдали идём почти полным шагом, у поверхности — коротким: у скрученных
+       SDF расстояние завышено, и полным шагом лучи протыкают ленту насквозь. */
+    t += d * (d > 0.25 ? 0.95 : 0.55);
     if(t > 9.0) break;
   }
+
+  /* Покрытие пикселя: у попавших лучей единица, у прошедших рядом —
+     плавный спад. Это и есть сглаживание края, без размытия поверх. */
+  float cover = hit > 0.5 ? 1.0 : clamp(1.4 - nearest, 0.0, 1.0);
 
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
-  if(hit > 0.5){
-    vec3 n = normal(p);
+  if(cover > 0.001){
+    vec3 sp = hit > 0.5 ? p : nearP;
+    p = sp;
+    vec3 n = normal(sp);
     vec3 refl = reflect(rd, n);
     float fres = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
     vec3 ld = normalize(vec3(0.55, 0.8, 0.45));
@@ -206,7 +234,8 @@ void main(){
     col += spec * vec3(0.80, 0.95, 0.60) * 1.2;
     col += rim * vec3(0.45, 0.80, 0.35) * 0.4;
     col  = 1.0 - exp(-col * 2.1);
-    alpha = 0.94;
+    col *= cover;
+    alpha = 0.94 * cover;
   }
 
   col += vec3(0.10, 0.42, 0.30) * glow * 0.16 + vec3(0.32, 0.45, 0.06) * glow * 0.07;
@@ -232,14 +261,17 @@ const state = {
     mix: 0,
     rot: [0.15, -0.1],
     targetRot: [0.15, -0.1],
-    offset: [...APP_OFFSET],
-    offsetTarget: [...APP_OFFSET],
+    /* стартуем с положения для экрана входа: он показывается первым,
+       а при входе в приложение объект уезжает в угол */
+    offset: [...AUTH_OFFSET],
+    offsetTarget: [...AUTH_OFFSET],
     spin: 0,
     time: 0,
     motion: true,
     quality: 0,
     frameAvg: 0.016,
-    frameCount: 0
+    frameCount: 0,
+    cooldown: 0
 };
 
 function compile(type, source) {
@@ -256,9 +288,22 @@ function compile(type, source) {
 }
 
 function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * QUALITY_STEPS[state.quality];
-    const width = Math.floor(window.innerWidth * dpr);
-    const height = Math.floor(window.innerHeight * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const scale = dpr * QUALITY_STEPS[state.quality];
+
+    let width = window.innerWidth * scale;
+    let height = window.innerHeight * scale;
+
+    const pixels = width * height;
+
+    if (pixels > MAX_PIXELS) {
+        const k = Math.sqrt(MAX_PIXELS / pixels);
+        width *= k;
+        height *= k;
+    }
+
+    width = Math.floor(width);
+    height = Math.floor(height);
 
     if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
@@ -267,19 +312,26 @@ function resize() {
     }
 }
 
-/** Если кадры стабильно долгие — роняем разрешение на ступень ниже. */
+/**
+ * Понижаем разрешение, только если видеокарта действительно не тянет.
+ * Порог намеренно грубый: раньше он срабатывал от случайной просадки,
+ * и объект навсегда оставался пиксельным.
+ */
 function watchPerformance(dt) {
-    if (state.quality >= QUALITY_STEPS.length - 1) {
+    if (state.quality >= QUALITY_STEPS.length - 1 || state.cooldown > 0) {
+        state.cooldown -= 1;
         return;
     }
 
-    state.frameAvg = state.frameAvg * 0.92 + dt * 0.08;
+    state.frameAvg = state.frameAvg * 0.95 + dt * 0.05;
     state.frameCount += 1;
 
-    if (state.frameCount > 90 && state.frameAvg > 0.028) {
+    // ниже 22 кадров в секунду на протяжении ~5 секунд
+    if (state.frameCount > 300 && state.frameAvg > 0.045) {
         state.quality += 1;
         state.frameCount = 0;
         state.frameAvg = 0.016;
+        state.cooldown = 600;
         resize();
     }
 }
@@ -301,7 +353,7 @@ function frame(now) {
     state.rot[1] += (state.targetRot[1] - state.rot[1]) * k;
 
     /* объект переезжает плавно: при входе в приложение уходит из центра в угол */
-    const m = Math.min(dt * 2.4, 1);
+    const m = Math.min(dt * 3.4, 1);
     state.offset[0] += (state.offsetTarget[0] - state.offset[0]) * m;
     state.offset[1] += (state.offsetTarget[1] - state.offset[1]) * m;
 
