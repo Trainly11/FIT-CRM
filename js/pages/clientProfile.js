@@ -7,6 +7,7 @@
 import * as scheduledWorkoutStore from '../storage/scheduledWorkoutStore.js';
 import { crmApi } from '../api/index.js';
 import { createEmptyState } from '../components/emptyState.js';
+import { createAvatar } from '../components/dashboardWidget.js';
 import { getClientDashboard } from '../utils/clientSummary.js';
 import {
     getExerciseProgressComparison,
@@ -125,10 +126,16 @@ export async function renderClientProfile(clientId, tab = activeProfileTab) {
         root.innerHTML = `
             <div class="client-profile">
                 ${createClientHero(client, dashboard)}
-                ${createQuickMetrics(client, dashboard)}
-                ${createQuickActions(client, dashboard)}
-                ${createProfileTabs(activeProfileTab)}
-                ${tabContent}
+                <div class="client-profile__body">
+                    <div class="client-profile__main">
+                        ${createProfileTabs(activeProfileTab)}
+                        ${tabContent}
+                    </div>
+                    <aside class="client-profile__aside">
+                        ${createQuickMetrics(client, dashboard)}
+                        ${createQuickActions(client, dashboard)}
+                    </aside>
+                </div>
             </div>
         `;
     } catch (error) {
@@ -1211,18 +1218,17 @@ function createNextWorkout(workout) {
 function createClientHero(client, dashboard) {
     return `
         <header class="client-profile__hero">
-            <div class="client-profile__hero-main">
-                <button class="client-profile__back" type="button" data-client-profile-back aria-label="Назад к клиентам">
-                    ←
-                </button>
-                <div>
-                    <h2 class="client-profile__name">${escapeHtml(client.name)}</h2>
-                    <div class="client-profile__tags">
-                        ${client.goal ? `<span class="client-profile__tag">${escapeHtml(formatGoal(client.goal))}</span>` : ''}
-                        ${client.phone ? `<span class="client-profile__tag">${escapeHtml(client.phone)}</span>` : ''}
-                        <span class="card__status ${dashboard.status.className}">${dashboard.status.label}</span>
-                        ${client.archivedAt ? '<span class="client-profile__tag client-profile__tag--archived">В архиве</span>' : ''}
-                    </div>
+            <button class="client-profile__back" type="button" data-client-profile-back aria-label="Назад к клиентам">
+                ←
+            </button>
+            ${createAvatar(client.name, client.id)}
+            <div class="client-profile__ident">
+                <h2 class="client-profile__name">${escapeHtml(client.name)}</h2>
+                <div class="client-profile__tags">
+                    ${client.goal ? `<span class="client-profile__tag">${escapeHtml(formatGoal(client.goal))}</span>` : ''}
+                    ${client.phone ? `<span class="client-profile__tag">${escapeHtml(client.phone)}</span>` : ''}
+                    <span class="card__status ${dashboard.status.className}">${dashboard.status.label}</span>
+                    ${client.archivedAt ? '<span class="client-profile__tag client-profile__tag--archived">В архиве</span>' : ''}
                 </div>
             </div>
         </header>

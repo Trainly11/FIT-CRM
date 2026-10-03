@@ -1,0 +1,24 @@
+# Кэширование для статического хостинга (Apache, REG.RU)
+# ============================================================
+# Разметка, стили и скрипты обязаны перепроверяться при каждой загрузке.
+# Иначе после выкладки браузер отдаёт старый app.js вместе с новым index.html,
+# и приложение ломается непредсказуемо.
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|mjs|css|webmanifest)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+
+    # Картинки и шрифты можно держать долго: они меняются вместе с именем файла
+    <FilesMatch "\.(png|jpg|jpeg|svg|ico|woff2)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/javascript .js .mjs
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+# UTF-8 по умолчанию: иначе кириллица в интерфейсе может поехать
+AddDefaultCharset UTF-8
